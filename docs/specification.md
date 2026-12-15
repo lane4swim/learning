@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.1 |
+| **Version** | 0.2 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-15 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,13 +16,14 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Only three statements are `[CONFIRMED]`:** the request stated (a) a spaced-repetition and interval-learning application, (b) delivered as a single-page progressive web app, (c) using the Anki specification for data. Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-08). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
 | Version | Date | Change | Affected IDs | Reason |
 |---|---|---|---|---|
 | 0.1 | 2026-12-15 | First complete draft of all 17 chapters | all | Initial request |
+| 0.2 | 2026-12-15 | Product owner decisions D-04…D-08: iOS required; AGPL licence; no server (static files only, all data on the device); no scripts on cards; personal single-user app. Card rendering moved from sandboxed iframe to sanitised Shadow DOM (ADR-006 revised); iOS platform requirements added (§6.10, FR-128…FR-131); sync withdrawn | C-03…C-07, AS-001, AS-002, OQ-003, OQ-005, OQ-006, OQ-007, OQ-011, FR-007, FR-019, FR-024, FR-059, FR-060, FR-062, FR-063, FR-064, FR-111, FR-115, FR-119, FR-126…FR-131, NFR-PRIV-001, NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, ADR-001, ADR-002, ADR-006, ADR-008, ADR-009, §9.3, §10.9, §12, §13.2, TC-073…TC-075, TC-090, TC-092, TC-093, IU-002, IU-011, IU-031, IU-032, RISK-001, RISK-006, RISK-008…RISK-011, EP-10 | Decisions after review of v0.1 |
 
 ---
 
@@ -32,7 +33,7 @@
 **Recall** (working title, `[OPEN OQ-002]`).
 
 ### 1.2 Project description
-Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile. Its data model, its scheduling semantics and its file formats follow Anki. As a result, users can import their existing Anki decks and collections, study them, and export them back to Anki without losing review history.
+Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile, including iPhone and iPad `[CONFIRMED D-04]`. Its data model, its scheduling semantics and its file formats follow Anki. As a result, users can import their existing Anki decks and collections, study them, and export them back to Anki without losing review history.
 
 ### 1.3 Business problem
 - Learners who already use Anki want a lightweight client that runs in a browser on any device without installation and without an account. (AnkiWeb's own web study interface requires an online connection and an account.)
@@ -44,7 +45,7 @@ Recall is a single-page progressive web app (SPA + PWA) for learning with flashc
 - Implement Anki's **scheduling semantics**: the SM-2-derived "v3" scheduler and FSRS, with learning steps, daily limits, burying and leeches.
 - Implement Anki's **template rendering** for standard and cloze note types.
 - **Import** `.apkg`, `.colpkg` and `.anki2`/`.anki21`/`.anki21b` files. **Export** `.apkg` and `.colpkg` that Anki and AnkiDroid can open.
-- Deliver the app as an installable PWA with a service worker that caches the whole app shell for offline use.
+- Deliver the app as an installable PWA with a service worker that caches the whole app shell for offline use. The server only delivers static files; all user data lives on the device `[CONFIRMED D-06]`.
 
 ### 1.5 Project objectives
 
@@ -57,7 +58,7 @@ Recall is a single-page progressive web app (SPA + PWA) for learning with flashc
 | BO-05 | Reviews are fast | Showing the answer and rating a card completes within the target in NFR-PERF-001 | `[PROPOSED]` |
 
 ### 1.6 Target users
-Self-directed learners: students (languages, medicine, law), professionals preparing for certification, and existing Anki users who want a browser client. `[ASSUMPTION AS-001]`: single-user, personal use; there is no multi-user or teacher/class scenario in the MVP.
+Self-directed learners: students (languages, medicine, law), professionals preparing for certification, and existing Anki users who want a browser client. Personal, single-user app without accounts `[CONFIRMED D-08]`; there is no multi-user or teacher/class scenario.
 
 ### 1.7 Expected benefits
 - Install-free, account-free studying on any device that has a modern browser.
@@ -79,32 +80,48 @@ Self-directed learners: students (languages, medicine, law), professionals prepa
 12. Settings (M12).
 
 ### 1.9 Explicit exclusions (Release 1)
-- **Synchronisation with AnkiWeb** — `[RECOMMENDATION]` Won't. AnkiWeb's sync protocol is not a public API, and its terms do not grant third-party clients access (RISK-001).
-- **Sync with a self-hosted Anki sync server** — `[DEFERRED]` to R2 (OQ-005).
+- **Synchronisation of any kind** (AnkiWeb, self-hosted sync server, cloud storage) — Won't `[CONFIRMED D-06]`. Data moves between devices only as `.apkg`/`.colpkg` files. (AnkiWeb would also be impossible: its sync protocol is not a public API and its terms do not grant third-party clients access, RISK-001.)
+- **Executing scripts from card templates or fields** — Won't `[CONFIRMED D-07]`. Scripts are kept in the data (round trip) but never run (FR-063).
+- **Push notifications / study reminders** — Won't: Web Push needs a push server, which D-06 excludes (FR-119).
 - Filtered/custom-study decks *(create)*: Could in R1 (FR-047). Imported filtered decks are preserved and can be studied.
 - Image occlusion note type *(authoring)*. Imported image-occlusion notes are rendered read-only `[PROPOSED]`.
 - Add-ons and the Anki add-on API.
 - LaTeX/MathJax *generation* of images. MathJax rendering at display time is Should (FR-064).
 - Text-to-speech `{{tts}}` is Could (FR-066).
-- Accounts, a server backend, collaboration and shared decks hosting.
+- Accounts, a server backend, server-side storage, collaboration and hosting of shared decks `[CONFIRMED D-06, D-08]`.
 
 ### 1.10 Major constraints
 | ID | Constraint | Status |
 |---|---|---|
 | C-01 | The app is a single-page app delivered as a PWA (manifest, service worker, installable) | `[CONFIRMED]` |
 | C-02 | The data model and file formats follow the Anki specification | `[CONFIRMED]` |
-| C-03 | No backend is required for the core features; it can be hosted as static files | `[ASSUMPTION AS-002]` |
-| C-04 | Supported browsers: the last 2 major versions of Chromium-based browsers, Firefox and Safari (macOS and iOS ≥ 17) | `[ASSUMPTION AS-003]` |
-| C-05 | Licence: the app must not include AGPL-licensed Anki source code unless the app itself is AGPL-licensed (ADR-008) | `[RECOMMENDATION]` |
+| C-03 | No backend; the host serves only static files; all user data lives on the device | `[CONFIRMED D-06]` |
+| C-04 | Supported browsers: iOS/iPadOS Safari and installed home-screen web app `[CONFIRMED D-04]`; minimum iOS 17 and the other browsers (last 2 major versions of Chromium-based browsers, Firefox, macOS Safari) `[ASSUMPTION AS-003]` |  |
+| C-05 | Licence: Recall is licensed AGPL-3.0-or-later; Anki source code and `.proto` files may be reused with attribution (ADR-008) | `[CONFIRMED D-05]` |
+| C-06 | Scripts in card templates and fields are never executed | `[CONFIRMED D-07]` |
+| C-07 | Personal single-user app; no accounts, no sign-in | `[CONFIRMED D-08]` |
 
 ### 1.11 Key assumptions
-AS-001 (single user), AS-002 (static hosting), AS-003 (browser matrix), AS-004 (collection size), AS-005 (Anki reference version). See §16.2.
+AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki reference version). AS-001 and AS-002 were confirmed in v0.2 (D-08, D-06). See §16.2.
 
 ### 1.12 Success criteria
 - SC-1 (BO-01, BO-02): The round-trip test suite TC-040…TC-046 passes against the Anki reference version (AS-005).
 - SC-2 (BO-04): The scheduler conformance suite TC-020…TC-031 passes at 100 %.
 - SC-3 (BO-03): The E2E offline suite TC-070…TC-072 passes in all browsers in C-04.
 - SC-4 (BO-05): The performance tests TC-080…TC-082 meet NFR-PERF-001…003 on the reference device (OQ-008).
+- SC-5 (D-04): The iOS real-device checklist TC-073…TC-075 passes on the reference iPhone and iPad.
+
+### 1.13 Confirmed decisions
+| ID | Decision | Date | Consequences in this spec |
+|---|---|---|---|
+| D-01 | A spaced-repetition and interval-learning application | 2026-12-15 | Whole document |
+| D-02 | Delivered as a single-page progressive web app | 2026-12-15 | §7, §9.4, §13 |
+| D-03 | Uses the Anki specification for data | 2026-12-15 | §8, ADR-002 |
+| D-04 | iOS (iPhone and iPad) support is a requirement | 2026-12-15 | C-04, §6.10, FR-128…FR-131, ADR-009, TC-073…TC-075 |
+| D-05 | Licence: AGPL | 2026-12-15 | C-05, ADR-008, FR-127 |
+| D-06 | No server is required: all user data lives on the device; the server only provides static files | 2026-12-15 | C-03, ADR-001, NFR-PRIV-001, FR-119, FR-126 |
+| D-07 | No scripts on the cards | 2026-12-15 | C-06, FR-063, ADR-006, §12 |
+| D-08 | Personal, single-user app without accounts | 2026-12-15 | C-07, §2.3, §12.2 |
 
 ---
 
@@ -130,7 +147,7 @@ AS-001 (single user), AS-002 (static hosting), AS-003 (browser matrix), AS-004 (
 |---|---|---|---|
 | ROLE-learner | Owns and uses the local collection | Full CRUD on all collection data on this device | Only data stored in this browser profile/origin |
 
-There are no administrator or operator roles, because there is no server (AS-002). If sync is added in R2, ROLE-sync-server becomes an external actor.
+There are no administrator or operator roles and no accounts: the app has no server component (D-06) and a single user (D-08). Sync is excluded, so there are no other actors.
 
 ### 2.4 Administrative and operator roles
 None in R1. The hosting operator deploys static files only (§13).
@@ -141,7 +158,7 @@ None in R1. The hosting operator deploys static files only (§13).
 | Anki desktop / AnkiDroid / AnkiMobile | Files in and out (`.apkg`, `.colpkg`) | Data exchange | R1 |
 | Browser storage (OPFS, IndexedDB, Cache Storage) | Local | Persistence | R1 |
 | Static web host / CDN | Out → client | App delivery and updates | R1 |
-| Anki-compatible sync server (self-hosted) | Two-way | Sync | R2 `[DEFERRED]` |
+| iOS Files app / share sheet | Files in and out | Picking packages to import; exporting via the share sheet (FR-019, FR-130) | R1 |
 
 ### 2.6 Role–permission matrix
 | Capability | ROLE-learner |
@@ -168,9 +185,9 @@ None in R1. The hosting operator deploys static files only (§13).
 | M8 Scheduling | SM-2 (v3) and FSRS | FR-083 – FR-095 |
 | M9 Browser & Search | Find, list and bulk-edit cards/notes | FR-096 – FR-104 |
 | M10 Statistics | Progress and forecast | FR-105 – FR-110 |
-| M11 PWA, Offline & Backup | Install, offline, updates, backups | FR-111 – FR-119 |
+| M11 PWA, Offline & Backup | Install, offline, updates, backups, licence info, iOS platform support | FR-111 – FR-119, FR-127 – FR-131 |
 | M12 Settings | Preferences | FR-120 – FR-125 |
-| M13 Sync | Self-hosted sync | FR-126 (R2, deferred) |
+| M13 Sync | Excluded by D-06 | FR-126 (Won't) |
 
 Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compact one. Must requirements that carry the most risk also get a full entry (§3.15).
 
@@ -183,7 +200,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-004 | Each modified row shall get `mod` = current time and `usn` = −1, following Anki semantics; the collection `mod` shall be updated. | M | Unit test on the repository layer. |
 | FR-005 | Deleted cards, notes and decks shall be recorded in `graves` (oid, type, usn = −1). | S | Delete a note → 1 note grave and n card graves. |
 | FR-006 | IDs shall be millisecond timestamps, unique per table. On a collision, the next free value shall be used (Anki behaviour). | M | Bulk creating 10 000 notes inside 1 s yields unique ids. |
-| FR-007 | The system shall request persistent storage (`navigator.storage.persist()`) and show whether it was granted. | M | Settings shows "Storage: persistent / may be evicted". |
+| FR-007 | The system shall request persistent storage (`navigator.storage.persist()`) and show whether it was granted. On iOS, where data of a site that is not installed can be evicted after 7 days without use, the system shall show the install guidance (FR-128) until the app runs as a home-screen app. | M | Settings shows "Storage: persistent / may be evicted". |
 | FR-008 | The system shall show storage usage and quota (`navigator.storage.estimate()`). | S | Value is shown in Settings › Storage. |
 | FR-009 | The user shall be able to run "Check database": verify integrity, fix orphaned cards, invalid `due`/`odue`, missing note types and wrong field counts, as far as Anki's Check Database does `[ASSUMPTION AS-006]`. | S | TC-008 with a deliberately corrupted fixture. |
 
@@ -199,12 +216,12 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-016 | Import a `.colpkg`: **replace** the whole local collection after an explicit confirmation. Before replacing, the system shall create an automatic backup (FR-117). | M | Confirmation dialog; backup listed afterwards. |
 | FR-017 | Show an import report: counts of added, updated, skipped (duplicate/older) and conflicting notes; missing media; warnings. | M | Report screen SCR-011. |
 | FR-018 | Imports shall run in a Web Worker, show progress, and be cancellable without leaving partial data (one transaction). | M | Cancel at 50 % → collection unchanged (TC-046). |
-| FR-019 | Export a deck (incl. subdecks) or the whole collection as an `.apkg`, with options: include scheduling, include media, "legacy format for older Anki" (default legacy 2 / `collection.anki21`, ADR-005). | M | TC-040 round trip. |
+| FR-019 | Export a deck (incl. subdecks) or the whole collection as an `.apkg`, with options: include scheduling, include media, "legacy format for older Anki" (default legacy 2 / `collection.anki21`, ADR-005). | M | Delivery of the file: FR-130. TC-040 round trip. |
 | FR-020 | Export the whole collection as a `.colpkg` (incl. media). | M | Re-imports into Anki with identical counts. |
 | FR-021 | Export the latest format (`anki21b`, meta v3). | C | R2 candidate. |
 | FR-022 | Import CSV/TSV text: select the note type and deck, map columns to fields, choose the duplicate policy; recognise Anki's `#separator:`, `#html:`, `#notetype column:`, `#deck column:` and `#tags column:` headers. | S | TC-047. |
 | FR-023 | Export notes as plain text/TSV (fields, optionally with HTML, tags). | C | — |
-| FR-024 | Imports shall accept files by file picker, drag-and-drop, and the PWA *file handler* / *share target* (open `.apkg` from the OS). | S (file picker M) | Installed PWA opens a double-clicked `.apkg` (Chromium). |
+| FR-024 | Imports shall accept files by file picker and drag-and-drop. On Chromium, the installed app additionally registers as a *file handler* / *share target* for `.apkg`/`.colpkg`. These are not available on iOS; there the file picker is the import path (FR-131). | M (file picker), S (drag-and-drop), C (file handler, share target) | iOS: an `.apkg` chosen in the Files app imports. |
 
 ### 3.4 M3 Decks & Deck Options
 | ID | Requirement | Pri | Acceptance criteria |
@@ -255,12 +272,12 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-056 | Implement the Anki template language: `{{Field}}`, `{{#Field}}…{{/Field}}`, `{{^Field}}…{{/Field}}`, `{{FrontSide}}`, special fields `{{Tags}}`, `{{Type}}`, `{{Deck}}`, `{{Subdeck}}`, `{{Card}}`, `{{CardFlag}}`. Field names are case-sensitive; unknown fields render an error marker as in Anki. | M | TC-060 golden file suite. |
 | FR-057 | Filters, chainable right to left: `text:`, `cloze:`, `cloze-only:`, `type:`, `type:cloze:`, `hint:`, `furigana:`, `kana:`, `kanji:`. Unknown filters leave the text unchanged. | M (`text`,`cloze`,`type`,`hint`); S (`furigana`,`kana`,`kanji`,`cloze-only`) | TC-061. |
 | FR-058 | Cloze: `{{cN::text}}`, `{{cN::text::hint}}`, nested clozes, multiple numbers per card; front shows `[...]`/`[hint]` with class `cloze`, the back shows the text with class `cloze`; `cloze-inactive` for other numbers. | M | TC-062. |
-| FR-059 | Type-in-answer: an input on the front; on the back, a character-level diff (`typeGood`, `typeBad`, `typeMissed` classes). | M | TC-063. |
-| FR-060 | Sound references `[sound:file]` render play buttons; autoplay on the front/back per preset (`autoplay`); replay key `R`. | M | — |
+| FR-059 | Type-in-answer: an input field on the front, rendered by the app inside the card view (no card script needed, ADR-006); on the back, a character-level diff (`typeGood`, `typeBad`, `typeMissed` classes). On iOS the input must not cause the page to zoom (font-size ≥ 16 px). | M | TC-063. |
+| FR-060 | Sound references `[sound:file]` render as play buttons that the app controls (no card script); autoplay on the front/back per preset (`autoplay`); replay key `R`. Playback starts within the user gesture that revealed or answered a card, so it is allowed by iOS autoplay rules; a card that appears without a gesture (e.g. a learning card after a wait) shows a play button instead of autoplaying. | M | TC-075. |
 | FR-061 | Media URLs in rendered HTML are resolved to locally stored files (blob/object URLs or a service-worker media route). | M | Images show offline. |
-| FR-062 | Render a card inside an isolated, sandboxed iframe with the note type CSS, the classes `card`, `cardN`, `nightMode`, `night_mode`, `mobile` as in Anki (SEC-003). | M | — |
-| FR-063 | Template JavaScript (`<script>` in templates): executed only inside the sandboxed iframe, without access to app storage, and only if the user enables "Allow scripts in card templates" (default off) `[PROPOSED]` (OQ-007). | S | TC-090. |
-| FR-064 | MathJax `\(...\)`, `\[...\]` rendered offline (bundled library). | S | — |
+| FR-062 | Render a card as sanitised HTML in an isolated Shadow DOM inside the app, with the note type CSS and the classes `card`, `cardN`, `nightMode`, `night_mode`, `mobile` as in Anki (ADR-006, BR-054, SEC-001). | M | TC-092. |
+| FR-063 | Scripts in templates and fields shall never be executed `[CONFIRMED D-07]`. At render time, `<script>` elements, event-handler attributes, `javascript:` URLs and other active content are removed (BR-054); the stored note type and note data stay unchanged so they survive export. When something was removed, the card view shows a small indicator "Scripts in this card are disabled". | M | TC-090. |
+| FR-064 | MathJax `\(...\)`, `\[...\]` rendered offline by the app with a bundled library (SVG output, works inside the Shadow DOM). | S | — |
 | FR-065 | Legacy LaTeX `[latex]`/`[$]` shows pre-generated images from the media folder when present; otherwise the source. | C | — |
 | FR-066 | `{{tts lang:Field}}` via the Web Speech API. | C | — |
 | FR-067 | Card preview (front/back) in the editor and template editor. | M | — |
@@ -327,15 +344,20 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 3.12 M11 PWA, Offline & Backup
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-111 | Web app manifest (name, icons, `display: standalone`, theme), installable on Chromium, Android, iOS (Add to Home Screen). | M | Lighthouse "installable" passes. |
+| FR-111 | Web app manifest (name, icons, `display: standalone`, theme) and Apple-specific tags (`apple-touch-icon`, status-bar style, `viewport-fit=cover`), installable on Chromium, Android and iOS/iPadOS (Add to Home Screen). | M | Lighthouse "installable" passes; app opens standalone on iOS (TC-073). |
 | FR-112 | Service worker caches the app shell and all static assets (incl. WASM). After the first load, the app starts and works fully offline. | M | TC-070. |
 | FR-113 | Update flow: a new version is downloaded in the background; the user is told "Update available — reload"; no reload during a review (state preserved). | M | TC-071. |
 | FR-114 | Data migrations for internal app-version changes run automatically and atomically before the UI loads (§8.6). | M | — |
-| FR-115 | File handling (`file_handlers` for `.apkg`, `.colpkg`) and Web Share Target. | S | — |
+| FR-115 | (merged into FR-024) *(withdrawn)* | — | — |
 | FR-116 | Multiple tabs: only one tab may write at a time (Web Locks). Other tabs show "Open in another tab — take over?". | M | TC-072. |
 | FR-117 | Automatic local backups as `.colpkg` in OPFS: at most once every 30 min of activity, before `.colpkg` import and before destructive bulk actions; keep the 20 most recent / daily for 7 days / weekly for 4 weeks (Anki defaults `[ASSUMPTION AS-008]`). | M | — |
 | FR-118 | Restore from a local backup; download a backup to a file. | M | — |
-| FR-119 | Daily reminder notification (Notification API + periodic background sync where supported). | C | — |
+| FR-127 | Licence and source (AGPL, D-05): an About screen shows the licence, the copyright and attribution notices (incl. Anki), the third-party licences, and a link to the complete corresponding source of the exact running version (repository URL + build commit). The served files include `LICENSE`. The deployed build may be minified; the link points to the repository at the commit the build was made from, including the build scripts. | M | About shows the commit that matches the deployed build. |
+| FR-128 | iOS install guidance: when running in Safari on iOS/iPadOS and not standalone (`navigator.standalone` false), show a dismissible explanation of "Share → Add to Home Screen" and why it protects the data. | M | TC-073. |
+| FR-129 | Safe areas and standalone layout on iOS: respect `env(safe-area-inset-*)` (notch, home indicator) and support portrait and landscape on iPhone and iPad, including iPad split view and a hardware keyboard. | M | TC-073 checklist. |
+| FR-130 | Export delivery: use the File System Access save picker where available; on iOS use the Web Share API with the file (`navigator.share({files})`, opens the share sheet: "Save to Files", AirDrop, etc.), with an `<a download>` fallback. | M | TC-074. |
+| FR-131 | File picker for imports shall not filter by extension on iOS (custom extensions such as `.apkg` would be greyed out); the file type is checked after selection. | M | TC-074. |
+| FR-119 | Daily reminder notification. | W `[CONFIRMED D-06]` | Needs a push server. |
 
 ### 3.13 M12 Settings
 | ID | Requirement | Pri | Acceptance criteria |
@@ -350,7 +372,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 3.14 M13 Sync
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-126 | Sync with a user-provided, self-hosted Anki-compatible sync server. | W (R1) `[DEFERRED]` | Requires OQ-005, ADR in R2. |
+| FR-126 | Sync with any server. | W `[CONFIRMED D-06]` | — |
 
 ### 3.15 Full entries for high-risk Must requirements
 
@@ -473,7 +495,7 @@ flowchart TD
 ```
 
 ### WF-03 Package export
-1. The user selects the scope (deck / collection) and the options. 2. The Worker creates a new SQLite DB with schema 11 (§8.4). 3. It copies the referenced note types, decks, presets, notes and cards (and the revlog if scheduling is included; otherwise cards are reset to new, the revlog is dropped and `usn` = 0). 4. It collects the media referenced by the exported notes. 5. It writes the ZIP: `collection.anki21` + a `collection.anki2` dummy for legacy 2 (ADR-005), `media` JSON map, numbered files. 6. It offers the download via the File System Access API (`showSaveFilePicker`) or an `<a download>` fallback.
+1. The user selects the scope (deck / collection) and the options. 2. The Worker creates a new SQLite DB with schema 11 (§8.4). 3. It copies the referenced note types, decks, presets, notes and cards (and the revlog if scheduling is included; otherwise cards are reset to new, the revlog is dropped and `usn` = 0). 4. It collects the media referenced by the exported notes. 5. It writes the ZIP: `collection.anki21` + a `collection.anki2` dummy for legacy 2 (ADR-005), `media` JSON map, numbered files. 6. It hands the file to the user per FR-130 (save picker, iOS share sheet, or `<a download>`).
 
 ### WF-04 Day rollover
 At the first app activity after the rollover hour: unbury queues −2/−3, reset the per-deck "today" counters (`newToday`, `revToday`, …) by day number, and recompute the counts.
@@ -498,6 +520,7 @@ All values are `[PROPOSED]` and require confirmation (OQ-008 defines the referen
 | NFR-PERF-003 | Browser search | A search over 100k cards returns the first page p95 ≤ 500 ms; scrolling at 60 fps (virtualised) |
 | NFR-PERF-004 | Import throughput | A 30k-note `.apkg` without media imports in ≤ 30 s; the UI stays responsive (Worker) |
 | NFR-PERF-005 | Bundle size | Initial JS (gzip) ≤ 250 kB excluding WASM; SQLite + zstd WASM loaded in parallel |
+| NFR-PERF-006 | Memory | Peak memory during import/export of a 30k-note package with 500 MB media stays ≤ 300 MB, so iOS does not terminate the app (files are streamed, never held in memory as a whole) `[PROPOSED]` |
 
 ### 6.2 Scalability (single device)
 | ID | Requirement | Criterion |
@@ -514,10 +537,10 @@ All values are `[PROPOSED]` and require confirmation (OQ-008 defines the referen
 ### 6.4 Security, 6.5 Privacy
 | ID | Requirement | Criterion |
 |---|---|---|
-| NFR-SEC-001 | Card content isolation | Card HTML/JS cannot read app storage, cookies or the DOM of the app shell (§12) |
+| NFR-SEC-001 | Card content isolation | Card content cannot execute script, cannot load remote resources, and cannot cover or restyle the app UI outside the card area (§12, ADR-006) |
 | NFR-SEC-002 | CSP | Strict Content-Security-Policy on the app shell; no inline scripts; no third-party origins at runtime |
-| NFR-PRIV-001 | No data leaves the device | No network requests carry collection data. No analytics in R1 unless the user opts in (OQ-011) |
-| NFR-PRIV-002 | External resources in cards | Remote `http(s)` resources in card HTML are blocked by default (prevents tracking pixels); setting to allow |
+| NFR-PRIV-001 | No data leaves the device `[CONFIRMED D-06]` | The app makes no network requests other than fetching its own static files from its origin. No analytics, crash reporting or telemetry (derived from D-06) |
+| NFR-PRIV-002 | External resources in cards | Remote `http(s)` resources in card HTML/CSS are never loaded (prevents tracking pixels; follows from NFR-PRIV-001). A removed resource is shown as a placeholder |
 
 ### 6.6 Maintainability
 | ID | Requirement | Criterion |
@@ -529,9 +552,10 @@ All values are `[PROPOSED]` and require confirmation (OQ-008 defines the referen
 ### 6.7 Compatibility
 | ID | Requirement | Criterion |
 |---|---|---|
-| NFR-COMP-001 | Browsers | Per C-04 |
+| NFR-COMP-001 | Browsers | Per C-04; iOS/iPadOS Safari and the installed home-screen app are release-blocking (D-04) |
 | NFR-COMP-002 | Anki versions | Import: packages created by Anki 2.1.0 … reference version (AS-005), AnkiDroid ≥ 2.15. Export: importable by Anki ≥ 2.1.28 and AnkiDroid ≥ 2.15 (legacy-2 format) |
 | NFR-COMP-003 | Viewports | 320 px … 2560 px wide; touch, mouse and keyboard |
+| NFR-COMP-004 | iOS platform constraints | All requirements in §6.10 are met |
 
 ### 6.8 Accessibility
 | ID | Requirement | Criterion |
@@ -545,10 +569,28 @@ NFR-L10N-001: All UI strings are externalised (ICU message format); R1 ships Eng
 
 ---
 
+### 6.10 iOS / iPadOS platform requirements `[CONFIRMED D-04]`
+All browsers on iOS use WebKit, so these apply to every iOS browser and to the installed home-screen app.
+
+| ID | Platform constraint | Requirement in this spec |
+|---|---|---|
+| IOS-01 | Safari may delete the storage of a site that is not installed after 7 days without use | Install guidance FR-128; persist() FR-007; backups FR-117; export reminder §8.8 |
+| IOS-02 | OPFS synchronous access handles work only in workers; no `SharedArrayBuffer` without cross-origin isolation | SQLite VFS "opfs-sahpool" in the DB Worker, no COOP/COEP headers (ADR-009) |
+| IOS-03 | No File System Access save picker, no `file_handlers`, no Web Share Target | Export via the share sheet FR-130; import via the file picker FR-024, FR-131 |
+| IOS-04 | File inputs grey out unknown extensions when `accept` lists them | FR-131 |
+| IOS-05 | Audio may only start from a user gesture | FR-060 |
+| IOS-06 | The OS terminates tabs/apps with high memory use | NFR-PERF-006, streaming import/export |
+| IOS-07 | Media served by a service worker must answer HTTP `Range` requests, or audio/video will not play | SW media route supports `Range` → 206 (FR-061, IU-031) |
+| IOS-08 | Text inputs with font-size < 16 px zoom the page | FR-059, §10.9 |
+| IOS-09 | Notch and home indicator | FR-129 |
+| IOS-10 | No Web Push without a server | FR-119 Won't |
+| IOS-11 | No `beforeinstallprompt` event; install only via the share menu | FR-128 |
+| IOS-12 | Playwright WebKit is not the same as iOS Safari | Real-device checklist TC-073…TC-075 per release (§14.1) |
+
 ## 7. System Architecture
 
 ### 7.1 Style and rationale `[RECOMMENDATION]`
-A **client-only, layered, offline-first SPA**. The UI runs on the main thread; all database, import/export, scheduling-heavy and FSRS optimisation work runs in a **dedicated Web Worker** that owns the SQLite database. There is no backend (AS-002). Rationale: the data is personal and the Anki format is a SQLite database, so an in-browser SQLite is the shortest path to a faithful format (ADR-002), and a Worker keeps the UI responsive (NFR-PERF-001/004).
+A **client-only, layered, offline-first SPA**. The UI runs on the main thread; all database, import/export, scheduling-heavy and FSRS optimisation work runs in a **dedicated Web Worker** that owns the SQLite database. There is no backend `[CONFIRMED D-06]`. Rationale: the data is personal and the Anki format is a SQLite database, so an in-browser SQLite is the shortest path to a faithful format (ADR-002), and a Worker keeps the UI responsive (NFR-PERF-001/004).
 
 ### 7.2 Context
 ```mermaid
@@ -557,7 +599,6 @@ flowchart LR
   PWA <-- .apkg/.colpkg files --> FS[(Device file system)]
   FS <-- files --> Anki[Anki desktop / AnkiDroid]
   Host[Static host / CDN] -- app shell, updates --> PWA
-  PWA -. R2 .-> Sync[(Self-hosted sync server)]
 ```
 
 ### 7.3 Components
@@ -566,7 +607,7 @@ flowchart TB
   subgraph Main thread
     UI[UI layer: screens, components, router]
     ST[App state store]
-    RS[Card renderer host: sandboxed iframe]
+    RS[Card view: sanitised Shadow DOM]
   end
   subgraph DB Worker
     API[Worker RPC facade]
@@ -600,32 +641,33 @@ flowchart TB
 | Search compiler | Anki search string → AST → parameterised SQL | Pure |
 | Import/Export | ZIP (streaming), zstd (WASM), protobuf (generated from Anki `.proto` files), mapping | Worker only |
 | anki-format | Schema 11 DDL, JSON shapes, schema-18 ↔ 11 conversion, defaults | The single place that knows Anki internals (NFR-MAINT-003) |
-| Card renderer host | Sandboxed iframe, CSS injection, audio controls, type-answer bridge via `postMessage` | §12 |
-| Service worker | Precache the shell, serve `/media/<name>` from OPFS, update flow | Workbox or hand-written (developer discretion) |
+| Card view | Sanitise rendered HTML (BR-054), attach it to a Shadow DOM with the scoped note type CSS, provide type-answer input, audio buttons, MathJax | ADR-006, §12 |
+| Service worker | Precache the shell, serve `/media/<name>` from OPFS with `Range` support, update flow | Workbox or hand-written (developer discretion) |
 
 ### 7.4 Communication
-Main ↔ Worker: `postMessage` with a typed RPC envelope `{id, method, params}` → `{id, result | error}`. Iframe ↔ main: `postMessage` with origin checks and a fixed message schema (§9.3). Service worker ↔ pages: `postMessage` for update notifications.
+Main ↔ Worker: `postMessage` with a typed RPC envelope `{id, method, params}` → `{id, result | error}`. The card view is part of the app document, so it needs no messaging. Service worker ↔ pages: `postMessage` for update notifications.
 
 ### 7.5 Data flows
-Review: UI → `scheduler.answer` (Worker) → SQLite transaction → result (next card's rendered HTML) → UI → iframe.
-Media: the iframe requests `/media/x.jpg` → the service worker reads OPFS → `Response`. Fallback when the SW is not active: blob URLs substituted at render time.
+Review: UI → `scheduler.answer` (Worker) → SQLite transaction → result (next card's rendered HTML) → UI → sanitiser → card view.
+Media: `<img>`/`<audio>` in the card view request `/media/x.jpg` → the service worker reads OPFS → `Response` (206 for `Range` requests). Fallback when the SW is not active: blob URLs substituted at render time.
 
 ### 7.6 External dependencies `[PROPOSED]`
 | Dependency | Purpose | Licence | Alternative |
 |---|---|---|---|
-| SQLite WASM (official `@sqlite.org/sqlite-wasm`) with the OPFS VFS | Storage | Public domain | wa-sqlite; sql.js (in-memory + IndexedDB persistence) |
+| SQLite WASM (official `@sqlite.org/sqlite-wasm`) with the "opfs-sahpool" VFS (ADR-009) | Storage | Public domain | wa-sqlite with an OPFS access-handle VFS |
 | zstd WASM decoder/encoder (e.g. `fzstd` for decoding, `@bokuweb/zstd-wasm`) | `anki21b`, latest media | MIT/BSD | — |
 | fflate / zip.js | ZIP streaming | MIT/BSD | — |
-| protobufjs or ts-proto (code generated from Anki's `.proto` files) | `meta`, media map, schema-18 configs | BSD/Apache (generated code from AGPL `.proto` → see RISK-006 / ADR-008) | Hand-written minimal decoder for the 4 messages needed |
+| protobufjs or ts-proto (code generated from Anki's `.proto` files, reused under AGPL, ADR-008) | `meta`, media map, schema-18 configs | BSD/Apache tooling; generated code AGPL | — |
 | ts-fsrs | FSRS scheduling reference | MIT | Own implementation per the FSRS spec |
-| DOMPurify | Sanitise HTML for editor/description | Apache/MPL | — |
+| DOMPurify | Sanitise card HTML (BR-054), editor content and deck descriptions | Apache-2.0/MPL-2.0 | — |
 | MathJax 3 | Math rendering | Apache | KaTeX (does not support all MathJax syntax) |
+All dependencies must have AGPL-3.0-compatible licences (checked in CI, §13.3).
 
 ### 7.7 Deployment
 Static files (HTML, JS, CSS, WASM, icons, manifest, SW) on any HTTPS static host. Required response headers: see §13.2.
 
 ### 7.8 Trust zones
-1. **App shell origin** (trusted code). 2. **Card content** (untrusted, user/third-party deck authored): sandboxed iframe without `allow-same-origin`. 3. **Imported files** (untrusted input): parsed in the Worker with size and structure limits.
+1. **App shell origin** (trusted code). 2. **Card content** (untrusted, from the user or third-party decks): rendered only after sanitising (BR-054) into a Shadow DOM; the app CSP forbids inline scripts, so even content that bypasses the sanitiser cannot run (ADR-006). 3. **Imported files** (untrusted input): parsed in the Worker with size and structure limits.
 
 ### 7.9 Scaling
 Single user per device. Scaling concerns are collection size and memory: streaming ZIP, paging queries, never loading all notes in memory.
@@ -636,14 +678,15 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 ### 7.11 Technology stack and ADRs
 | ADR | Decision | Status |
 |---|---|---|
-| ADR-001 | Client-only offline-first PWA, no backend in R1 | `[PROPOSED]` |
+| ADR-001 | Client-only offline-first PWA, no backend | `[CONFIRMED D-06]` |
 | ADR-002 | Canonical storage = SQLite (WASM, OPFS) with Anki **schema 11** DDL; schema 18 converted on import | `[RECOMMENDATION]` |
 | ADR-003 | TypeScript, strict mode; Vite build | `[PROPOSED]` |
 | ADR-004 | UI framework: a lightweight component framework (Svelte 5 or Preact + signals) | `[OPEN OQ-009]` |
 | ADR-005 | Default export format = legacy 2 (`collection.anki21`, JSON media map) | `[RECOMMENDATION]` |
-| ADR-006 | Card rendering in a sandboxed iframe (`sandbox="allow-scripts"` only when scripts are enabled; no `allow-same-origin`) | `[RECOMMENDATION]` |
+| ADR-006 | Card rendering as sanitised HTML in a Shadow DOM, protected by a strict CSP; scripts never run (revised in v0.2) | `[RECOMMENDATION]` based on D-07 |
 | ADR-007 | FSRS via ts-fsrs, pinned to the FSRS version used by the reference Anki (AS-005) | `[PROPOSED]` |
-| ADR-008 | No Anki (AGPL) source code is copied; behaviour is reimplemented from the documented format and observed behaviour; conformance proven by tests | `[RECOMMENDATION]` (depends on OQ-003 licence) |
+| ADR-008 | Licence AGPL-3.0-or-later; Anki source code and `.proto` files may be reused or ported with attribution; behaviour proven by conformance tests | `[CONFIRMED D-05]` (licence); reuse approach `[RECOMMENDATION]` |
+| ADR-009 | SQLite on OPFS through the "opfs-sahpool" VFS in a dedicated Worker; no cross-origin isolation needed | `[RECOMMENDATION]` based on D-04 |
 
 **ADR-002 — Canonical storage format**
 - *Context:* Anki collections are SQLite. Modern Anki uses schema 18 (separate tables `notetypes`, `fields`, `templates`, `decks`, `deck_config`, `config`, `tags`, with protobuf blobs); older packages and legacy exports use schema 11 (JSON in `col`).
@@ -652,10 +695,23 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 - *Decision:* A, with unknown JSON keys preserved verbatim (BR-063) so round-trips do not lose data from newer Anki versions.
 - *Consequences:* the schema-18 → 11 converter (IU-011) is the highest-risk import component; latest-format export is deferred (FR-021).
 
-**ADR-006 — Card rendering isolation**
-- *Context:* Shared decks contain arbitrary HTML/CSS/JS. Anki desktop executes template JS in its webview.
-- *Decision:* Render in an `<iframe sandbox>` with `srcdoc`, without `allow-same-origin` (opaque origin: no access to OPFS, IndexedDB or the parent DOM). Scripts are enabled only by the user setting (FR-063). A CSP in `srcdoc` restricts `img-src`/`media-src` to the media route and `data:`/`blob:`, `connect-src 'none'`.
-- *Consequence:* media must be served by URL (service worker route on the app origin is reachable from an opaque-origin iframe as a normal request) or inlined as blob URLs created by the parent; the type-in-answer value is read via `postMessage`.
+**ADR-006 — Card rendering (revised in v0.2)**
+- *Context:* Shared decks contain arbitrary HTML, CSS and sometimes JavaScript. D-07 rules out running scripts. v0.1 proposed a sandboxed iframe. Without scripts, though, an iframe cannot report the typed answer, audio-button taps or key presses back to the app, and iframe sizing and focus are unreliable on iOS Safari.
+- *Options:* (A) sandboxed iframe with no `allow-scripts` (interaction through the parent only, focus juggling); (B) sanitised HTML attached to a Shadow DOM in the app document; (C) sanitised HTML in the light DOM with prefixed CSS.
+- *Decision:* B. The app renders the template (Worker), sanitises the result with an allowlist (BR-054), and attaches it to a shadow root. The note type CSS is scoped to that root (BR-055). The type-answer input and the audio buttons are ordinary app elements inside the shadow root. Defence in depth: the app CSP (§12.3) has no `'unsafe-inline'` in `script-src`, so inline scripts, event-handler attributes and `javascript:` URLs cannot run even if the sanitiser misses something; `img-src`/`media-src`/`font-src` allow only the app origin, `blob:` and `data:`, so card content cannot load remote resources.
+- *Consequences:* keyboard shortcuts work without focus tricks; one renderer serves review, preview and the browser; Anki CSS that targets `html`/`body` must be rewritten (BR-055); `@font-face` rules have to be moved to document level, because browsers ignore them inside shadow roots; card CSS that uses `position: fixed` is contained by `contain: layout paint` on the card root. Rejected option A stays possible as a fallback for fidelity problems (TC-092).
+
+**ADR-008 — Licence and reuse of Anki code**
+- *Context:* D-05: Recall is AGPL-licensed. Anki is AGPL-3.0-or-later.
+- *Decision:* Recall is published as AGPL-3.0-or-later. Anki's `.proto` files are copied into the repository (with their notices) for code generation. Anki logic (scheduler, template rendering, card generation, search, import/export) may be ported to TypeScript; every ported file names the Anki source path and version in a header comment. Behaviour is still proven by the golden conformance tests (§14).
+- *Alternative considered:* compiling Anki's Rust core (`rslib`) to WebAssembly. That would give exact behaviour, but `rslib` depends on native SQLite, networking and async runtimes, the binary would be several MB, and memory use is a risk on iOS (IOS-06). `[DEFERRED]`: worth a time-boxed spike after P1 if conformance gaps appear.
+- *Consequences:* AGPL obligations apply to the served app: the licence text is shipped, and the corresponding source of the running version is offered to every user (FR-127). All dependencies must have AGPL-compatible licences (CI check, §13.3).
+
+**ADR-009 — SQLite storage on iOS**
+- *Context:* D-04 requires iOS. `SharedArrayBuffer` needs cross-origin isolation headers, which complicate static hosting. OPFS synchronous access handles are available in workers in Safari ≥ 16.4.
+- *Decision:* Official SQLite WASM with the "opfs-sahpool" VFS in a dedicated Worker; no COOP/COEP headers. A single writer is enforced with Web Locks (FR-116); the VFS supports only one connection per origin.
+- *Consequences:* hosting stays plain static files; works on iOS 17 and on all C-04 browsers; a second tab is read-only or takes over (§11.4).
+
 
 ### 7.12 Constraints for implementers
 - The domain modules (`scheduler`, `template`, `search`, `anki-format`) must not import UI or browser APIs (testable under Node).
@@ -896,7 +952,7 @@ revlog: id=1734350400000 cid=1734264000001 ease=3 ivl=14 lastIvl=6 factor=2500 t
 
 ## 9. Interface Specifications
 
-There is no HTTP API in R1. The interfaces are (a) file formats (§8.6), (b) the Worker RPC contract, (c) the card iframe protocol and (d) the PWA platform integration.
+There is no HTTP API in R1. The interfaces are (a) file formats (§8.6), (b) the Worker RPC contract, (c) the card view contract and (d) the PWA platform integration.
 
 ### 9.1 Conventions
 - RPC: `{id: string, method: string, params: object}` → `{id, ok: true, result} | {id, ok: false, error: {code, message, details?}}`.
@@ -934,11 +990,11 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.6), (b) the
 
 `RenderedCard`: `{cardId, side: 'front' | 'back', html, css, bodyClasses[], audio: string[], typeAnswer?: {expected?: string, comparison?: string}, nextIntervals?: [again, hard, good, easy] (labels)}`.
 
-### 9.3 Card iframe protocol
-Parent → iframe: `{type:'render', html, css, bodyClasses, nightMode}`. Iframe → parent: `{type:'typed', value}`, `{type:'playAudio', name}`, `{type:'key', key}` (forwarded shortcuts while the iframe has focus), `{type:'height', px}`. The parent accepts messages only from `event.source === iframe.contentWindow` and validates the schema; everything else is dropped.
+### 9.3 Card view contract
+Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes `css` (BR-055), attaches both to its shadow root with the root classes `card cardN [nightMode night_mode] [mobile]`, replaces `[sound:…]` placeholders with app-controlled play buttons, and inserts the type-answer input where the template placed `{{type:…}}`. Output events (to the review screen): `typed(value)`, `audioPlayed(name)`, `contentRemoved(kinds[])` (for the FR-063 indicator). Key presses bubble to the app normally; while the type-answer input has focus, only Enter is handled by the app.
 
 ### 9.4 PWA platform integration
-`manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "/import", accept: {"application/octet-stream": [".apkg", ".colpkg"]}}]`, `share_target` (POST multipart to `/import`, handled by the SW).
+`manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "/import", accept: {"application/octet-stream": [".apkg", ".colpkg"]}}]`, `share_target` (POST multipart to `/import`, handled by the SW); both are Chromium-only (FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
 
 ### 9.5 Error codes
 | Code | Meaning | UI behaviour |
@@ -965,7 +1021,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | SCR-001 | Deck list | Tree with counts; create deck; import entry | FR-025…FR-028 |
 | SCR-002 | Add / Edit note | Note type, deck, field editors, tags, preview | FR-045…FR-053, FR-067 |
 | SCR-003 | Deck overview | Counts, description, Study now, options | FR-032, FR-033 |
-| SCR-004 | Review | Card iframe, reveal, rating buttons, menu (edit, bury, suspend, flag, info, undo) | FR-068…FR-082 |
+| SCR-004 | Review | Card view, reveal, rating buttons, menu (edit, bury, suspend, flag, info, undo) | FR-068…FR-082 |
 | SCR-005 | Browser | Search bar, sidebar, virtual table, editor pane, bulk actions | FR-096…FR-104 |
 | SCR-006 | Note types | List, add/clone, fields dialog | FR-035…FR-038 |
 | SCR-007 | Template editor | Front/back/CSS tabs, live preview, template list | FR-039…FR-042 |
@@ -982,15 +1038,15 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 ### 10.3 Key screen specification — SCR-004 Review
 | Aspect | Specification |
 |---|---|
-| Layout | Full-height card iframe; bottom bar: before reveal a single "Show answer" button; after reveal four buttons in a row (≥ 44×44 px touch targets), each with its interval label above (e.g. "<1m", "6m", "1d", "4d"). Top bar: deck name, remaining counts (new blue, learn red, review green, the current card's queue underlined), menu, undo. |
+| Layout | Full-height card view (scrolls if the card is taller); bottom bar: before reveal a single "Show answer" button; after reveal four buttons in a row (≥ 44×44 px touch targets), each with its interval label above (e.g. "<1m", "6m", "1d", "4d"). Top bar: deck name, remaining counts (new blue, learn red, review green, the current card's queue underlined), menu, undo. |
 | Keyboard | Space/Enter reveal → then Space/Enter = Good; 1–4 ratings; `E` edit; `-` bury card; `=` bury note; `@` suspend card; `!` suspend note; Ctrl+1…7 flags; `R`/F5 replay audio; `I` card info; Ctrl/Cmd+Z undo; `Esc` back to overview. (Anki desktop key map `[PROPOSED]`.) |
 | Touch | Tap the card to reveal; optional gestures (swipe) are Could. |
 | States | Loading (skeleton for 150 ms or longer); waiting for learning cards ("Next card in 3 min" + countdown); error (save failed toast with retry); read-only (lock lost). |
-| Type-in-answer | The input is rendered inside the card; Enter reveals; the comparison is shown on the back. |
-| A11y | The rating buttons are a labelled group; after reveal, focus moves to "Good"; the iframe gets `title="Card"`; counts are announced politely. |
+| Type-in-answer | The input is an app element inside the card view (font-size ≥ 16 px on iOS); Enter reveals; the comparison is shown on the back. |
+| A11y | The rating buttons are a labelled group; after reveal, focus moves to "Good"; the card view is a region labelled "Card"; counts are announced politely. |
 
 ### 10.4 Shared components
-Deck tree item, count badges, field editor (contenteditable + HTML source toggle, sanitised on save except inside templates), tag input with autocomplete, search bar with syntax help, virtual table, confirm dialog (with typed confirmation for destructive operations), toast, progress dialog (cancellable), card preview iframe.
+Deck tree item, count badges, field editor (contenteditable + HTML source toggle, sanitised on save except inside templates), tag input with autocomplete, search bar with syntax help, virtual table, confirm dialog (with typed confirmation for destructive operations), toast, progress dialog (cancellable), card view (also used for previews).
 
 ### 10.5 Forms and validation
 - Deck names: non-empty, no leading/trailing spaces around `::`, unique (case-insensitive) → VALIDATION.
@@ -1005,6 +1061,14 @@ Empty collection → welcome card with "Import an Anki deck" and "Create a deck"
 
 ### 10.8 Theming
 Light/dark via CSS custom properties; cards get `nightMode night_mode` classes in dark mode, as Anki does, so deck authors' night-mode CSS works.
+
+
+### 10.9 iOS / iPadOS specifics (D-04)
+- Layout honours safe-area insets; the rating bar sits above the home indicator (FR-129).
+- Touch targets ≥ 44×44 pt; no hover-only controls; double-tap zoom disabled on the card view controls (`touch-action: manipulation`).
+- iPad with a hardware keyboard: all shortcuts in §10.3 work; split view down to 320 px wide.
+- Install guidance banner (FR-128) on the deck list when not standalone.
+- Export uses the share sheet (FR-130); import uses the Files picker (FR-131).
 
 ---
 
@@ -1091,6 +1155,8 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 - **BR-051 Card generation (cloze).** One card per distinct N in `{{cN::…}}` across all fields referenced by `{{cloze:Field}}` (N ≥ 1, `ord` = N−1). Notes with no cloze → error "no cloze found" (an add is refused; an edit warns).
 - **BR-052 Sort field.** `sfld` = the HTML-stripped value of field `sortf`; numeric strings are stored as numbers (Anki behaviour) `[ASSUMPTION]`.
 - **BR-053 HTML stripping** (for `sfld`, `csum`, search "nc"): remove tags, decode entities, replace media references with their file names, trim.
+- **BR-054 Card sanitisation** (D-07, ADR-006). Before display, the rendered card HTML passes an allowlist sanitiser (DOMPurify, fixed configuration under test). It removes: `script`, `iframe`, `frame`, `object`, `embed`, `applet`, `form`, `base`, `meta`, `link`, `template`, SVG `foreignObject`/`animate`/`set`/`script`, all `on*` attributes, `srcdoc`, and URLs with schemes other than relative names, `data:` (images/fonts only) and `blob:`. It keeps formatting, tables, lists, `img`, `audio`, `video`, `ruby`, `details`, `style` elements and `style`/`class` attributes. Relative media names are rewritten to `/media/<encoded name>`; `http(s)` URLs are replaced by a placeholder (NFR-PRIV-002). The sanitiser returns the kinds of removed content (for FR-063). The stored data is never modified.
+- **BR-055 Card CSS scoping.** The note type CSS (and `<style>` elements in the card) are rewritten before they are attached to the shadow root: selectors `html`, `body` and `:root` → the card root element (which carries `card`, `cardN`, `nightMode`, …); `.card` stays valid; `@import` rules are removed; relative `url(...)` → `/media/…`; remote `url(...)` removed; `@font-face` rules are moved to a document-level stylesheet with media URLs. The card root has `contain: layout paint` and `isolation: isolate`, so fixed or absolutely positioned content and z-index cannot cover the app UI.
 
 #### 11.2.6 Display order options (v3), subset for R1
 | Option | Values in R1 | Default |
@@ -1135,9 +1201,9 @@ On startup the DB is opened; on failure, `PRAGMA integrity_check`; if that fails
 ### 12.1 Threat model (STRIDE, condensed)
 | Asset | Threat | Vector | Mitigation | Control |
 |---|---|---|---|---|
-| Collection data | Information disclosure / tampering by malicious deck content | `<script>` in templates or fields of a shared deck | Sandboxed iframe without `allow-same-origin` (opaque origin); scripts off by default; CSP in `srcdoc` with `connect-src 'none'` | SEC-001, SEC-003 **Mandatory** |
-| User privacy | Tracking via remote images or fonts in cards | `<img src="https://tracker">` | Remote loads blocked by default (NFR-PRIV-002) through the CSP `img-src` | SEC-004 **Mandatory** |
-| App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the iframe); deck descriptions sanitised with DOMPurify | SEC-002 **Mandatory** |
+| Collection data, app UI | Script execution or UI spoofing by malicious deck content | `<script>`, `on*` handlers, `javascript:` URLs, CSS overlays in templates or fields of a shared deck | Scripts never run (D-07): allowlist sanitiser (BR-054), CSP without `'unsafe-inline'` scripts as a second layer, CSS scoping and containment (BR-055) | SEC-001, SEC-003 **Mandatory** |
+| User privacy | Tracking via remote images or fonts in cards | `<img src="https://tracker">`, CSS `url()` | Remote URLs removed (BR-054/055) and blocked by the CSP (NFR-PRIV-002) | SEC-004 **Mandatory** |
+| App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the card view); deck descriptions sanitised with DOMPurify | SEC-002 **Mandatory** |
 | Device | DoS / resource exhaustion by crafted packages | ZIP bombs, huge SQLite, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation, `PRAGMA` limits; abort on a mismatch between the declared and the actual size | SEC-005 **Mandatory** |
 | Device | Path traversal via media names | `../../x` in the media map | Media names normalised (FR-053); OPFS paths built from sanitised names only | SEC-006 **Mandatory** |
 | App delivery | Supply chain / CDN compromise | Modified JS | Strict CSP, SRI where applicable, pinned dependencies with a lockfile, `npm audit` in CI, no runtime third-party origins | SEC-007 **Mandatory** |
@@ -1145,10 +1211,10 @@ On startup the DB is opened; on failure, `PRAGMA integrity_check`; if that fails
 | Data at rest | Disclosure on a shared device | Another person uses the browser profile | Out of scope in R1. Optional passphrase lock is Could (OQ-012) | **Recommended** |
 
 ### 12.2 Authentication and authorization
-None in R1: the browser profile is the security boundary (AS-001). ROLE-learner has full rights.
+None: personal single-user app without accounts (D-08); the device and browser profile are the security boundary. ROLE-learner has full rights.
 
 ### 12.3 Content-Security-Policy (app shell)
-`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'`. Card iframe `srcdoc` CSP: `default-src 'none'; img-src <app-origin>/media/ blob: data:; media-src <app-origin>/media/ blob:; style-src 'unsafe-inline'; font-src <app-origin>/media/ data:; script-src 'unsafe-inline'` (only when scripts are enabled).
+`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' blob: data:; connect-src 'self'; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'`. Delivered as an HTTP header where the host allows it, otherwise as a `<meta http-equiv>` tag in `index.html`. `style-src 'unsafe-inline'` is needed for card CSS and is acceptable because no script can run. `connect-src 'self'` is limited to loading the app's own files (NFR-PRIV-001).
 
 ### 12.4 Secrets, encryption, audit
 No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/browser. Audit trail: the revlog is the domain audit; app errors are logged locally in a ring buffer (no remote logging).
@@ -1165,10 +1231,10 @@ No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/
 | prod | Public app | Static host/CDN `[OPEN OQ-004]` |
 
 ### 13.2 Hosting requirements
-HTTPS; correct MIME types (`application/wasm`, `application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. If the SQLite build needs `SharedArrayBuffer`: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` `[RECOMMENDATION]`: prefer the OPFS "SAH pool" VFS, which needs neither header, to keep hosting simple and iOS-compatible (ADR-002 follow-up, OQ-006).
+HTTPS; correct MIME types (`application/wasm`, `application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. No cross-origin isolation headers (COOP/COEP) are needed (ADR-009). The host serves only static files and stores no user data (D-06). The repository and the deployed commit must be publicly reachable for FR-127.
 
 ### 13.3 CI/CD
-Stages: install (lockfile) → lint + type-check → unit tests (Node) → conformance tests (scheduler, template, format fixtures) → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → deploy (prod on a tag only). Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
+Stages: install (lockfile) → lint + type-check → unit tests (Node) → conformance tests (scheduler, template, format fixtures) → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
 
 ### 13.4 Logging, monitoring, backup, rollback
 No server-side monitoring in R1 (no analytics, NFR-PRIV-001). Rollback = redeploy the previous static build. Clients update through the SW flow. Data migrations are forward-only, so a client-side downgrade is guarded: an older app version refuses to open a DB with a newer `appSchemaVersion` and shows "Please reload to update".
@@ -1191,8 +1257,9 @@ flowchart LR
 | Integration | Worker + SQLite WASM + OPFS; import/export round trips | Vitest browser mode / Playwright |
 | E2E | User journeys, offline, multi-tab, update flow | Playwright, 3 engines |
 | Performance | NFR-PERF | Playwright traces on the reference data set |
-| Security | Iframe isolation, CSP, malicious packages | Playwright + crafted fixtures |
+| Security | Sanitiser, CSP, CSS containment, malicious packages | Playwright + crafted fixtures (DS-05) |
 | A11y | WCAG checks | axe-core + manual screen reader pass |
+| Real device (iOS) | iPhone and iPad, Safari and home-screen app: install, storage, import/export, audio, layout | Manual checklist per release (Playwright WebKit does not replace it, IOS-12) |
 
 ### 14.2 Test data
 | ID | Data set | Content |
@@ -1234,9 +1301,14 @@ flowchart LR
 | TC-070 | Offline cold start and study | FR-112 | E2E |
 | TC-071 | Update flow does not interrupt a review | FR-113 | E2E |
 | TC-072 | Second tab, lock takeover | FR-116 | E2E |
+| TC-073 | iOS: install via Add to Home Screen, standalone launch, safe areas, offline study, data still present after 8 days unused (installed) | FR-111, FR-128, FR-129, IOS-01 | Real device |
+| TC-074 | iOS: import `.apkg` from the Files app; export via the share sheet to Files; re-import into Anki | FR-130, FR-131 | Real device |
+| TC-075 | iOS: audio autoplay after reveal/answer, play button when no gesture, media via SW with `Range` | FR-060, IOS-05, IOS-07 | Real device |
 | TC-080…TC-082 | Performance budgets | NFR-PERF-001…003 | Perf |
-| TC-090 | Card script cannot access the parent, storage or network | SEC-001, ADR-006 | Security |
+| TC-090 | Card with `<script>`, `on*` handlers, `javascript:` links, SVG script, `<iframe>`, `<meta refresh>`: nothing executes or navigates; indicator shown; stored note unchanged; CSP violation reports show no executed script | FR-063, BR-054, SEC-001 | Security |
 | TC-091 | ZIP bomb / traversal rejected | SEC-005, SEC-006 | Security |
+| TC-092 | Card CSS fidelity and containment: `body`/`html` selectors, `.card`, night mode, `@font-face`, `position: fixed` overlay stays inside the card area; screenshots of DS-03 decks compared with Anki renders | FR-062, BR-055, ADR-006 | E2E (visual) |
+| TC-093 | No network request leaves the origin during a full study session with DS-03 decks that contain remote images | NFR-PRIV-001/002 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 (compared with Anki) | FR-097 | Conformance |
 
 ---
@@ -1250,11 +1322,11 @@ flowchart LR
 | P1 Study MVP (internal) | Import an Anki deck and study it | EP-03, EP-04, EP-05 | TC-020…TC-034, TC-040…TC-046, TC-060…TC-063 green |
 | P2 Authoring | Add/edit, note types, browser | EP-06, EP-07 | US-003, US-008…US-010 accepted |
 | P3 Release 1 | Stats, backups, polish, a11y, perf | EP-08, EP-09 | All Must TCs green on C-04 browsers |
-| R2 | Sync (self-hosted), latest-format export, image occlusion authoring | EP-10 | [DEFERRED] |
+| R2 | Latest-format export, image occlusion authoring | — | [DEFERRED] |
 Timelines are not estimated: team size and availability are unknown (OQ-014).
 
 ### 15.2 Epics
-EP-01 Platform & PWA shell · EP-02 Storage & Anki format · EP-03 Import/Export · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup, settings, hardening · EP-10 Sync (R2).
+EP-01 Platform & PWA shell · EP-02 Storage & Anki format · EP-03 Import/Export · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup, settings, hardening · EP-10 Sync *(withdrawn, D-06)*.
 
 ### 15.3 Critical path
 ```mermaid
@@ -1275,24 +1347,25 @@ flowchart LR
 | IU | Objective | FR/BR | TC | Depends | Ready? |
 |---|---|---|---|---|---|
 | IU-001 | Vite + TS strict skeleton, lint, Vitest, Playwright, CI, manifest, SW precache, CSP headers | FR-111, FR-112, NFR-SEC-002 | TC-070 (shell) | — | Blocked by OQ-009 (framework) |
-| IU-002 | DB Worker: SQLite WASM on OPFS, RPC envelope, Web Lock single writer, persist() | FR-003, FR-007, FR-116 | TC-005, TC-072 | IU-001 | Blocked by OQ-006 |
+| IU-002 | DB Worker: SQLite WASM with the opfs-sahpool VFS (ADR-009), RPC envelope, Web Lock single writer, persist() | FR-003, FR-007, FR-116 | TC-005, TC-072 | IU-001 | Ready (ADR-009) |
 | IU-003 | `anki-format`: schema 11 DDL, typed JSON models with `extra`, defaults, stock note types, id generator, csum, guid | FR-001, FR-002, FR-004, FR-006, BR-061, BR-063 | TC-001 | IU-002 | Ready after AS-009 verification |
 | IU-010 | Import legacy 1/2 `.apkg`/`.colpkg` (ZIP streaming, JSON media map) into an empty collection | FR-010, FR-011, FR-016, FR-018 | TC-040 (import half), TC-043, TC-046, TC-091 | IU-003 | Ready |
-| IU-011 | Latest format: zstd, protobuf meta/media, schema 18 → 11 converter | FR-010, FR-012 | TC-042 | IU-010 | Needs a `.proto` licence decision (ADR-008) |
+| IU-011 | Latest format: zstd, protobuf meta/media, schema 18 → 11 converter | FR-010, FR-012 | TC-042 | IU-010 | Ready (Anki `.proto` files reused, ADR-008) |
 | IU-012 | Merge import + export legacy 2 | FR-013…FR-015, FR-017, FR-019, FR-020, BR-060, BR-062, BR-064 | TC-040, TC-044, TC-045 | IU-010 | Ready |
 | IU-020 | Day number, rollover, queue builder, limits, counts | BR-010…BR-012, BR-020…BR-026, FR-089, FR-090, FR-093 | TC-032…TC-034 | IU-003 | Ready |
 | IU-021 | SM-2 v3 answer function, fuzz, leech, revlog | BR-030…BR-036 | TC-020…TC-027 | IU-020 | Ready (AS-012 verified with golden fixtures) |
-| IU-022 | Study screen, iframe renderer host, undo | FR-068…FR-080, FR-077 | TC-071, E2E study | IU-021, IU-030 | Ready |
+| IU-022 | Study screen, review screen using the card view, undo | FR-068…FR-080, FR-077 | TC-071, E2E study | IU-021, IU-030 | Ready |
 | IU-023 | FSRS: scheduling, memory state, compute from revlog | FR-084…FR-086, BR-037…BR-039 | TC-028…TC-031, TC-041 | IU-021 | Ready |
 | IU-030 | Template engine + cloze + filters + type-answer | FR-056…FR-059, BR-050, BR-051 | TC-050, TC-060…TC-063 | IU-003 | Ready |
-| IU-031 | Media store + SW media route + sanitised iframe CSP | FR-061, FR-062, SEC-001…SEC-006 | TC-090 | IU-002 | Ready |
+| IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store + SW media route with `Range` support | FR-059…FR-063, FR-061, SEC-001…SEC-006, IOS-07 | TC-090, TC-092, TC-093, TC-075 | IU-002, IU-030 | Ready |
+| IU-032 | iOS platform support: install guidance, safe areas, share-sheet export, picker without extension filter, About screen with licence and source link | FR-127…FR-131 | TC-073, TC-074 | IU-001, IU-012 | Ready |
 | IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
 
 ### 15.5 Definition of Ready / Done
 DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; the conformance fixtures are updated only through the generator script; the change log entry is written.
 
 ### 15.6 Implementation prompt pattern (example IU-021)
-> You implement **IU-021** of "Recall SRS", spec **v0.1** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.1 (`cards`, `revlog` columns), §8.5.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the fixtures in `tests/fixtures/sched/`. Do not touch the UI or the storage modules. Do not copy code from Anki (AGPL, ADR-008). If a fixture contradicts the BR text, **stop and report** the case. Do not change the fixture or the rule.
+> You implement **IU-021** of "Recall SRS", spec **v0.2** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.1 (`cards`, `revlog` columns), §8.5.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the fixtures in `tests/fixtures/sched/`. Do not touch the UI or the storage modules. You may port logic from Anki's scheduler source; put the Anki source path and version in the file header (ADR-008). If a fixture contradicts the BR text, **stop and report** the case. Do not change the fixture or the rule.
 
 ---
 
@@ -1301,21 +1374,24 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 ### 16.1 Risks
 | ID | Risk | P | I | Mitigation |
 |---|---|---|---|---|
-| RISK-001 | Users expect AnkiWeb sync, which cannot be offered legally or technically | H | H | Communicate clearly; file-based round trip; self-hosted sync in R2 |
+| RISK-001 | Users expect sync between devices, which is excluded (D-06) | M | M | Accepted. State it clearly in the app; make the file round trip easy (share sheet, FR-130) |
 | RISK-002 | The Anki format changes (new schema, new FSRS version, new package version) | M | H | `anki-format` isolation; preserve unknown keys; golden tests pinned to a version; upgrade checklist per Anki release |
 | RISK-003 | Scheduler divergence from Anki in edge cases (DST, fuzz, limits) | M | M | Golden conformance tests generated from the real Anki |
 | RISK-004 | Browser storage eviction or limits (especially iOS Safari) | M | H | persist(), backups, export reminders, quota display |
-| RISK-005 | Malicious shared decks (scripts) | M | H | ADR-006 sandbox, CSP, scripts off by default |
-| RISK-006 | Licensing/trademark: AGPL code contamination; using the "Anki" name | M | H | ADR-008 clean-room rule; name and branding without "Anki" in the product name; describe as "compatible with Anki" (legal review, OQ-003) |
+| RISK-005 | Malicious shared decks | M | H | No script execution (D-07), sanitiser + CSP (ADR-006), TC-090 |
+| RISK-006 | Licence and trademark: AGPL obligations not met (missing source offer, incompatible dependency); use of the "Anki" name | M | H | FR-127, CI licence check; product name without "Anki", described as "compatible with Anki" |
 | RISK-007 | Large media collections exceed quota or memory during import/export | M | M | Streaming ZIP, per-file processing, quota pre-check |
-| RISK-008 | Template JS that decks rely on (e.g. popular add-on-like templates) does not work when scripts are off | H | L | Opt-in setting per OQ-007; a per-deck "trust" option is Could |
+| RISK-008 | Decks whose templates rely on JavaScript (e.g. randomised or interactive cards) do not work | H | L | Accepted (D-07); indicator FR-063 explains why |
+| RISK-009 | iOS deletes the data of users who never install the app to the home screen | M | H | FR-128 install guidance, FR-007, backups and export reminders |
+| RISK-010 | iOS terminates the app during a large import/export because of memory | M | M | Streaming, NFR-PERF-006, TC on a real device with the largest DS-03 deck |
+| RISK-011 | A sanitiser bypass in DOMPurify | L | M | CSP blocks inline script anyway; dependency updates; TC-090 regression suite |
 
 ### 16.2 Assumptions
 | ID | Assumption | Validation |
 |---|---|---|
-| AS-001 | Single user, personal use; no accounts | Product owner |
-| AS-002 | Static hosting only; no backend in R1 | Product owner |
-| AS-003 | Browser matrix as C-04 | Product owner |
+| AS-001 | Single user, personal use; no accounts | Confirmed as D-08 (v0.2) |
+| AS-002 | Static hosting only; no backend | Confirmed as D-06 (v0.2) |
+| AS-003 | Browser matrix as C-04 (iOS itself is confirmed; the minimum iOS 17 and the other browsers are assumed) | Product owner |
 | AS-004 | Target collection size ≤ 200k cards, ≤ 2 GB media | Product owner |
 | AS-005 | Reference Anki version = the latest stable release at the start of the project (to be pinned, e.g. 25.x) | Pin in IU-003 |
 | AS-006 | "Check database" scope as in Anki | IU review |
@@ -1332,21 +1408,23 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 |---|---|---|---|---|
 | OQ-001 | Who approves the spec and the releases? | Process | Low | No |
 | OQ-002 | Product name and branding | §1, manifest | Low | No |
-| OQ-003 | Licence of Recall (MIT/Apache vs AGPL)? This decides whether Anki code/`.proto` files can be reused | ADR-008, IU-011 | High | IU-011 |
+| OQ-003 | Licence of Recall | ADR-008, IU-011 | — | Answered: AGPL (D-05) |
 | OQ-004 | Hosting target (GitHub Pages, Cloudflare Pages, Netlify, own server)? | §13 | Medium | Deploy only |
-| OQ-005 | Is sync required, and if so, the self-hosted Anki sync server or a custom one? | R2, architecture | High (for R2) | No (R1) |
-| OQ-006 | Does iOS Safari need to be fully supported in R1? (OPFS VFS choice, storage limits) | ADR-002, C-04 | High | IU-002 |
-| OQ-007 | Should template JavaScript be supported (opt-in) or never? | FR-063, SEC | Medium | No |
+| OQ-005 | Is sync required? | R2 | — | Answered: no server, no sync (D-06) |
+| OQ-006 | Must iOS Safari be supported in R1? | ADR-009, C-04 | — | Answered: yes (D-04) |
+| OQ-007 | Should template JavaScript be supported? | FR-063 | — | Answered: no (D-07) |
 | OQ-008 | Reference device for the performance NFRs | §6.1 | Medium | TC-080 |
 | OQ-009 | UI framework preference (Svelte, Preact, React, Lit, vanilla)? | ADR-004 | High | IU-001 |
 | OQ-010 | Which UI languages are needed beyond English (e.g. German)? | FR-121 | Low | No |
-| OQ-011 | Any analytics or crash reporting, even opt-in? | NFR-PRIV-001 | Low | No |
+| OQ-011 | Any analytics or crash reporting? | NFR-PRIV-001 | — | Answered by D-06: none (please object if you want opt-in crash reports) |
 | OQ-012 | Is a passphrase lock or encryption at rest needed? | §12 | Low | No |
 | OQ-013 | Source of FSRS test data (DS-04) | TC-028…TC-031 | Medium | No |
 | OQ-014 | Team: who implements it (developers, AI agents), and in what time frame? | §15 | Medium | Planning |
+| OQ-015 | Minimum iOS version: 17 (proposed) or newer/older? | C-04, ADR-009 | Medium | No |
+| OQ-016 | Where will the public source repository live (needed for the FR-127 source link)? | FR-127, §13 | Medium | Release |
 
 ### 16.4 Implementation blockers
-OQ-009 (IU-001), OQ-006 (IU-002), OQ-003 (IU-011), the AS-009 format verification (IU-003).
+OQ-009 (IU-001, UI framework) and the AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006 and OQ-007 were resolved in v0.2.
 
 ---
 
@@ -1380,7 +1458,7 @@ OQ-009 (IU-001), OQ-006 (IU-002), OQ-003 (IU-011), the AS-009 format verificatio
 SRS spaced repetition system · PWA progressive web app · SPA single-page app · OPFS Origin Private File System · SW service worker · FSRS Free Spaced Repetition Scheduler · SM-2 SuperMemo 2 algorithm · CSP Content Security Policy · WASM WebAssembly.
 
 ### 17.3 References
-- Anki source code (format reference only; AGPL-3.0): github.com/ankitects/anki — `rslib/src/storage/`, `rslib/src/import_export/`, `proto/anki/`.
+- Anki source code (AGPL-3.0-or-later; reused or ported under ADR-008): github.com/ankitects/anki — `rslib/src/storage/`, `rslib/src/import_export/`, `proto/anki/`.
 - Anki manual: docs.ankiweb.net (deck options, searching, templates, FSRS).
 - FSRS algorithm documentation and reference implementations: github.com/open-spaced-repetition (fsrs4anki wiki "The Algorithm", ts-fsrs).
 - Anki database structure (community wiki): github.com/ankidroid/Anki-Android/wiki/Database-Structure.
@@ -1404,12 +1482,13 @@ ADR-001…ADR-008 (§7.11). ADR-002 and ADR-006 are written out in full. The oth
 ## Appendix C — Quality report (v0.1)
 | Severity | Finding | Resolution |
 |---|---|---|
-| Critical | Almost all requirements are `[PROPOSED]`; only C-01/C-02 and the overall goal are confirmed | Product owner review of §1.8/1.9 scope and §3 priorities |
+| Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
 | Critical | The Anki format details (AS-009) and the scheduler formulas (AS-012/013) have not been verified against the reference version | IU-003 verification task + golden fixture generator before IU-020+ |
-| Major | Framework (OQ-009), iOS scope (OQ-006) and licence (OQ-003) are blocking IU-001/002/011 | Decide in the next round |
+| Major | The UI framework (OQ-009) blocks IU-001 | Decide in the next round |
 | Major | Performance targets lack a reference device (OQ-008) | Decide |
 | Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
+| Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
 | Minor | Screen specs exist only for SCR-004 in full form | Add SCR-001/002/005/008 in v0.2 |
 | Improvement | Add a wireframe set for the mobile layouts | v0.2 |
 
-**Verdict:** the draft is complete in structure, but it is **not implementation-ready** until the two Critical findings are resolved.
+**Verdict (v0.2):** the platform decisions are settled and IU-002, IU-003 (after the format check), IU-010…IU-012, IU-020…IU-023, IU-030…IU-032 are unblocked. The specification is **not yet implementation-ready**: the AS-009/012/013 verification (Critical) and the framework choice (OQ-009) must be resolved first.
