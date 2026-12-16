@@ -1,6 +1,6 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.0",
+  "planVersion": "1.1",
   "specVersion": "0.10",
   "date": "2026-12-16",
   "mustRequirements": [
@@ -92,7 +92,7 @@
     {
       "id": "IU-001",
       "title": "Toolchain, CI and test harness",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-01",
@@ -497,7 +497,12 @@
         "Whether read-only tabs run their own worker or show only the takeover screen (§11.4)"
       ],
       "completionCriterion": "DoD-default; integration tests green under fake-indexeddb; durability E2E green on three engines.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (idb, fake-indexeddb)",
+        "new tsconfig.worker.json (WebWorker lib) + exclude src/worker/ in tsconfig.app.json + typecheck script",
+        "src/main.tsx (start the worker client; e2e-mode-only test hook)"
+      ]
     },
     {
       "id": "IU-004",
@@ -517,6 +522,7 @@
         "NFR-SEC-002",
         "NFR-PRIV-001",
         "NFR-AVAIL-001",
+        "§13.3 Lighthouse installable check (if it fits without new infrastructure)",
         "§9.4",
         "§11.5",
         "§12.3",
@@ -669,7 +675,12 @@
         "Workbox via vite-plugin-pwa (injectManifest) or a hand-written service worker (§7.3), as long as custom routes can be added in src/sw/routes/ and all licences are AGPL-compatible"
       ],
       "completionCriterion": "DoD-default; E2E green on three engines (Firefox: service-worker tests may be skipped only where Playwright does not support them, with the reason in the report).",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (service-worker tooling, postbuild step)",
+        "new tsconfig.sw.json (WebWorker lib) + exclude src/sw/ in tsconfig.app.json + typecheck script",
+        "src/main.tsx (register the service worker)"
+      ]
     },
     {
       "id": "IU-005",
@@ -844,7 +855,10 @@
         "CSS approach (plain CSS with custom properties or CSS modules)"
       ],
       "completionCriterion": "DoD-default; i18n coverage check part of `npm run check`; axe E2E green.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (i18n library if any, @axe-core/playwright; check-i18n in the check script)"
+      ]
     },
     {
       "id": "IU-003",
@@ -5777,6 +5791,7 @@
         "NFR-PRIV-001",
         "NFR-A11Y-001",
         "NFR-MAINT-001",
+        "§13.3 Lighthouse performance budget",
         "TC-080",
         "TC-081",
         "TC-082",
