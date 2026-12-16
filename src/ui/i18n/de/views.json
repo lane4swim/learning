@@ -1,0 +1,20 @@
+{
+  "placeholder": "Diese Ansicht ist noch nicht fertig.",
+  "decks": "Stapel",
+  "deck": "Stapel",
+  "study": "Lernen",
+  "add": "Notiz hinzufügen",
+  "edit": "Notiz bearbeiten",
+  "browse": "Suchen",
+  "notetypes": "Notiztypen",
+  "options": "Stapeloptionen",
+  "stats": "Statistik",
+  "import": "Importieren",
+  "export": "Exportieren",
+  "settings": "Einstellungen",
+  "backups": "Sicherungen",
+  "help": "Hilfe",
+  "notFound": "Seite nicht gefunden",
+  "notFoundText": "Unter dieser Adresse gibt es keine Ansicht.",
+  "backToDecks": "Zurück zu den Stapeln"
+}

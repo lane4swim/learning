@@ -1,0 +1,6 @@
+{
+  "appName": "Recall",
+  "cardsDue": "{count, plural, =0 {Keine Karten fällig} one {# Karte fällig} other {# Karten fällig}}",
+  "loading": "Wird geladen…",
+  "skipToContent": "Zum Inhalt springen"
+}
