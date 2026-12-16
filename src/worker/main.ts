@@ -5,20 +5,14 @@ import { createDispatcher } from './rpc/dispatcher';
 import { discoverMethods } from './rpc/registry';
 import type { MethodModule, MethodTable, WorkerServices } from './rpc/types';
 import { createStorageService } from './services/storage';
-import type { DatabaseSchema } from './store/db';
 import { createWriterLock } from './store/lock';
+import { prepareCollection } from './store/migrations';
 import { resolveActiveDatabase } from './store/pointer';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const post = (message: WorkerToMain): void => {
   scope.postMessage(message);
 };
-
-/** The collection schema of IU-003 (src/worker/store/schema.ts exports `schema`), if present. */
-function collectionSchema(): DatabaseSchema | undefined {
-  const modules = import.meta.glob<{ schema: DatabaseSchema }>('./store/schema.ts', { eager: true });
-  return Object.values(modules)[0]?.schema;
-}
 
 async function loadMethods(): Promise<MethodTable> {
   const methods = discoverMethods();
@@ -43,12 +37,12 @@ async function start(): Promise<MethodTable> {
   const methods = await loadMethods();
   try {
     const state = await lock.acquire();
-    const schema = collectionSchema();
-    const active = await resolveActiveDatabase({
-      now: Date.now(),
-      writer: state === 'writer',
-      ...(schema ? { schema } : {}),
-    });
+    const writer = state === 'writer';
+    const active = await resolveActiveDatabase({ now: Date.now(), writer });
+    // Only the writer creates, upgrades and migrates the collection (§8.9, FR-114), before
+    // `ready` is sent and before any request is served. Methods are loaded first, so their
+    // modules can register pre-upgrade hooks.
+    if (writer && active.name) (await prepareCollection(active.name)).close();
     services.activeDatabase = active.name;
     post({ event: 'ready', lock: lock.state, database: active.name });
   } catch (error) {
