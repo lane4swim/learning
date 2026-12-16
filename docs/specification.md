@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.4 |
+| **Version** | 0.5 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-12). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-13). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -26,6 +26,7 @@
 | 0.2 | 2026-12-15 | Product owner decisions D-04…D-08: iOS required; AGPL licence; no server (static files only, all data on the device); no scripts on cards; personal single-user app. Card rendering moved from sandboxed iframe to sanitised Shadow DOM (ADR-006 revised); iOS platform requirements added (§6.10, FR-128…FR-131); sync withdrawn | C-03…C-07, AS-001, AS-002, OQ-003, OQ-005, OQ-006, OQ-007, OQ-011, FR-007, FR-019, FR-024, FR-059, FR-060, FR-062, FR-063, FR-064, FR-111, FR-115, FR-119, FR-126…FR-131, NFR-PRIV-001, NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, ADR-001, ADR-002, ADR-006, ADR-008, ADR-009, §9.3, §10.9, §12, §13.2, TC-073…TC-075, TC-090, TC-092, TC-093, IU-002, IU-011, IU-031, IU-032, RISK-001, RISK-006, RISK-008…RISK-011, EP-10 | Decisions after review of v0.1 |
 | 0.3 | 2026-12-16 | Decisions D-09…D-11: minimum iOS 17; source repository github.com/lane4swim/learning; exact Anki behaviour is not required and a fresh implementation is allowed. This spec, not Anki, now defines behaviour (§11); data-format compatibility (D-03) is unchanged. Golden tests against Anki replaced by specification scenario tests | BO-04, SC-2, C-04, FR-025, FR-087, FR-105, FR-127, US-002, ADR-007, ADR-008, §11.2, §13.2, §13.3, §14, TC-020…TC-032, TC-060, TC-092, TC-100, IU-021, RISK-002, RISK-003, AS-011…AS-013, OQ-015, OQ-016 | Product owner answers to v0.2 |
 | 0.4 | 2026-12-16 | D-12: UI framework Preact + Signals. New §7.13 and ADR-010: UI state convention (Signals for state, hooks only for lifecycle and refs) | ADR-004, ADR-010, §7.13, OQ-009, IU-001, IU-033 | Product owner answer to v0.3 |
+| 0.5 | 2026-12-16 | D-13: Signals-first UI state convention confirmed | ADR-010, §7.13 | Product owner confirmation |
 
 ---
 
@@ -128,6 +129,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki refer
 | D-10 | Public source repository: github.com/lane4swim/learning | 2026-12-16 | FR-127, §13.2 |
 | D-11 | The app does not have to behave exactly like Anki; writing the implementation anew is an option. Only the data format must stay Anki-compatible (D-03) | 2026-12-16 | BO-04, §11 (this spec defines behaviour), ADR-008, §14 |
 | D-12 | UI framework: Preact with Preact Signals | 2026-12-16 | ADR-004, ADR-010, §7.13, IU-001 |
+| D-13 | UI state is Signals-first: signals for all state, hooks only for lifecycle, DOM refs and injection (§7.13) | 2026-12-16 | ADR-010, §7.13, IU-001, IU-033 |
 
 ---
 
@@ -693,7 +695,7 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 | ADR-007 | FSRS via ts-fsrs, pinned to one released FSRS version (FSRS-6); parameters stored in the Anki preset keys | `[PROPOSED]` |
 | ADR-008 | Licence AGPL-3.0-or-later; implement anew from this specification; porting Anki code or reusing its `.proto` files is allowed (with attribution) where it saves effort; behaviour proven by specification tests | `[CONFIRMED D-05, D-11]` (licence, freedom); approach `[RECOMMENDATION]` |
 | ADR-009 | SQLite on OPFS through the "opfs-sahpool" VFS in a dedicated Worker; no cross-origin isolation needed | `[RECOMMENDATION]` based on D-04 |
-| ADR-010 | UI state: Signals for all UI state (module stores + `useSignal`/`useComputed`); hooks only for lifecycle, DOM refs and injection; `useState`/`useReducer` not used (§7.13) | `[RECOMMENDATION]` |
+| ADR-010 | UI state: Signals for all UI state (module stores + `useSignal`/`useComputed`); hooks only for lifecycle, DOM refs and injection; `useState`/`useReducer` not used (§7.13) | `[CONFIRMED D-13]` |
 
 **ADR-002 — Canonical storage format**
 - *Context:* Anki collections are SQLite. Modern Anki uses schema 18 (separate tables `notetypes`, `fields`, `templates`, `decks`, `deck_config`, `config`, `tags`, with protobuf blobs); older packages and legacy exports use schema 11 (JSON in `col`).
@@ -722,7 +724,7 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 **ADR-010 — UI state management**
 - *Context:* D-12 (Preact + Signals). Preact offers two state models: hooks (`useState`, `useReducer`, context) and Signals. Mixing them freely produces inconsistent code, especially across AI coding agents.
 - *Options:* (A) hooks + context only; (B) Signals only for state, hooks for lifecycle; (C) free mix.
-- *Decision:* B. Reasons: (1) the review screen updates counts, timers and the card several times per answer, and signals update only the bound DOM nodes instead of re-rendering component trees (NFR-PERF-001 on iPhones); (2) state shared across screens (session, settings, writer lock, update banner) lives in plain modules, with no context providers and no prop drilling; (3) stores are plain TypeScript that can be unit-tested without rendering; (4) one rule set limits drift between implementers.
+- *Decision:* B `[CONFIRMED D-13]`. Reasons: (1) the review screen updates counts, timers and the card several times per answer, and signals update only the bound DOM nodes instead of re-rendering component trees (NFR-PERF-001 on iPhones); (2) state shared across screens (session, settings, writer lock, update banner) lives in plain modules, with no context providers and no prop drilling; (3) stores are plain TypeScript that can be unit-tested without rendering; (4) one rule set limits drift between implementers.
 - *Consequences:* implicit subscriptions must be understood (reading `.value` in a component's render subscribes that component); values inside signals must be replaced, not mutated; the Signals–Preact integration hooks into Preact internals, so both packages are pinned and upgraded together.
 
 
@@ -732,7 +734,7 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 - All times inside the domain are passed explicitly (`now`, `today`, `rolloverHour`, `tzOffset`); no `Date.now()` in domain code.
 - Unknown JSON keys in Anki configs are preserved on read/write (BR-063).
 
-### 7.13 UI state management convention (ADR-010)
+### 7.13 UI state management convention (ADR-010) `[CONFIRMED D-13]`
 | Tier | What | Where it lives | Mechanism |
 |---|---|---|---|
 | 1 Domain data | Collection: notes, cards, decks, revlog, media | SQLite in the DB Worker (single source of truth) | Fetched per view through the RPC (§9.2); the UI keeps only the current view (≤ 200 rows), never a mirror of the collection |
@@ -1524,7 +1526,6 @@ ADR-001…ADR-008 (§7.11). ADR-002 and ADR-006 are written out in full. The oth
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
 | Critical | The Anki data-format details (AS-009) have not been verified against Anki's source and real packages (scheduler formulas no longer need to match Anki, D-11) | IU-003 verification task with fixture packages from Anki and AnkiDroid |
-| Minor | ADR-010 (state convention) is a recommendation awaiting confirmation | Product owner |
 | Major | Performance targets lack a reference device (OQ-008) | Decide |
 | Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
 | Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
