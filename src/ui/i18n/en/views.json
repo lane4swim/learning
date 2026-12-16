@@ -1,0 +1,20 @@
+{
+  "placeholder": "This screen is not built yet.",
+  "decks": "Decks",
+  "deck": "Deck",
+  "study": "Study",
+  "add": "Add note",
+  "edit": "Edit note",
+  "browse": "Browse",
+  "notetypes": "Note types",
+  "options": "Deck options",
+  "stats": "Statistics",
+  "import": "Import",
+  "export": "Export",
+  "settings": "Settings",
+  "backups": "Backups",
+  "help": "Help",
+  "notFound": "Page not found",
+  "notFoundText": "There is no screen at this address.",
+  "backToDecks": "Back to the decks"
+}
