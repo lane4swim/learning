@@ -27,7 +27,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {
-    command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+    command: `npm run build -- --mode e2e && npm run preview -- --port ${port} --strictPort`,
     url: `http://localhost:${port}/learning/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
