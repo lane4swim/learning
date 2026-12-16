@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { App } from './ui/app/App';
+import { registerServiceWorker } from './ui/pwa/register';
 import { createPersistence } from './ui/worker-client/persist';
 import { startWorker } from './ui/worker-client/client';
 
@@ -16,6 +17,27 @@ if (import.meta.env.MODE === 'e2e') {
         worker.terminate();
       },
     },
+  });
+}
+
+// FR-112/FR-113: the service worker exists only in builds (src/sw/, built by vite.config.ts).
+const pwa = import.meta.env.PROD
+  ? registerServiceWorker({
+      container: 'serviceWorker' in navigator ? navigator.serviceWorker : undefined,
+      scriptUrl: `${import.meta.env.BASE_URL}sw.js`,
+      scope: import.meta.env.BASE_URL,
+      reload: () => {
+        location.reload();
+      },
+    })
+  : undefined;
+
+// Test hook for the update E2E test (TC-117), only in builds made with `--mode e2e`.
+if (import.meta.env.MODE === 'e2e' && pwa) {
+  const events: string[] = [];
+  pwa.on((event) => events.push(event.type));
+  Object.assign(window, {
+    __recallPwa: { events, checkForUpdate: () => pwa.checkForUpdate(), applyUpdate: () => pwa.applyUpdate() },
   });
 }
 
