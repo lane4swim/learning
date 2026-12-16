@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.2 |
+| **Version** | 0.3 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
-| **Date** | 2026-12-15 |
+| **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
 | **Approvers** | Product owner [OPEN OQ-001] |
 
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-08). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-11). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -24,6 +24,7 @@
 |---|---|---|---|---|
 | 0.1 | 2026-12-15 | First complete draft of all 17 chapters | all | Initial request |
 | 0.2 | 2026-12-15 | Product owner decisions D-04…D-08: iOS required; AGPL licence; no server (static files only, all data on the device); no scripts on cards; personal single-user app. Card rendering moved from sandboxed iframe to sanitised Shadow DOM (ADR-006 revised); iOS platform requirements added (§6.10, FR-128…FR-131); sync withdrawn | C-03…C-07, AS-001, AS-002, OQ-003, OQ-005, OQ-006, OQ-007, OQ-011, FR-007, FR-019, FR-024, FR-059, FR-060, FR-062, FR-063, FR-064, FR-111, FR-115, FR-119, FR-126…FR-131, NFR-PRIV-001, NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, ADR-001, ADR-002, ADR-006, ADR-008, ADR-009, §9.3, §10.9, §12, §13.2, TC-073…TC-075, TC-090, TC-092, TC-093, IU-002, IU-011, IU-031, IU-032, RISK-001, RISK-006, RISK-008…RISK-011, EP-10 | Decisions after review of v0.1 |
+| 0.3 | 2026-12-16 | Decisions D-09…D-11: minimum iOS 17; source repository github.com/lane4swim/learning; exact Anki behaviour is not required and a fresh implementation is allowed. This spec, not Anki, now defines behaviour (§11); data-format compatibility (D-03) is unchanged. Golden tests against Anki replaced by specification scenario tests | BO-04, SC-2, C-04, FR-025, FR-087, FR-105, FR-127, US-002, ADR-007, ADR-008, §11.2, §13.2, §13.3, §14, TC-020…TC-032, TC-060, TC-092, TC-100, IU-021, RISK-002, RISK-003, AS-011…AS-013, OQ-015, OQ-016 | Product owner answers to v0.2 |
 
 ---
 
@@ -54,7 +55,7 @@ Recall is a single-page progressive web app (SPA + PWA) for learning with flashc
 | BO-01 | Users can continue studying their existing Anki material in the browser | ≥ 99 % of notes, cards and review-log rows from the reference corpus (TC data set DS-03) are imported without loss | `[PROPOSED]` |
 | BO-02 | Data can move freely back to Anki | A collection exported from Recall and re-imported into the current stable Anki shows identical note, card and revlog counts and identical scheduling fields (see TC-040) | `[PROPOSED]` |
 | BO-03 | Studying works without a network connection | All study, add, edit and browse functions work offline after the first load (NFR-AVAIL-001) | `[PROPOSED]` |
-| BO-04 | Scheduling outcomes match Anki | Given the same card state, the same deck options and the same answer, Recall computes the same next interval as Anki, before fuzz is applied (TC-020…TC-031) | `[PROPOSED]` |
+| BO-04 | Scheduling follows Anki's model | Recall uses Anki's scheduling concepts (learning steps, SM-2 ease and intervals, FSRS, daily limits) as defined in §11, and writes scheduling data that Anki can continue to use. Identical results to Anki are **not** required `[CONFIRMED D-11]` (TC-020…TC-031) | `[PROPOSED]` |
 | BO-05 | Reviews are fast | Showing the answer and rating a card completes within the target in NFR-PERF-001 | `[PROPOSED]` |
 
 ### 1.6 Target users
@@ -96,7 +97,7 @@ Self-directed learners: students (languages, medicine, law), professionals prepa
 | C-01 | The app is a single-page app delivered as a PWA (manifest, service worker, installable) | `[CONFIRMED]` |
 | C-02 | The data model and file formats follow the Anki specification | `[CONFIRMED]` |
 | C-03 | No backend; the host serves only static files; all user data lives on the device | `[CONFIRMED D-06]` |
-| C-04 | Supported browsers: iOS/iPadOS Safari and installed home-screen web app `[CONFIRMED D-04]`; minimum iOS 17 and the other browsers (last 2 major versions of Chromium-based browsers, Firefox, macOS Safari) `[ASSUMPTION AS-003]` |  |
+| C-04 | Supported browsers: iOS/iPadOS Safari ≥ 17 and the installed home-screen app `[CONFIRMED D-04, D-09]`; the last 2 major versions of Chromium-based browsers, Firefox and macOS Safari `[ASSUMPTION AS-003]` | |
 | C-05 | Licence: Recall is licensed AGPL-3.0-or-later; Anki source code and `.proto` files may be reused with attribution (ADR-008) | `[CONFIRMED D-05]` |
 | C-06 | Scripts in card templates and fields are never executed | `[CONFIRMED D-07]` |
 | C-07 | Personal single-user app; no accounts, no sign-in | `[CONFIRMED D-08]` |
@@ -106,7 +107,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki refer
 
 ### 1.12 Success criteria
 - SC-1 (BO-01, BO-02): The round-trip test suite TC-040…TC-046 passes against the Anki reference version (AS-005).
-- SC-2 (BO-04): The scheduler conformance suite TC-020…TC-031 passes at 100 %.
+- SC-2 (BO-04): The scheduler scenario tests TC-020…TC-031 (derived from §11) pass at 100 %, and a collection studied in Recall continues to schedule correctly after import into Anki (TC-040).
 - SC-3 (BO-03): The E2E offline suite TC-070…TC-072 passes in all browsers in C-04.
 - SC-4 (BO-05): The performance tests TC-080…TC-082 meet NFR-PERF-001…003 on the reference device (OQ-008).
 - SC-5 (D-04): The iOS real-device checklist TC-073…TC-075 passes on the reference iPhone and iPad.
@@ -122,6 +123,9 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki refer
 | D-06 | No server is required: all user data lives on the device; the server only provides static files | 2026-12-15 | C-03, ADR-001, NFR-PRIV-001, FR-119, FR-126 |
 | D-07 | No scripts on the cards | 2026-12-15 | C-06, FR-063, ADR-006, §12 |
 | D-08 | Personal, single-user app without accounts | 2026-12-15 | C-07, §2.3, §12.2 |
+| D-09 | Minimum iOS/iPadOS version: 17 | 2026-12-16 | C-04, ADR-009 |
+| D-10 | Public source repository: github.com/lane4swim/learning | 2026-12-16 | FR-127, §13.2 |
+| D-11 | The app does not have to behave exactly like Anki; writing the implementation anew is an option. Only the data format must stay Anki-compatible (D-03) | 2026-12-16 | BO-04, §11 (this spec defines behaviour), ADR-008, §14 |
 
 ---
 
@@ -226,7 +230,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 3.4 M3 Decks & Deck Options
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-025 | Show the deck tree (names split at `::`) with counts per deck: new, learning, review due today, with limits applied (BR-020). | M | Counts equal Anki's for fixture DS-02 (TC-032). |
+| FR-025 | Show the deck tree (names split at `::`) with counts per deck: new, learning, review due today, with limits applied (BR-020). | M | Counts follow BR-020/021 for fixture DS-02 (TC-032). |
 | FR-026 | Create, rename (incl. moving by renaming the `::` path) and delete decks. Deleting a deck deletes its cards after confirmation and shows the card count. | M | — |
 | FR-027 | Drag-and-drop to reparent decks. | C | — |
 | FR-028 | Collapse/expand subtrees; the state is persisted in the deck's `collapsed` attribute. | S | — |
@@ -269,7 +273,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 3.7 M6 Card Rendering
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-056 | Implement the Anki template language: `{{Field}}`, `{{#Field}}…{{/Field}}`, `{{^Field}}…{{/Field}}`, `{{FrontSide}}`, special fields `{{Tags}}`, `{{Type}}`, `{{Deck}}`, `{{Subdeck}}`, `{{Card}}`, `{{CardFlag}}`. Field names are case-sensitive; unknown fields render an error marker as in Anki. | M | TC-060 golden file suite. |
+| FR-056 | Implement the Anki template language: `{{Field}}`, `{{#Field}}…{{/Field}}`, `{{^Field}}…{{/Field}}`, `{{FrontSide}}`, special fields `{{Tags}}`, `{{Type}}`, `{{Deck}}`, `{{Subdeck}}`, `{{Card}}`, `{{CardFlag}}`. Field names are case-sensitive; unknown fields render an error marker as in Anki. | M | TC-060 specification suite. |
 | FR-057 | Filters, chainable right to left: `text:`, `cloze:`, `cloze-only:`, `type:`, `type:cloze:`, `hint:`, `furigana:`, `kana:`, `kanji:`. Unknown filters leave the text unchanged. | M (`text`,`cloze`,`type`,`hint`); S (`furigana`,`kana`,`kanji`,`cloze-only`) | TC-061. |
 | FR-058 | Cloze: `{{cN::text}}`, `{{cN::text::hint}}`, nested clozes, multiple numbers per card; front shows `[...]`/`[hint]` with class `cloze`, the back shows the text with class `cloze`; `cloze-inactive` for other numbers. | M | TC-062. |
 | FR-059 | Type-in-answer: an input field on the front, rendered by the app inside the card view (no card script needed, ADR-006); on the back, a character-level diff (`typeGood`, `typeBad`, `typeMissed` classes). On iOS the input must not cause the page to zoom (font-size ≥ 16 px). | M | TC-063. |
@@ -305,10 +309,10 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
 | FR-083 | Implement the Anki v3 scheduler (SM-2 variant) for new, learning, review and relearning cards per §11.2. | M | TC-020…TC-027. |
-| FR-084 | Implement FSRS (version matching the reference Anki, FSRS-6 with 21 parameters; FSRS-4.5/5 parameter sets accepted) as an alternative, switched on collection-wide (Anki semantics), with desired retention per preset. | M | TC-028…TC-031. |
+| FR-084 | Implement FSRS (FSRS-6 with 21 parameters, ADR-007; FSRS-4.5/5 parameter sets accepted) as an alternative, switched on collection-wide (Anki semantics), with desired retention per preset. | M | TC-028…TC-031. |
 | FR-085 | Store the FSRS memory state (stability, difficulty) in `cards.data` JSON as Anki does, so state survives a round trip. | M | TC-041. |
 | FR-086 | When FSRS is switched on, compute the memory state for existing cards from their revlog. | M | — |
-| FR-087 | Optimise FSRS parameters from the user's revlog locally (Worker). | S | Parameters within ±1 % of Anki's optimiser on DS-04 `[ASSUMPTION AS-007]`. |
+| FR-087 | Optimise FSRS parameters from the user's revlog locally (Worker). | S | On DS-04, the optimised parameters have a lower log loss than the default parameters `[ASSUMPTION AS-007]`. |
 | FR-088 | Interval fuzz as in Anki (deterministic seed from card id and reps). | M | TC-026. |
 | FR-089 | Day boundary: "next day starts at" hour (default 4), local timezone (BR-010). | M | TC-034. |
 | FR-090 | Daily limits per deck and its ancestors (v3 rules, BR-021). | M | TC-032. |
@@ -334,7 +338,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 3.11 M10 Statistics
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-105 | Today: cards studied, time, again count, correct % (mature/young). | M | Matches Anki's "Today" for DS-02. |
+| FR-105 | Today: cards studied, time, again count, correct % (mature/young). | M | Matches the expected values computed by hand for DS-02. |
 | FR-106 | Future due forecast (bar chart, 1 month / 3 months / 1 year). | M | — |
 | FR-107 | Reviews per day (by type), calendar heatmap. | S | — |
 | FR-108 | Card counts by state, interval distribution, ease/difficulty distribution. | S | — |
@@ -352,7 +356,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-116 | Multiple tabs: only one tab may write at a time (Web Locks). Other tabs show "Open in another tab — take over?". | M | TC-072. |
 | FR-117 | Automatic local backups as `.colpkg` in OPFS: at most once every 30 min of activity, before `.colpkg` import and before destructive bulk actions; keep the 20 most recent / daily for 7 days / weekly for 4 weeks (Anki defaults `[ASSUMPTION AS-008]`). | M | — |
 | FR-118 | Restore from a local backup; download a backup to a file. | M | — |
-| FR-127 | Licence and source (AGPL, D-05): an About screen shows the licence, the copyright and attribution notices (incl. Anki), the third-party licences, and a link to the complete corresponding source of the exact running version (repository URL + build commit). The served files include `LICENSE`. The deployed build may be minified; the link points to the repository at the commit the build was made from, including the build scripts. | M | About shows the commit that matches the deployed build. |
+| FR-127 | Licence and source (AGPL, D-05): an About screen shows the licence, the copyright and attribution notices (incl. Anki), the third-party licences, and a link to the complete corresponding source of the exact running version: `https://github.com/lane4swim/learning/tree/<build commit>` `[CONFIRMED D-10]`. The served files include `LICENSE`. The deployed build may be minified; the link points to the repository at the commit the build was made from, including the build scripts. | M | About shows the commit that matches the deployed build. |
 | FR-128 | iOS install guidance: when running in Safari on iOS/iPadOS and not standalone (`navigator.standalone` false), show a dismissible explanation of "Share → Add to Home Screen" and why it protects the data. | M | TC-073. |
 | FR-129 | Safe areas and standalone layout on iOS: respect `env(safe-area-inset-*)` (notch, home indicator) and support portrait and landscape on iPhone and iPad, including iPad split view and a hardware keyboard. | M | TC-073 checklist. |
 | FR-130 | Export delivery: use the File System Access save picker where available; on iOS use the Web Share API with the file (`navigator.share({files})`, opens the share sheet: "Save to Files", AirDrop, etc.), with an `<a download>` fallback. | M | TC-074. |
@@ -422,7 +426,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | ID | Story | Pri | Acceptance (summary) | FR |
 |---|---|---|---|---|
 | US-001 | As a learner, I want to install the app and use it offline, so that I can study on the train. | M | Installed; airplane mode → study works | FR-111, FR-112 |
-| US-002 | As P1, I want to import my `.apkg`/`.colpkg` with its history, so that my schedule continues seamlessly. | M | Counts and due dates equal Anki's | FR-010…FR-018 |
+| US-002 | As P1, I want to import my `.apkg`/`.colpkg` with its history, so that my schedule continues seamlessly. | M | Counts and due dates preserved | FR-010…FR-018 |
 | US-003 | As P2, I want to create a deck and add Basic and Cloze notes, so that I can learn my own material. | M | Cards appear as new in the deck | FR-026, FR-045, FR-046 |
 | US-004 | As a learner, I want to see per-deck due counts, so that I know how much work there is today. | M | Counts per BR-020/021 | FR-025, FR-033 |
 | US-005 | As a learner, I want to rate my recall with Again/Hard/Good/Easy, so that cards are rescheduled optimally. | M | Intervals per §11.2 | FR-069, FR-070, FR-083/084 |
@@ -684,8 +688,8 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 | ADR-004 | UI framework: a lightweight component framework (Svelte 5 or Preact + signals) | `[OPEN OQ-009]` |
 | ADR-005 | Default export format = legacy 2 (`collection.anki21`, JSON media map) | `[RECOMMENDATION]` |
 | ADR-006 | Card rendering as sanitised HTML in a Shadow DOM, protected by a strict CSP; scripts never run (revised in v0.2) | `[RECOMMENDATION]` based on D-07 |
-| ADR-007 | FSRS via ts-fsrs, pinned to the FSRS version used by the reference Anki (AS-005) | `[PROPOSED]` |
-| ADR-008 | Licence AGPL-3.0-or-later; Anki source code and `.proto` files may be reused or ported with attribution; behaviour proven by conformance tests | `[CONFIRMED D-05]` (licence); reuse approach `[RECOMMENDATION]` |
+| ADR-007 | FSRS via ts-fsrs, pinned to one released FSRS version (FSRS-6); parameters stored in the Anki preset keys | `[PROPOSED]` |
+| ADR-008 | Licence AGPL-3.0-or-later; implement anew from this specification; porting Anki code or reusing its `.proto` files is allowed (with attribution) where it saves effort; behaviour proven by specification tests | `[CONFIRMED D-05, D-11]` (licence, freedom); approach `[RECOMMENDATION]` |
 | ADR-009 | SQLite on OPFS through the "opfs-sahpool" VFS in a dedicated Worker; no cross-origin isolation needed | `[RECOMMENDATION]` based on D-04 |
 
 **ADR-002 — Canonical storage format**
@@ -703,8 +707,8 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 
 **ADR-008 — Licence and reuse of Anki code**
 - *Context:* D-05: Recall is AGPL-licensed. Anki is AGPL-3.0-or-later.
-- *Decision:* Recall is published as AGPL-3.0-or-later. Anki's `.proto` files are copied into the repository (with their notices) for code generation. Anki logic (scheduler, template rendering, card generation, search, import/export) may be ported to TypeScript; every ported file names the Anki source path and version in a header comment. Behaviour is still proven by the golden conformance tests (§14).
-- *Alternative considered:* compiling Anki's Rust core (`rslib`) to WebAssembly. That would give exact behaviour, but `rslib` depends on native SQLite, networking and async runtimes, the binary would be several MB, and memory use is a risk on iOS (IOS-06). `[DEFERRED]`: worth a time-boxed spike after P1 if conformance gaps appear.
+- *Decision:* Recall is published as AGPL-3.0-or-later. Since exact Anki behaviour is not required (D-11), the scheduler, template engine, search and UI are **written anew from this specification**, which keeps the code small, typed and free of desktop-specific legacy. For the parts where only byte-level compatibility matters (package layout, schema-18 protobuf configs, media map), Anki's `.proto` files are copied into the repository with their notices, and porting Anki code is allowed. Every ported file names the Anki source path and version in a header comment.
+- *Alternative considered:* compiling Anki's Rust core (`rslib`) to WebAssembly. That would give exact behaviour (no longer required, D-11), but `rslib` depends on native SQLite, networking and async runtimes, the binary would be several MB, and memory use is a risk on iOS (IOS-06). `[DEFERRED]`: worth a time-boxed spike after P1 if conformance gaps appear.
 - *Consequences:* AGPL obligations apply to the served app: the licence text is shipped, and the corresponding source of the running version is offered to every user (FR-127). All dependencies must have AGPL-compatible licences (CI check, §13.3).
 
 **ADR-009 — SQLite storage on iOS**
@@ -724,6 +728,8 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 ## 8. Data Architecture and Database Design
 
 > **Source of truth.** This chapter restates the Anki data format as far as this product needs it. Where this text and Anki's behaviour differ, Anki's behaviour as of the reference version (AS-005) is authoritative, and this chapter must be corrected (change log). The format details below must be verified during IU-010 against Anki's source, particularly `rslib/src/storage/schema11.sql`, `rslib/src/notetype/schema11.rs`, `rslib/src/decks/schema11.rs`, `rslib/src/deckconfig/schema11.rs`, `rslib/src/import_export/package/` and `proto/anki/*.proto`. Reading them for the format is fine; copying code is not (ADR-008). Items marked `[ASSUMPTION AS-009]` are recalled from the format and have not been verified yet.
+
+> **Behaviour vs data (D-11).** This chapter must stay compatible with Anki, because files go back and forth. Behaviour (chapter 11) is defined by this specification; where it differs from Anki, that is allowed, as long as the data Recall writes stays valid for Anki.
 
 ### 8.1 Conceptual model
 - A **Collection** contains **Decks** (a tree via `::` names), **Deck option presets**, **Note types** (fields + card templates + CSS), **Notes**, **Cards**, the **Review log** and **Media**.
@@ -1100,6 +1106,8 @@ stateDiagram-v2
 
 ### 11.2 Business rules
 
+The rules below are the reference for Recall (D-11). They follow Anki's published behaviour where that was easy to specify; differences from Anki are allowed. Every rule is covered by a scenario table in the tests (§14).
+
 #### 11.2.1 Time
 - **BR-010 Day number.** `today` = the number of days between the collection's creation day and the current *scheduler day*. A scheduler day starts at `rollover` o'clock local time. Implementation: `schedDay(t) = floor((localSeconds(t) − rollover·3600) / 86400)`; `today = schedDay(now) − schedDay(crt)`. Here `localSeconds` applies the device's current UTC offset (`localOffset`). Must match Anki for DST transitions (TC-034) `[ASSUMPTION AS-011]`.
 - **BR-011 Rollover during a session.** When `today` changes, the session rebuilds its queue before showing the next card (WF-04 runs first).
@@ -1114,7 +1122,7 @@ stateDiagram-v2
 - **BR-025** Counts shown on SCR-001/004 are computed with the same functions as the queue (a single implementation).
 - **BR-026 Sibling burying.** After answering, siblings in the new/review/interday-learning queues are set to queue −2 for the rest of the day, according to `new.bury`, `rev.bury`, `buryInterdayLearning`.
 
-#### 11.2.3 SM-2 (Anki v3) answers `[ASSUMPTION AS-012: verify against the reference Anki]`
+#### 11.2.3 SM-2 answers (modelled on Anki v3)
 Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in minutes; `ease` = factor/1000; `fct` = `rev.ivlFct`; `elapsed` = `today − (due − ivl)` for review cards; `daysLate = max(0, today − due)`.
 
 - **BR-030 Learning/relearning step answers**
@@ -1137,7 +1145,7 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 - **BR-035 Leech.** When `lapses ≥ leechFails` and `(lapses − leechFails) % ceil(leechFails/2) == 0` → add the tag `leech` to the note; if `leechAction` = 0 also suspend the card. Notify with a toast.
 - **BR-036 Revlog.** One row per answer: `type` = 0 (learning), 1 (review), 2 (relearning), 3 (filtered early review/cram); `ivl` and `lastIvl` in days or as −seconds for intraday steps; `factor` after the answer; `time` capped at `maxTaken`·1000.
 
-#### 11.2.4 FSRS `[ASSUMPTION AS-013: ts-fsrs and the FSRS version of the reference Anki are authoritative]`
+#### 11.2.4 FSRS (reference: ts-fsrs for the pinned FSRS version, ADR-007)
 - **BR-037 Memory state.** Each reviewed card has stability S (days) and difficulty D ∈ [1, 10], stored in `cards.data` (`s`, `d`), with `dr` (desired retention used) and `lrt` (last review time).
 - **BR-038 Formulas (FSRS-6, parameters w0…w20):**
   - Retrievability: `R(t,S) = (1 + F·t/S)^C` where `C = −w20` and `F = 0.9^(1/C) − 1`.
@@ -1231,10 +1239,10 @@ No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/
 | prod | Public app | Static host/CDN `[OPEN OQ-004]` |
 
 ### 13.2 Hosting requirements
-HTTPS; correct MIME types (`application/wasm`, `application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. No cross-origin isolation headers (COOP/COEP) are needed (ADR-009). The host serves only static files and stores no user data (D-06). The repository and the deployed commit must be publicly reachable for FR-127.
+HTTPS; correct MIME types (`application/wasm`, `application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. No cross-origin isolation headers (COOP/COEP) are needed (ADR-009). The host serves only static files and stores no user data (D-06). The deployed commit must exist in the public repository github.com/lane4swim/learning (FR-127, D-10).
 
 ### 13.3 CI/CD
-Stages: install (lockfile) → lint + type-check → unit tests (Node) → conformance tests (scheduler, template, format fixtures) → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
+Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and format fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
 
 ### 13.4 Logging, monitoring, backup, rollback
 No server-side monitoring in R1 (no analytics, NFR-PRIV-001). Rollback = redeploy the previous static build. Clients update through the SW flow. Data migrations are forward-only, so a client-side downgrade is guarded: an older app version refuses to open a DB with a newer `appSchemaVersion` and shows "Please reload to update".
@@ -1253,7 +1261,8 @@ flowchart LR
 | Level | Scope | Tooling `[PROPOSED]` |
 |---|---|---|
 | Unit | Scheduler, template engine, search compiler, csum/guid/fuzz, JSON mapping | Vitest under Node |
-| Conformance (golden) | Same inputs as the reference Anki → identical outputs | Fixtures generated by a script that drives the reference Anki (Python `anki` package, pinned version AS-005); recorded JSON expectations committed |
+| Specification scenarios | Tables of input → expected output written from §11 (and ts-fsrs reference values for FSRS) | Vitest, table-driven |
+| Format compatibility | Packages from real Anki/AnkiDroid import correctly; exports open in Anki | Fixture packages created with Anki (pinned version AS-005) and committed; manual or scripted re-import into Anki |
 | Integration | Worker + SQLite WASM + OPFS; import/export round trips | Vitest browser mode / Playwright |
 | E2E | User journeys, offline, multi-tab, update flow | Playwright, 3 engines |
 | Performance | NFR-PERF | Playwright traces on the reference data set |
@@ -1276,16 +1285,16 @@ flowchart LR
 | TC-001 | Schema matches §8.4 DDL | FR-001 | Unit |
 | TC-005 | Answer survives a tab kill | FR-003, NFR-AVAIL-002 | E2E |
 | TC-008 | Check database repairs the fixture | FR-009 | Integration |
-| TC-020…TC-024 | SM-2 learning, graduation, review Hard/Good/Easy, lapse, relearning (golden) | BR-030…BR-033 | Conformance |
+| TC-020…TC-024 | SM-2 learning, graduation, review Hard/Good/Easy, lapse, relearning (scenario table) | BR-030…BR-033 | Spec scenario |
 | TC-025 | Ease floor, maxIvl cap, ivlFct | BR-031, BR-032 | Unit |
 | TC-026 | Fuzz range and determinism | BR-034, FR-088 | Unit |
 | TC-027 | Leech tagging/suspension | BR-035 | Unit |
-| TC-028…TC-031 | FSRS initial, success, lapse, same-day (golden vs the reference) | BR-037…BR-039 | Conformance |
-| TC-032 | Deck counts with nested limits equal Anki's | BR-020, BR-021 | Conformance |
+| TC-028…TC-031 | FSRS initial, success, lapse, same-day (scenario table, ts-fsrs values) | BR-037…BR-039 | Spec scenario |
+| TC-032 | Deck counts with nested limits per BR-021 scenario table | BR-020, BR-021 | Spec scenario |
 | TC-033 | Learn-ahead behaviour | BR-012, FR-073 | Unit |
 | TC-034 | Day number across rollover and DST | BR-010 | Unit |
-| TC-040 | Round trip Anki → Recall → Anki: counts and scheduling fields identical | BO-02, FR-019 | Conformance |
-| TC-041 | FSRS memory state round trip | FR-085 | Conformance |
+| TC-040 | Round trip Anki → Recall → Anki: counts and scheduling fields identical | BO-02, FR-019 | Format compatibility |
+| TC-041 | FSRS memory state round trip | FR-085 | Format compatibility |
 | TC-042 | Import of the latest format (anki21b, zstd, protobuf meta/media) | FR-010, FR-012 | Integration |
 | TC-043 | Dummy collection.anki2 ignored | FR-011 | Integration |
 | TC-044 | Merge matrix (new/newer/older/identical/conflict) | FR-013 | Integration |
@@ -1294,9 +1303,9 @@ flowchart LR
 | TC-047 | CSV import with headers | FR-022 | Integration |
 | TC-048 | Filtered deck preserved and emptied | FR-034 | Integration |
 | TC-050 | Card generation on template add / conditional front | BR-050 | Unit |
-| TC-060 | Template engine golden suite | FR-056 | Conformance |
+| TC-060 | Template engine specification suite | FR-056 | Spec scenario |
 | TC-061 | Filters | FR-057 | Unit |
-| TC-062 | Cloze rendering incl. nested and hints | FR-058, BR-051 | Conformance |
+| TC-062 | Cloze rendering incl. nested and hints | FR-058, BR-051 | Spec scenario |
 | TC-063 | Type-answer comparison | FR-059 | Unit |
 | TC-070 | Offline cold start and study | FR-112 | E2E |
 | TC-071 | Update flow does not interrupt a review | FR-113 | E2E |
@@ -1307,9 +1316,9 @@ flowchart LR
 | TC-080…TC-082 | Performance budgets | NFR-PERF-001…003 | Perf |
 | TC-090 | Card with `<script>`, `on*` handlers, `javascript:` links, SVG script, `<iframe>`, `<meta refresh>`: nothing executes or navigates; indicator shown; stored note unchanged; CSP violation reports show no executed script | FR-063, BR-054, SEC-001 | Security |
 | TC-091 | ZIP bomb / traversal rejected | SEC-005, SEC-006 | Security |
-| TC-092 | Card CSS fidelity and containment: `body`/`html` selectors, `.card`, night mode, `@font-face`, `position: fixed` overlay stays inside the card area; screenshots of DS-03 decks compared with Anki renders | FR-062, BR-055, ADR-006 | E2E (visual) |
+| TC-092 | Card CSS fidelity and containment: `body`/`html` selectors, `.card`, night mode, `@font-face`, `position: fixed` overlay stays inside the card area; screenshots of DS-03 decks compared with approved visual baselines | FR-062, BR-055, ADR-006 | E2E (visual) |
 | TC-093 | No network request leaves the origin during a full study session with DS-03 decks that contain remote images | NFR-PRIV-001/002 | E2E |
-| TC-100 | Search syntax table: query → expected card ids on DS-02 (compared with Anki) | FR-097 | Conformance |
+| TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
 
 ---
 
@@ -1353,7 +1362,7 @@ flowchart LR
 | IU-011 | Latest format: zstd, protobuf meta/media, schema 18 → 11 converter | FR-010, FR-012 | TC-042 | IU-010 | Ready (Anki `.proto` files reused, ADR-008) |
 | IU-012 | Merge import + export legacy 2 | FR-013…FR-015, FR-017, FR-019, FR-020, BR-060, BR-062, BR-064 | TC-040, TC-044, TC-045 | IU-010 | Ready |
 | IU-020 | Day number, rollover, queue builder, limits, counts | BR-010…BR-012, BR-020…BR-026, FR-089, FR-090, FR-093 | TC-032…TC-034 | IU-003 | Ready |
-| IU-021 | SM-2 v3 answer function, fuzz, leech, revlog | BR-030…BR-036 | TC-020…TC-027 | IU-020 | Ready (AS-012 verified with golden fixtures) |
+| IU-021 | SM-2 v3 answer function, fuzz, leech, revlog | BR-030…BR-036 | TC-020…TC-027 | IU-020 | Ready |
 | IU-022 | Study screen, review screen using the card view, undo | FR-068…FR-080, FR-077 | TC-071, E2E study | IU-021, IU-030 | Ready |
 | IU-023 | FSRS: scheduling, memory state, compute from revlog | FR-084…FR-086, BR-037…BR-039 | TC-028…TC-031, TC-041 | IU-021 | Ready |
 | IU-030 | Template engine + cloze + filters + type-answer | FR-056…FR-059, BR-050, BR-051 | TC-050, TC-060…TC-063 | IU-003 | Ready |
@@ -1362,10 +1371,10 @@ flowchart LR
 | IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
 
 ### 15.5 Definition of Ready / Done
-DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; the conformance fixtures are updated only through the generator script; the change log entry is written.
+DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; scenario tables and format fixtures are changed only together with the spec; the change log entry is written.
 
 ### 15.6 Implementation prompt pattern (example IU-021)
-> You implement **IU-021** of "Recall SRS", spec **v0.2** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.1 (`cards`, `revlog` columns), §8.5.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the fixtures in `tests/fixtures/sched/`. Do not touch the UI or the storage modules. You may port logic from Anki's scheduler source; put the Anki source path and version in the file header (ADR-008). If a fixture contradicts the BR text, **stop and report** the case. Do not change the fixture or the rule.
+> You implement **IU-021** of "Recall SRS", spec **v0.3** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.1 (`cards`, `revlog` columns), §8.5.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the scenario tables in `tests/scenarios/sched/`. Do not touch the UI or the storage modules. Write the code anew from this specification (D-11, ADR-008); do not try to reproduce Anki behaviour that the BR text does not state. If a scenario contradicts the BR text, **stop and report** the case. Do not change the scenario or the rule.
 
 ---
 
@@ -1375,8 +1384,8 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | ID | Risk | P | I | Mitigation |
 |---|---|---|---|---|
 | RISK-001 | Users expect sync between devices, which is excluded (D-06) | M | M | Accepted. State it clearly in the app; make the file round trip easy (share sheet, FR-130) |
-| RISK-002 | The Anki format changes (new schema, new FSRS version, new package version) | M | H | `anki-format` isolation; preserve unknown keys; golden tests pinned to a version; upgrade checklist per Anki release |
-| RISK-003 | Scheduler divergence from Anki in edge cases (DST, fuzz, limits) | M | M | Golden conformance tests generated from the real Anki |
+| RISK-002 | The Anki format changes (new schema, new FSRS version, new package version) | M | H | `anki-format` isolation; preserve unknown keys; format fixtures pinned to an Anki version; upgrade checklist per Anki release |
+| RISK-003 | Users notice scheduling or rendering differences from Anki | M | L | Accepted (D-11); differences are documented in the release notes when known |
 | RISK-004 | Browser storage eviction or limits (especially iOS Safari) | M | H | persist(), backups, export reminders, quota display |
 | RISK-005 | Malicious shared decks | M | H | No script execution (D-07), sanitiser + CSP (ADR-006), TC-090 |
 | RISK-006 | Licence and trademark: AGPL obligations not met (missing source offer, incompatible dependency); use of the "Anki" name | M | H | FR-127, CI licence check; product name without "Anki", described as "compatible with Anki" |
@@ -1399,9 +1408,9 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | AS-008 | Backup retention matches Anki defaults | Product owner |
 | AS-009 | The format details in §8 (JSON keys, `cards.data`, schema 18 layout, package layout) are correct | Verify against Anki's source and fixtures in IU-003/IU-011 |
 | AS-010 | The revlog is kept after a card is deleted | Verify |
-| AS-011 | The day-number calculation matches Anki across DST | TC-034 against the reference |
-| AS-012 | The SM-2 formulas in BR-030…BR-034 match the v3 scheduler | Golden tests |
-| AS-013 | ts-fsrs matches the FSRS version in the reference Anki | Golden tests |
+| AS-011 | The day-number rule in BR-010 handles DST transitions acceptably | TC-034 |
+| AS-012 | *(withdrawn in v0.3: exact Anki behaviour not required, D-11)* | — |
+| AS-013 | *(withdrawn in v0.3: ts-fsrs is the FSRS reference, ADR-007)* | — |
 
 ### 16.3 Open questions
 | ID | Question | Impacts | Priority | Blocking |
@@ -1420,8 +1429,8 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-012 | Is a passphrase lock or encryption at rest needed? | §12 | Low | No |
 | OQ-013 | Source of FSRS test data (DS-04) | TC-028…TC-031 | Medium | No |
 | OQ-014 | Team: who implements it (developers, AI agents), and in what time frame? | §15 | Medium | Planning |
-| OQ-015 | Minimum iOS version: 17 (proposed) or newer/older? | C-04, ADR-009 | Medium | No |
-| OQ-016 | Where will the public source repository live (needed for the FR-127 source link)? | FR-127, §13 | Medium | Release |
+| OQ-015 | Minimum iOS version | C-04, ADR-009 | — | Answered: iOS 17 (D-09) |
+| OQ-016 | Public source repository for FR-127 | FR-127, §13 | — | Answered: github.com/lane4swim/learning (D-10) |
 
 ### 16.4 Implementation blockers
 OQ-009 (IU-001, UI framework) and the AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006 and OQ-007 were resolved in v0.2.
@@ -1483,7 +1492,7 @@ ADR-001…ADR-008 (§7.11). ADR-002 and ADR-006 are written out in full. The oth
 | Severity | Finding | Resolution |
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
-| Critical | The Anki format details (AS-009) and the scheduler formulas (AS-012/013) have not been verified against the reference version | IU-003 verification task + golden fixture generator before IU-020+ |
+| Critical | The Anki data-format details (AS-009) have not been verified against Anki's source and real packages (scheduler formulas no longer need to match Anki, D-11) | IU-003 verification task with fixture packages from Anki and AnkiDroid |
 | Major | The UI framework (OQ-009) blocks IU-001 | Decide in the next round |
 | Major | Performance targets lack a reference device (OQ-008) | Decide |
 | Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
@@ -1491,4 +1500,4 @@ ADR-001…ADR-008 (§7.11). ADR-002 and ADR-006 are written out in full. The oth
 | Minor | Screen specs exist only for SCR-004 in full form | Add SCR-001/002/005/008 in v0.2 |
 | Improvement | Add a wireframe set for the mobile layouts | v0.2 |
 
-**Verdict (v0.2):** the platform decisions are settled and IU-002, IU-003 (after the format check), IU-010…IU-012, IU-020…IU-023, IU-030…IU-032 are unblocked. The specification is **not yet implementation-ready**: the AS-009/012/013 verification (Critical) and the framework choice (OQ-009) must be resolved first.
+**Verdict (v0.3):** platform, licence and behaviour decisions are settled. The specification is **not yet implementation-ready**: the AS-009 data-format verification (Critical, done as the first part of IU-003) and the UI framework choice (OQ-009, blocks IU-001) remain.
