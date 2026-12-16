@@ -1,0 +1,69 @@
+# Deploy to GitHub Pages (D-21). Until release 1 every green CI run on main deploys (D-31);
+# IU-051 switches this to release tags. Requires Settings → Pages → Source: "GitHub Actions".
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  smoke:
+    # TC-106: the live site serves the build of the merged commit.
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check build-commit meta tag on the live site
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          for i in $(seq 1 30); do
+            live=$(curl -fsSL "${URL}?v=${SHA}" | grep -o '<meta name="build-commit" content="[0-9a-f]*"' | sed 's/.*content="\([0-9a-f]*\)"/\1/' || true)
+            echo "attempt ${i}: live=${live:-none} expected=${SHA}"
+            if [ "$live" = "$SHA" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "Live site does not serve ${SHA}" >&2
+          exit 1
