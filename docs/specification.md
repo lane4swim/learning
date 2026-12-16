@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.6 |
+| **Version** | 0.7 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-16). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-18). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -28,6 +28,7 @@
 | 0.4 | 2026-12-16 | D-12: UI framework Preact + Signals. New §7.13 and ADR-010: UI state convention (Signals for state, hooks only for lifecycle and refs) | ADR-004, ADR-010, §7.13, OQ-009, IU-001, IU-033 | Product owner answer to v0.3 |
 | 0.5 | 2026-12-16 | D-13: Signals-first UI state convention confirmed | ADR-010, §7.13 | Product owner confirmation |
 | 0.6 | 2026-12-16 | D-14…D-16: Anki package import/export deferred (EP-11), CSV/TSV kept; new JSON backup format; storage moved from SQLite/OPFS to IndexedDB. Chapter 8 rewritten; Anki format reference moved to Appendix F; search and statistics redesigned for IndexedDB (ADR-012); table formatting fixed in FR-097, NFR-MAINT and NFR-A11Y | D-03, C-02, C-08, BO-01, BO-02, BO-06, FR-001, FR-004, FR-005, FR-009, FR-010…FR-024, FR-034, FR-043, FR-065, FR-085, FR-112, FR-114, FR-117, FR-118, FR-132…FR-134, US-002, US-013, US-016, US-017, UC-001, UC-003, WF-02, WF-03, WF-05, WF-07, NFR-PERF-003…006, NFR-MAINT-001/003, NFR-COMP-002/005, IOS-02, §7, ADR-002, ADR-005, ADR-009, ADR-011, ADR-012, §8, §9, BR-060…BR-071, §11.3, §11.7, §12, §13, §14, §15, §16, Appendix F | Product owner decision after the storage-format comparison |
+| 0.7 | 2026-12-16 | D-17: deck-scoped export/merge (FR-134) not in release 1. D-18: EP-11 (Anki packages) scheduled after release 1, no date yet | FR-134, OQ-017, OQ-018, EP-11, §8.5, API-020, SCR-012, §15.1 | Product owner answers to v0.6 |
 
 ---
 
@@ -86,7 +87,7 @@ Self-directed learners: students (languages, medicine, law), professionals prepa
 
 ### 1.9 Explicit exclusions (Release 1)
 - **Synchronisation of any kind** (AnkiWeb, self-hosted sync server, cloud storage) — Won't `[CONFIRMED D-06]`. Data moves between devices only as backup files (FR-132, FR-133). (AnkiWeb would also be impossible: its sync protocol is not a public API and its terms do not grant third-party clients access, RISK-001.)
-- **Anki package import/export** (`.apkg`, `.colpkg`, Anki collection files) — `[DEFERRED]` to a later release, epic EP-11 `[CONFIRMED D-14]`. Until then, Anki users can move notes (without review history) through Anki's plain-text export and Recall's CSV/TSV import, and back through TSV export.
+- **Anki package import/export** (`.apkg`, `.colpkg`, Anki collection files) — `[DEFERRED]` to a later release after release 1, epic EP-11 `[CONFIRMED D-14, D-18]`. Until then, Anki users can move notes (without review history) through Anki's plain-text export and Recall's CSV/TSV import, and back through TSV export.
 - **Executing scripts from card templates or fields** — Won't `[CONFIRMED D-07]`. Scripts are kept in the data (round trip) but never run (FR-063).
 - **Push notifications / study reminders** — Won't: Web Push needs a push server, which D-06 excludes (FR-119).
 - Filtered/custom-study decks *(create)*: Could in R1 (FR-047).
@@ -135,8 +136,10 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-12 | UI framework: Preact with Preact Signals | 2026-12-16 | ADR-004, ADR-010, §7.13, IU-001 |
 | D-13 | UI state is Signals-first: signals for all state, hooks only for lifecycle, DOM refs and injection (§7.13) | 2026-12-16 | ADR-010, §7.13, IU-001, IU-033 |
 | D-14 | Anki package import/export is deferred to a later release; CSV/TSV import and export stay in release 1 | 2026-12-16 | BO-01, BO-02, M2, EP-11, Appendix F |
-| D-15 | Add a JSON backup format (backup, restore, moving between devices) | 2026-12-16 | §8.5, ADR-011, FR-132…FR-134 |
+| D-15 | Add a JSON backup format (backup, restore, moving between devices) | 2026-12-16 | §8.5, ADR-011, FR-132, FR-133 |
 | D-16 | Storage: IndexedDB instead of SQLite | 2026-12-16 | ADR-002, §8.4, ADR-012 |
+| D-17 | Deck-scoped export/merge (FR-134) is not part of release 1 | 2026-12-16 | FR-134, §8.5, API-020, SCR-012 |
+| D-18 | Anki package import/export (EP-11) is scheduled after release 1; no date yet | 2026-12-16 | EP-11, §15.1, BO-01, BO-02 |
 
 ---
 
@@ -191,7 +194,7 @@ None in R1. The hosting operator deploys static files only (§13).
 | Module | Purpose | FR range |
 |---|---|---|
 | M1 Collection & Storage | Persist one collection locally in IndexedDB | FR-001 – FR-009 |
-| M2 Import / Export & Backup | CSV/TSV text and JSON backups; Anki packages deferred | FR-010 – FR-024, FR-132 – FR-134 |
+| M2 Import / Export & Backup | CSV/TSV text and JSON backups; Anki packages deferred | FR-010 – FR-024, FR-132 – FR-134 (FR-134 Won't in R1) |
 | M3 Decks & Deck Options | Deck tree and option presets | FR-025 – FR-034 |
 | M4 Note Types & Templates | Fields, card templates, CSS | FR-035 – FR-044 |
 | M5 Notes & Media | Add/edit notes, manage media | FR-045 – FR-055 |
@@ -239,7 +242,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-024 | Imports shall accept files by file picker and drag-and-drop. On Chromium, the installed app additionally registers as a *file handler* for `.recall`, `.csv`, `.tsv` and `.txt`. File handlers are not available on iOS; there the file picker is the import path (FR-131). | M (file picker), S (drag-and-drop), C (file handler) | iOS: a backup or CSV file chosen in the Files app imports. |
 | FR-132 | Back up the whole collection to a JSON backup file (`.recall`, §8.5): settings, decks, presets, note types, notes, cards, review log and, by default, all media; option "without media" for a smaller file. Delivered per FR-130. | M | TC-049. |
 | FR-133 | Restore a backup file: validate it (BR-065), show its contents (date, app version, counts), and after confirmation **replace** the collection. Before replacing, an automatic backup of the current collection is created (FR-117). The switch is atomic (BR-066). | M | TC-049, TC-051…TC-053. |
-| FR-134 | Deck-scoped export in the backup format (one deck incl. subdecks, its note types, notes, cards, optional history and media) and merge-import of such a file. | C | OQ-018. |
+| FR-134 | Deck-scoped export in the backup format (one deck incl. subdecks, its note types, notes, cards, optional history and media) and merge-import of such a file. | W (R1) `[CONFIRMED D-17]` | — |
 
 ### 3.4 M3 Decks & Deck Options
 | ID | Requirement | Pri | Acceptance criteria |
@@ -908,7 +911,7 @@ Rules:
 - `dailyStats`, `undo` and the derived note fields are not included; they are rebuilt on restore.
 - **Versioning:** `formatVersion` is an integer. Adding optional fields does not change it; readers keep unknown fields (BR-063). Any other change increments it, and the importer contains a migration from every earlier version. A reader refuses a newer `formatVersion` (BACKUP_VERSION_UNSUPPORTED).
 - JSON Schemas for `manifest.json`, `collection.json` and each line type are kept in the repository under `docs/backup-format/v<N>/` and are used by the tests.
-- A deck-scoped file (FR-134, Could) uses the same layout with `"scope": "deck"` and `"rootDeckId"`.
+- A deck-scoped file (FR-134, not in release 1, D-17) would use the same layout with `"scope": "deck"` and `"rootDeckId"`; `scope` is reserved for that.
 
 ### 8.6 Text formats (CSV/TSV)
 Import (FR-022): separators comma, tab, semicolon, pipe, auto-detected or set by `#separator:`; quoted fields per RFC 4180; headers `#separator:`, `#html:`, `#tags column:`, `#notetype column:`, `#deck column:`, `#guid column:` as written by Anki's "Notes in Plain Text" export. Export (FR-023): TSV with the same headers, so Anki can import it.
@@ -977,7 +980,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-017 | `browse.bulk` | `{ids[], action, args}` → `{affected}` | FR-099, FR-094 |
 | API-018 | `import.inspect` | `{file: File}` → `{kind: 'backup' \| 'text', manifest?, preview?, detectedHeaders?, counts, warnings[]}` | FR-022, FR-133 |
 | API-019 | `import.run` | `{file, options}` → progress* → `ImportReport` | FR-017, FR-018, FR-022, FR-133 |
-| API-020 | `export.run` | `{kind: 'backup' \| 'tsv', scope, options}` → progress* → `{blob, fileName}` | FR-023, FR-132, FR-134 |
+| API-020 | `export.run` | `{kind: 'backup' \| 'tsv', scope, options}` → progress* → `{blob, fileName}` | FR-023, FR-132 |
 | API-021 | `stats.get` | `{deckId?, range}` → `Stats` | FR-105…FR-110 |
 | API-022 | `fsrs.optimize/computeStates` | `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
 | API-023 | `backup.create/list/restore/download` | … | FR-117, FR-118 |
@@ -1026,7 +1029,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | SCR-009 | Statistics | Deck/collection scope; today, forecast, reviews, intervals, card counts | FR-105…FR-110 |
 | SCR-010 | Import | File drop/picker; backup: contents and restore confirmation; CSV/TSV: preview and column mapping | FR-017, FR-018, FR-022, FR-024, FR-133 |
 | SCR-011 | Import report | Counts, warnings, links to the imported cards | FR-017 |
-| SCR-012 | Export | Backup file (with/without media) or TSV notes (scope, columns, HTML) | FR-023, FR-130, FR-132, FR-134 |
+| SCR-012 | Export | Backup file (with/without media) or TSV notes (scope, columns, HTML) | FR-023, FR-130, FR-132 |
 | SCR-013 | Settings | Appearance, review, editor, storage, danger zone | FR-120…FR-125, FR-007, FR-008 |
 | SCR-014 | Backups | List, create, restore, download | FR-117, FR-118 |
 | SCR-015 | Congratulations | Done for today; next due | FR-079 |
@@ -1332,7 +1335,7 @@ flowchart LR
 | P1 Study MVP (internal) | Import cards from CSV, study them, back up and restore | EP-03, EP-04, EP-05 | TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063 green |
 | P2 Authoring | Add/edit, note types, browser | EP-06, EP-07 | US-003, US-008…US-010 accepted |
 | P3 Release 1 | Stats, backups, polish, a11y, perf | EP-08, EP-09 | All Must TCs green on C-04 browsers |
-| R2 / later | Anki package import/export (EP-11), image occlusion | EP-11 | `[DEFERRED D-14]`; timing OQ-017 |
+| R2 / later | Anki package import/export (EP-11), image occlusion | EP-11 | `[DEFERRED D-14]`; after release 1, no date yet (D-18) |
 Timelines are not estimated: team size and availability are unknown (OQ-014).
 
 ### 15.2 Epics
@@ -1440,8 +1443,8 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-014 | Team: who implements it (developers, AI agents), and in what time frame? | §15 | Medium | Planning |
 | OQ-015 | Minimum iOS version | C-04, ADR-009 | — | Answered: iOS 17 (D-09) |
 | OQ-016 | Public source repository for FR-127 | FR-127, §13 | — | Answered: github.com/lane4swim/learning (D-10) |
-| OQ-017 | When should Anki package import/export (EP-11) be scheduled? | EP-11, BO-01, BO-02 | Medium | No |
-| OQ-018 | Is the deck-scoped export/merge (FR-134) needed in release 1, e.g. to share a deck with a friend? | FR-134 | Low | No |
+| OQ-017 | When should Anki package import/export (EP-11) be scheduled? | EP-11 | — | Answered: after release 1, no date yet (D-18) |
+| OQ-018 | Is the deck-scoped export/merge (FR-134) needed in release 1? | FR-134 | — | Answered: no (D-17) |
 
 ### 16.4 Implementation blockers
 No open item blocks an implementation unit. AS-009 now only concerns EP-11 (deferred).
