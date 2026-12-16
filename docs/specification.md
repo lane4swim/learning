@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.9 |
+| **Version** | 0.10 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-29). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-31). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -31,6 +31,7 @@
 | 0.7 | 2026-12-16 | D-17: deck-scoped export/merge (FR-134) not in release 1. D-18: EP-11 (Anki packages) scheduled after release 1, no date yet | FR-134, OQ-017, OQ-018, EP-11, §8.5, API-020, SCR-012, §15.1 | Product owner answers to v0.6 |
 | 0.8 | 2026-12-16 | D-19: SVG allowed as card content with an explicit rule (BR-056); media served with a sandbox CSP and SVG files cleaned when stored (FR-135, FR-136, SEC-008). D-20: stroke-order component as Could for a later release (FR-137) | BR-054, BR-056, FR-135…FR-137, SEC-008, §7.3, §7.6, §9.3, TC-094…TC-097, IU-031, IU-036, RISK-016, OQ-019 | Product owner request |
 | 0.9 | 2026-12-16 | Answers to the open questions: D-21 GitHub Pages; D-22 reference device iPhone 12-class; D-23 English + German; D-24 AI agents implement, product owner reviews; D-25 no app lock or encryption; D-26 synthetic FSRS test data; D-27 product name decided before release 1; D-28 product owner approves; D-29 stroke order for Japanese, Chinese and Korean with optional data packs | OQ-001, OQ-002, OQ-004, OQ-008, OQ-010, OQ-012…OQ-014, OQ-019, OQ-020, §6.1, §9.4, §12, §13, §15, DS-04, FR-087, FR-121, FR-137, RISK-016, RISK-017 | Product owner answers |
+| 0.10 | 2026-12-16 | Implementation plan v1.0 created (`docs/implementation-plan.md`, `docs/plan.json`): D-30 toolchain, D-31 deploy on every merge to main until release 1; §15 aligned with the plan (packages split and renumbered, IU-040 moved to P1); test cases TC-101…TC-243 adopted; error code CANCELLED; media URLs relative to the app base; young/mature boundary in BR-071; SQLite-era leftovers removed (§10.6, §12.1); new OQ-021 | D-30, D-31, ADR-003, §9.3, §9.5, §10.6, §12.1, §13, §14, §15, §16, BR-054, BR-055, BR-071, FR-135, Appendix C | Implementation planning |
 
 ---
 
@@ -153,6 +154,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-27 | Product name: decided before release 1; "Recall" stays the placeholder | 2026-12-16 | OQ-002 |
 | D-28 | The product owner approves the specification and releases | 2026-12-16 | Title page |
 | D-29 | Stroke order (later release) covers Japanese (kanji, kana), Chinese (hanzi) and Korean (hangul); stroke data comes as optional per-language packs downloaded from the app's own host and cached for offline use | 2026-12-16 | FR-137, RISK-016, OQ-020 |
+| D-30 | Toolchain: npm, Node 24 LTS, TypeScript strict, Vite, ESLint + Prettier, Vitest, Playwright (Chromium, Firefox, WebKit) | 2026-12-16 | ADR-003, §13.3, §14.1 |
+| D-31 | During development every merge to main deploys to GitHub Pages; from release 1 on, only release tags deploy | 2026-12-16 | §13.1, §13.3, IU-051 |
 
 ---
 
@@ -299,7 +302,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-053 | Media names are normalised as in Anki (NFC Unicode, reserved characters removed, length capped); identical content reuses the same file (checksum). | M | — |
 | FR-054 | "Check media": list unused and missing media, delete unused files. | S | — |
 | FR-055 | "Empty cards": list and delete cards whose front renders empty. | S | — |
-| FR-135 | The service worker shall serve every `/media/<name>` response with `Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'`, `X-Content-Type-Options: nosniff` and a MIME type derived from the file extension (allowlist; anything else as `application/octet-stream`). A media file opened directly as a page (e.g. through a link in a card) therefore cannot run scripts or reach app data `[CONFIRMED D-19]`. | M | TC-094. |
+| FR-135 | The service worker shall serve every `media/<name>` response (relative to the app base) with `Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'`, `X-Content-Type-Options: nosniff` and a MIME type derived from the file extension (allowlist; anything else as `application/octet-stream`). A media file opened directly as a page (e.g. through a link in a card) therefore cannot run scripts or reach app data `[CONFIRMED D-19]`. | M | TC-094. |
 | FR-136 | SVG media files shall be cleaned when they are stored (FR-052, CSV import, backup restore) with the SVG rule of BR-056; the stored file is the cleaned one, and the import report lists files that were changed. | M | TC-096. |
 
 ### 3.7 M6 Card Rendering
@@ -684,14 +687,14 @@ flowchart TB
 | Backup and text import/export | JSON backup format (§8.5) via streaming ZIP and JSON Lines; CSV/TSV parser and writer (§8.6) | Worker only |
 | Repository layer | All IndexedDB access: stores, indexes, transactions, migrations (§8.4.3, §8.9) | `src/worker/store/` (NFR-MAINT-003); the Anki mapping of EP-11 will sit next to it |
 | Card view | Sanitise rendered HTML (BR-054), attach it to a Shadow DOM with the scoped note type CSS, provide type-answer input, audio buttons, MathJax | ADR-006, §12 |
-| Service worker | Precache the shell, serve `/media/<name>` from the IndexedDB `media` store with `Range` support and the security headers of FR-135, update flow | Workbox or hand-written (developer discretion) |
+| Service worker | Precache the shell, serve `media/<name>` (relative to the app base, e.g. `/learning/media/<name>`) from the IndexedDB `media` store with `Range` support and the security headers of FR-135, update flow | Workbox or hand-written (developer discretion) |
 
 ### 7.4 Communication
 Main ↔ Worker: `postMessage` with a typed RPC envelope `{id, method, params}` → `{id, result | error}`. The card view is part of the app document, so it needs no messaging. Service worker ↔ pages: `postMessage` for update notifications.
 
 ### 7.5 Data flows
 Review: UI → `scheduler.answer` (Worker) → IndexedDB transaction → result (next card's rendered HTML) → UI → sanitiser → card view.
-Media: `<img>`/`<audio>` in the card view request `/media/x.jpg` → the service worker reads the `media` store → `Response` (206 for `Range` requests). Fallback when the SW is not active: blob URLs substituted at render time.
+Media: `<img>`/`<audio>` in the card view request `media/x.jpg` (relative to the app base) → the service worker reads the `media` store → `Response` (206 for `Range` requests). Fallback when the SW is not active: blob URLs substituted at render time.
 
 ### 7.6 External dependencies `[PROPOSED]`
 | Dependency | Purpose | Licence | Alternative |
@@ -723,7 +726,7 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 |---|---|---|
 | ADR-001 | Client-only offline-first PWA, no backend | `[CONFIRMED D-06]` |
 | ADR-002 | Storage = IndexedDB with an Anki-style record model (§8.4) | `[CONFIRMED D-16]` |
-| ADR-003 | TypeScript, strict mode; Vite build | `[PROPOSED]` |
+| ADR-003 | TypeScript, strict mode; Vite build; npm, Node 24 LTS, ESLint + Prettier, Vitest, Playwright | `[CONFIRMED D-30]` |
 | ADR-004 | UI framework: Preact (JSX, TypeScript) with `@preact/signals` | `[CONFIRMED D-12]` |
 | ADR-005 | Default Anki export format *(withdrawn in v0.6: Anki export deferred to EP-11)* | — |
 | ADR-006 | Card rendering as sanitised HTML in a Shadow DOM, protected by a strict CSP; scripts never run (revised in v0.2) | `[RECOMMENDATION]` based on D-07 |
@@ -1021,6 +1024,7 @@ Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes
 | DB_LOCKED_ELSEWHERE | Another tab holds the writer lock | "Take over" dialog |
 | DB_VERSION_NEWER | The database was upgraded by a newer app version | "Please reload to update" |
 | NOT_FOUND | Id unknown | Toast |
+| CANCELLED | The user cancelled a long operation (§9.1) | Nothing changed; no error dialog |
 | VALIDATION | Invalid input (details per field) | Inline errors |
 | TEMPLATE_ERROR | Template could not be parsed | Shown in the card area, as Anki does |
 | INTERNAL | Unexpected | Error toast + "copy diagnostics" |
@@ -1071,7 +1075,7 @@ Deck tree item, count badges, field editor (contenteditable + HTML source toggle
 - Note: the first field must not be empty (Anki rule) → inline error; duplicate → warning only.
 
 ### 10.6 Empty, loading and error states
-Empty collection → welcome card with "Import cards (CSV/TSV)", "Restore a backup" and "Create a deck". Empty deck → "No cards — add notes". Browser with no results → syntax hints. Storage not persistent → info banner (dismissible). OPFS unavailable → persistent red banner (§7.10).
+Empty collection → welcome card with "Import cards (CSV/TSV)", "Restore a backup" and "Create a deck". Empty deck → "No cards — add notes". Browser with no results → syntax hints. Storage not persistent → info banner (dismissible). IndexedDB unavailable → persistent red banner (§7.10, OQ-021).
 
 ### 10.7 Responsive behaviour
 < 640 px: single column, bottom navigation, browser shows list → detail as separate views. ≥ 1024 px: browser three-pane (sidebar, table, editor).
@@ -1174,8 +1178,8 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 - **BR-051 Card generation (cloze).** One card per distinct N in `{{cN::…}}` across all fields referenced by `{{cloze:Field}}` (N ≥ 1, `ord` = N−1). Notes with no cloze → error "no cloze found" (an add is refused; an edit warns).
 - **BR-052 Sort field.** `sfld` = the HTML-stripped value of field `sortf`; numeric strings are stored as numbers (Anki behaviour) `[ASSUMPTION]`.
 - **BR-053 HTML stripping** (for `sfld`, `csum`, search "nc"): remove tags, decode entities, replace media references with their file names, trim.
-- **BR-054 Card sanitisation** (D-07, ADR-006). Before display, the rendered card HTML passes an allowlist sanitiser (DOMPurify, fixed configuration under test). It removes: `script`, `iframe`, `frame`, `object`, `embed`, `applet`, `form`, `base`, `meta`, `link`, `template`, SVG elements per BR-056, all `on*` attributes, `srcdoc`, and URLs with schemes other than relative names, `data:` (images/fonts only) and `blob:`. It keeps formatting, tables, lists, `img`, `audio`, `video`, `ruby`, `details`, `style` elements and `style`/`class` attributes. Relative media names are rewritten to `/media/<encoded name>`; `http(s)` URLs are replaced by a placeholder (NFR-PRIV-002). The sanitiser returns the kinds of removed content (for FR-063). The stored data is never modified.
-- **BR-055 Card CSS scoping.** The note type CSS (and `<style>` elements in the card) are rewritten before they are attached to the shadow root: selectors `html`, `body` and `:root` → the card root element (which carries `card`, `cardN`, `nightMode`, …); `.card` stays valid; `@import` rules are removed; relative `url(...)` → `/media/…`; remote `url(...)` removed; `@font-face` rules are moved to a document-level stylesheet with media URLs. The card root has `contain: layout paint` and `isolation: isolate`, so fixed or absolutely positioned content and z-index cannot cover the app UI.
+- **BR-054 Card sanitisation** (D-07, ADR-006). Before display, the rendered card HTML passes an allowlist sanitiser (DOMPurify, fixed configuration under test). It removes: `script`, `iframe`, `frame`, `object`, `embed`, `applet`, `form`, `base`, `meta`, `link`, `template`, SVG elements per BR-056, all `on*` attributes, `srcdoc`, and URLs with schemes other than relative names, `data:` (images/fonts only) and `blob:`. It keeps formatting, tables, lists, `img`, `audio`, `video`, `ruby`, `details`, `style` elements and `style`/`class` attributes. Relative media names are rewritten to `<app base>media/<encoded name>` (on GitHub Pages `/learning/media/…`, D-21); `http(s)` URLs are replaced by a placeholder (NFR-PRIV-002). The sanitiser returns the kinds of removed content (for FR-063). The stored data is never modified.
+- **BR-055 Card CSS scoping.** The note type CSS (and `<style>` elements in the card) are rewritten before they are attached to the shadow root: selectors `html`, `body` and `:root` → the card root element (which carries `card`, `cardN`, `nightMode`, …); `.card` stays valid; `@import` rules are removed; relative `url(...)` → `<app base>media/…`; remote `url(...)` removed; `@font-face` rules are moved to a document-level stylesheet with media URLs. The card root has `contain: layout paint` and `isolation: isolate`, so fixed or absolutely positioned content and z-index cannot cover the app UI.
 - **BR-056 SVG content** (D-19). *Inline SVG* in fields and templates is kept by the sanitiser with: the elements `svg`, `g`, `defs`, `symbol`, `use`, `path`, `line`, `polyline`, `polygon`, `rect`, `circle`, `ellipse`, `text`, `tspan`, `title`, `desc`, `clipPath`, `mask`, `linearGradient`, `radialGradient`, `stop`, `marker`, `pattern`, `style`; presentation attributes (`d`, `fill`, `stroke*`, `transform`, `viewBox`, `opacity`, `class`, `style`, `id`, …); CSS animations and transitions (e.g. `stroke-dasharray`/`stroke-dashoffset` with `animation-delay` per stroke for stroke-by-stroke playback). Removed: `script`, `foreignObject`, SMIL (`animate`, `animateMotion`, `animateTransform`, `set`), event handlers, and any `href`/`xlink:href` that is not a fragment reference within the same card (`#id`); `image` elements only with a relative media name. Ids inside inline SVG are scoped by the shadow root. *SVG media files* (`<img src="x.svg">`) are cleaned with the same rule when stored (FR-136); browsers do not run scripts in SVG loaded as an image, and CSS animations in it still play.
 
 #### 11.2.6 Display order options (v3), subset for R1
@@ -1198,7 +1202,7 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 
 #### 11.2.8 Search and statistics on IndexedDB (ADR-012)
 - **BR-070 Search execution.** 1. Parse the query into an AST (FR-097). 2. Pick the most selective index-backed condition among `deck:` (`cards.sched` prefix over the deck and its subdecks), `tag:` (`notes.tags`), `note:` (`notes.mid`), `is:`/`prop:due` (`cards.queueDue`), `flag:` (`cards.flags`), `nid:`/`cid:` (keys); with none, scan the primary store in key order. 3. Evaluate the full AST in JavaScript on each candidate. Text conditions use `Note.searchText` = the HTML-stripped (BR-053), NFC-normalised, lower-cased fields joined by `\u001f`, computed when a note is written. 4. Stream results: return the first page as soon as it is full, then keep counting in the background and send the total. 5. Sorting by a non-indexed column requires the full candidate set; it is collected as ids plus sort keys only.
-- **BR-071 Daily aggregates.** Each answer increments `dailyStats[today, did]` in the same transaction (count, time, type, again, young/mature correct, introduced). Undo applies the inverse. After a restore, CSV import of history (not in R1) or "Check collection", the aggregates are rebuilt from the revlog. The "Today" panel, reviews per day, calendar heatmap and true retention read the aggregates; the forecast and the interval/ease distributions read the `cards` store through its indexes.
+- **BR-071 Daily aggregates.** Each answer increments `dailyStats[today, did]` in the same transaction (count, time, type, again, young/mature correct, introduced; a card is mature when its interval before the answer is ≥ 21 days `[PROPOSED]`). Undo applies the inverse. After a restore, CSV import of history (not in R1) or "Check collection", the aggregates are rebuilt from the revlog. The "Today" panel, reviews per day, calendar heatmap and true retention read the aggregates; the forecast and the interval/ease distributions read the `cards` store through its indexes.
 
 ### 11.3 Undo
 Every user command produces an inverse operation set (row snapshots before the change) stored in the `undo` store within the same transaction. Undo applies the inverse in one transaction and deletes the inserted revlog/notes/cards. The stack is limited to 30 entries and cleared on import, on note type structure changes, and on restore `[PROPOSED]`.
@@ -1231,7 +1235,7 @@ On startup the active database is opened. On failure (`UnknownError`, `InvalidSt
 | User privacy | Tracking via remote images or fonts in cards | `<img src="https://tracker">`, CSS `url()` | Remote URLs removed (BR-054/055) and blocked by the CSP (NFR-PRIV-002) | SEC-004 **Mandatory** |
 | App data | Script execution through a media file opened as a page | A card links to `x.svg` or `x.html` in media; the user opens it | Media served with a sandbox CSP and `nosniff` (FR-135); SVG files cleaned when stored (FR-136, BR-056) | SEC-008 **Mandatory** |
 | App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the card view); deck descriptions sanitised with DOMPurify | SEC-002 **Mandatory** |
-| Device | DoS / resource exhaustion by crafted files | ZIP bombs, huge JSON lines or CSV rows, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation, `PRAGMA` limits; maximum line length 16 MB, abort on a mismatch between the declared and the actual size (BR-065) | SEC-005 **Mandatory** |
+| Device | DoS / resource exhaustion by crafted files | ZIP bombs, huge JSON lines or CSV rows, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation; maximum line length 16 MB, abort on a mismatch between the declared and the actual size (BR-065) | SEC-005 **Mandatory** |
 | Device | Path traversal / key injection via media names | `../../x` or control characters in backup entry names | Entry names validated (BR-065); media names normalised (FR-053); media are keyed by name in IndexedDB, never used as paths | SEC-006 **Mandatory** |
 | App delivery | Supply chain / CDN compromise | Modified JS | Strict CSP, SRI where applicable, pinned dependencies with a lockfile, `npm audit` in CI, no runtime third-party origins | SEC-007 **Mandatory** |
 | Data | Loss | Eviction, corruption | FR-007, FR-117 (backups in a separate database), FR-118 reminders, BR-066 atomic restore, NFR-AVAIL-003 | **Mandatory** |
@@ -1254,14 +1258,14 @@ No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/
 | Env | Purpose | Hosting |
 |---|---|---|
 | dev | Local Vite dev server (HTTPS for service-worker testing) | Developer machine |
-| preview | Review builds | No per-branch previews on GitHub Pages: CI uploads the built site as an artifact for every pull request; the reviewer runs it with `vite preview` (HTTPS) or on a device via the local network |
+| preview | Review builds | Until release 1 every merge to main is deployed to prod (D-31), so the owner tests merged work on real devices. No per-branch previews on GitHub Pages: CI uploads the built site as an artifact for every pull request; the reviewer runs it with `vite preview` (HTTPS) or on a device via the local network |
 | prod | Public app | GitHub Pages: `https://lane4swim.github.io/learning/` `[CONFIRMED D-21]` |
 
 ### 13.2 Hosting requirements
 GitHub Pages `[CONFIRMED D-21]`: HTTPS by default; the site is a project page under `/learning/`, so the Vite `base`, the manifest `start_url`/`scope`, the service-worker scope and all asset URLs are relative to that path. GitHub Pages cannot set custom HTTP headers: the CSP is delivered as a `<meta http-equiv>` tag (§12.3), and caching (`max-age=600` on every file) is handled by the service worker, which precaches hashed assets and checks `sw.js` for updates on every start. Deep links on a first visit are served by a `404.html` that is a copy of `index.html`. No cross-origin isolation headers (COOP/COEP) are needed. The host serves only static files (incl. the optional stroke-data packs, D-29) and stores no user data (D-06). The deployed commit must exist in the public repository github.com/lane4swim/learning (FR-127, D-10).
 
 ### 13.3 CI/CD
-Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and backup fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy to GitHub Pages with the official Pages actions (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
+Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and backup fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy to GitHub Pages with the official Pages actions (every merge to main until release 1, release tags only afterwards, D-31; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
 
 ### 13.4 Logging, monitoring, backup, rollback
 No server-side monitoring in R1 (no analytics, NFR-PRIV-001). Rollback = redeploy the previous static build. Clients update through the SW flow. Data migrations are forward-only, so a client-side downgrade is guarded: an older app version refuses to open a DB with a newer `appSchemaVersion` and shows "Please reload to update".
@@ -1277,7 +1281,7 @@ flowchart LR
 ## 14. Testing and Quality Assurance
 
 ### 14.1 Strategy
-| Level | Scope | Tooling `[PROPOSED]` |
+| Level | Scope | Tooling `[CONFIRMED D-30]` |
 |---|---|---|
 | Unit | Scheduler, template engine, search parser and planner, csum/guid/fuzz, CSV parser, backup reader/writer | Vitest under Node |
 | Specification scenarios | Tables of input → expected output written from §11 (and ts-fsrs reference values for FSRS) | Vitest, table-driven |
@@ -1346,67 +1350,84 @@ flowchart LR
 | TC-096 | An SVG with scripts and event handlers added via the editor, CSV import and backup restore is stored cleaned and reported | FR-136 | Integration |
 | TC-097 | Stroke-order component: correct stroke sequence, next/previous/replay, keyboard and touch *(later release)* | FR-137 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
+| TC-101…TC-243 | Package tests of the implementation plan v1.0 (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases) | per package | per package |
 
 ---
 
 ## 15. Implementation Plan
 
 ### 15.1 Phases
-| Phase | Goal | Epics | Exit criteria |
+The detailed plan is `docs/implementation-plan.md` v1.0 with `docs/plan.json` (validated: dependencies, write sets, coverage). This chapter summarises it; the plan holds the tests, acceptance criteria and write sets per package.
+
+| Phase | Goal | Packages | Exit criteria |
 |---|---|---|---|
-| P0 Foundations | Skeleton, storage, data model | EP-01, EP-02 | TC-001, TC-005 green; empty collection persists offline |
-| P1 Study MVP (internal) | Import cards from CSV, study them, back up and restore | EP-03, EP-04, EP-05 | TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063 green |
-| P2 Authoring | Add/edit, note types, browser | EP-06, EP-07 | US-003, US-008…US-010 accepted |
-| P3 Release 1 | Stats, backups, polish, a11y, perf | EP-08, EP-09 | All Must TCs green on C-04 browsers |
-| R2 / later | Anki package import/export (EP-11), stroke order (FR-137), image occlusion | EP-11 | `[DEFERRED D-14]`; after release 1, no date yet (D-18) |
+| P0 Foundations | Toolchain, PWA shell, worker, data model, UI state | IU-001…IU-006, IU-033 | CI green; the empty app is live, installable and offline-capable; TC-001, TC-070 (shell), TC-072 green |
+| P1 Study MVP | Import CSV, study, back up and restore | IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-032, IU-034, IU-035, IU-037, IU-040 | TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063 and the study journey green |
+| P2 Authoring | Notes, note types, deck options, browser | IU-041…IU-047 | US-003, US-006, US-008…US-012 accepted |
+| P3 Release 1 | Statistics, backups UI, settings, verification | IU-038, IU-039, IU-048…IU-052 | All Must TCs green on C-04 browsers; real-device checklist; v1.0.0 tagged |
+| R2 / later | Stroke order (IU-036), Anki packages (EP-11, IU-011), image occlusion | — | `[DEFERRED D-14]`; after release 1 (D-18) |
 **Implementation model** `[CONFIRMED D-24]`: AI coding agents (Claude Code) implement one work package (IU) per session on its own branch and open a pull request; the product owner reviews and merges. Each IU therefore gets an implementation prompt (pattern in §15.6), generated against the current spec version. No target date was set, so timelines are not estimated.
 
 ### 15.2 Epics
 EP-01 Platform & PWA shell · EP-02 Storage & data model (IndexedDB) · EP-03 CSV/TSV & JSON backups · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup UI, settings, hardening · EP-10 Sync *(withdrawn, D-06)* · EP-11 Anki package import/export `[DEFERRED D-14]` (FR-010…FR-016, FR-019…FR-021, FR-034, FR-065, BO-01, BO-02; Appendix F).
 
 ### 15.3 Critical path
-```mermaid
-flowchart LR
-  IU001[IU-001 Skeleton/CI/PWA] --> IU002[IU-002 Worker RPC + IndexedDB]
-  IU002 --> IU003[IU-003 Data model + stores]
-  IU003 --> IU012[IU-012 JSON backup + restore]
-  IU003 --> IU010[IU-010 CSV/TSV]
-  IU003 --> IU020[IU-020 Day/queue builder]
-  IU020 --> IU021[IU-021 SM-2]
-  IU021 --> IU022[IU-022 Study screen]
-  IU030[IU-030 Template engine] --> IU022
-  IU021 --> IU023[IU-023 FSRS]
-  IU003 --> IU034[IU-034 Search engine]
-  IU021 --> IU035[IU-035 Daily aggregates]
-```
+IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051 (size-weighted, from the plan validator). The scheduler chain IU-021 → IU-023 → IU-024 → IU-025 → IU-022 is the longest stretch of P1.
 
 ### 15.4 Implementation units (summary)
-| IU | Objective | FR/BR | TC | Depends | Ready? |
+| IU | Title | Phase | Primary FRs | Depends on | Status |
 |---|---|---|---|---|---|
-| IU-001 | Vite + TS strict + Preact/Signals skeleton (§7.13 lint rules), lint, Vitest, Playwright, CI, manifest, SW precache, CSP headers | FR-111, FR-112, NFR-SEC-002 | TC-070 (shell) | — | Ready (D-12) |
-| IU-002 | DB Worker: IndexedDB via `idb`, repository layer skeleton and rules (§8.4.3), RPC envelope, Web Lock single writer, `recall-meta` pointer, persist() | FR-003, FR-007, FR-116, BR-066 (pointer) | TC-005, TC-072 | IU-001 | Ready |
-| IU-003 | Data model: stores and indexes (§8.4.1), record types (§8.4.2), defaults, stock note types, id generator, csum, guid, `searchText`, migrations framework (§8.9) | FR-001, FR-002, FR-004, FR-006, FR-114, BR-052, BR-053, BR-061, BR-063 | TC-001 | IU-002 | Ready |
-| IU-010 | CSV/TSV import (preview, mapping, duplicate policy, one transaction) and TSV export | FR-017, FR-018, FR-022, FR-023, BR-060, BR-062, BR-064 | TC-046, TC-047 | IU-003 | Ready |
-| IU-011 | Anki package import/export *(deferred, EP-11)* | FR-010…FR-016, FR-019…FR-021 | TC-040, TC-042…TC-045 | — | Deferred |
-| IU-012 | JSON backup export and restore (streaming ZIP + JSON Lines, checksums, validation, atomic swap), automatic backups and retention in `recall-backups` | FR-117, FR-118, FR-132, FR-133, BR-063, BR-065, BR-066 | TC-041, TC-049, TC-051…TC-053, TC-091 | IU-003 | Ready |
-| IU-020 | Day number, rollover, queue builder, limits, counts | BR-010…BR-012, BR-020…BR-026, FR-089, FR-090, FR-093 | TC-032…TC-034 | IU-003 | Ready |
-| IU-021 | SM-2 v3 answer function, fuzz, leech, revlog | BR-030…BR-036 | TC-020…TC-027 | IU-020 | Ready |
-| IU-022 | Study screen, review screen using the card view, undo | FR-068…FR-080, FR-077 | TC-071, E2E study | IU-021, IU-030 | Ready |
-| IU-023 | FSRS: scheduling, memory state, compute from revlog | FR-084…FR-086, BR-037…BR-039 | TC-028…TC-031, TC-041 | IU-021 | Ready |
-| IU-030 | Template engine + cloze + filters + type-answer | FR-056…FR-059, BR-050, BR-051 | TC-050, TC-060…TC-063 | IU-003 | Ready |
-| IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store (IndexedDB Blobs) + SW media route with `Range` support | FR-059…FR-063, FR-061, FR-135, FR-136, BR-056, SEC-001…SEC-006, IOS-07 | TC-090, TC-092…TC-096, TC-075 | IU-002, IU-030 | Ready |
-| IU-032 | iOS platform support: install guidance, safe areas, share-sheet export, picker without extension filter, About screen with licence and source link | FR-127…FR-131 | TC-073, TC-074 | IU-001, IU-012 | Ready |
-| IU-033 | UI state foundation: store modules of §7.13 with unit tests, RPC client injection, route store, toast store | ADR-010 | Store unit tests | IU-001, IU-002 | Ready |
-| IU-034 | Search engine: parser, index planner, streaming executor, total count (spike on DS-06 and a real iPhone first) | FR-096, FR-097, FR-102, BR-070 | TC-054, TC-100 | IU-003 | Ready |
-| IU-035 | Daily aggregates: update in the answer transaction, undo inverse, rebuild from revlog | FR-105…FR-108, BR-071 | TC-055 | IU-021 | Ready |
-| IU-036 | Stroke-order component `{{strokes:…}}` *(later release)* | FR-137 | TC-097 | IU-031 | Not ready: OQ-020 (Korean data source); scheduled after release 1 |
-| IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
+| IU-001 | Toolchain, CI and test harness | P0 | — | — | Ready |
+| IU-002 | DB worker, RPC and writer lock | P0 | FR-003, FR-007, FR-116 | IU-001 | Ready |
+| IU-003 | Collection schema, record types, ids and migrations | P0 | FR-001, FR-004, FR-006, FR-114 | IU-002 | Ready |
+| IU-004 | PWA shell: manifest, service worker, CSP, offline | P0 | FR-111, FR-112, FR-113 | IU-001 | Ready |
+| IU-005 | App frame: navigation, routing, i18n, theme tokens | P0 | FR-121 | IU-001 | Ready |
+| IU-006 | Derived note fields and stock collection content | P0 | FR-002 | IU-003 | Ready |
+| IU-010 | CSV/TSV import and TSV export (worker) | P1 | FR-022, FR-017, FR-018 | IU-030, IU-002 | Ready |
+| IU-011 | Anki package import/export | later | FR-010…FR-016, FR-019…FR-021 | — | Deferred (EP-11) |
+| IU-012 | Backup writer and backup format v1 | P1 | FR-132 | IU-006 | Ready |
+| IU-013 | Import screen: CSV mapping and backup restore | P1 | FR-024, FR-131, FR-017, FR-018, FR-022, FR-133 | IU-010, IU-016, IU-033 | Ready |
+| IU-014 | Automatic backups and retention | P1 | FR-117, FR-118 | IU-016 | Ready |
+| IU-015 | Test data generators DS-02 and DS-06 | P1 | — | IU-016 | Ready |
+| IU-016 | Backup validation and atomic restore | P1 | FR-133, FR-017, FR-018 | IU-012, IU-035, IU-037 | Ready |
+| IU-017 | Export screen and file delivery | P1 | FR-130, FR-132 | IU-012, IU-010, IU-033 | Ready |
+| IU-020 | Day number, rollover and queue builder | P1 | FR-089, FR-090, FR-093 | IU-006 | Ready |
+| IU-021 | SM-2 answer function, fuzz, leech and revlog | P1 | FR-083, FR-088 | IU-006 | Ready |
+| IU-022 | Review screen and congratulations | P1 | FR-069, FR-072, FR-079 | IU-024, IU-025, IU-031, IU-040, IU-013 | Ready |
+| IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Ready |
+| IU-024 | Study session service: start, answer, waiting, leech | P1 | FR-068, FR-070, FR-071, FR-073, FR-081 | IU-020, IU-023, IU-030, IU-035 | Ready |
+| IU-025 | Card actions and undo | P1 | FR-074, FR-075, FR-077 | IU-024 | Ready |
+| IU-030 | Template engine, cloze, card generation and render service | P1 | FR-056, FR-057, FR-058 | IU-006 | Ready |
+| IU-031 | Card view: sanitiser, CSS scoping, Shadow DOM, audio, type-answer | P1 | FR-059, FR-060, FR-062, FR-063 | IU-030 (contract), IU-037, IU-005 | Ready |
+| IU-032 | iOS install guidance, safe areas and About screen | P1 | FR-127, FR-128, FR-129 | IU-005, IU-004 | Ready |
+| IU-033 | UI state foundation: RPC client, toasts, lock and update banners | P0 | FR-113, FR-116 | IU-002, IU-004, IU-005 | Ready |
+| IU-034 | Search engine: parser, index planner, streaming executor | P1 | FR-096, FR-097, FR-102 | IU-015, IU-020 | Ready |
+| IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Ready |
+| IU-036 | Stroke-order component {{strokes:…}} | later | — | IU-031 | Blocked |
+| IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Ready |
+| IU-038 | MathJax rendering | P3 | — | IU-031 | Draft |
+| IU-039 | FSRS parameter optimiser | P3 | — | IU-045 | Draft |
+| IU-040 | Deck list, deck overview and deck management | P1 | FR-025, FR-026, FR-033 | IU-020, IU-033 | Ready |
+| IU-041 | Notes service: add, update, delete, tags, duplicates | P2 | FR-048, FR-049, FR-050, FR-051 | IU-030, IU-025 | Draft |
+| IU-042 | Add/Edit note screen, field editor, media and preview | P2 | FR-045, FR-046, FR-052, FR-067, FR-078 | IU-041, IU-031, IU-022 | Draft |
+| IU-043 | Note type service: fields, templates, CSS | P2 | FR-035, FR-036, FR-037, FR-039, FR-040 | IU-041 | Draft |
+| IU-044 | Note types and template editor screens | P2 | FR-040 | IU-043, IU-031 | Draft |
+| IU-045 | Deck options: presets service and screen | P2 | FR-029, FR-030 | IU-023, IU-040 | Draft |
+| IU-046 | Browser: search, list and bulk actions | P2 | FR-096, FR-099, FR-102 | IU-034, IU-042, IU-014 | Draft |
+| IU-047 | Browser extras: card info, find and replace, reset and reposition | P2 | — | IU-046 | Draft |
+| IU-048 | Statistics service and screen | P3 | FR-105, FR-106, FR-110 | IU-035, IU-024, IU-005 | Draft |
+| IU-049 | Backups screen, check collection and storage display | P3 | FR-117, FR-118 | IU-014, IU-017 | Draft |
+| IU-050 | Release 1 verification: journeys, performance, privacy, accessibility | P3 | — | IU-022, IU-032, IU-038, IU-039, IU-044, IU-045, IU-047, IU-048, IU-049, IU-052 | Draft |
+| IU-051 | Release 1 readiness: real devices, name, tag deploy | P3 | — | IU-050 | Blocked |
+| IU-052 | Settings screen and wipe | P3 | FR-120, FR-121, FR-122, FR-124, FR-007 | IU-033, IU-006 | Draft |
+
+IU numbers are stable; v0.10 split the earlier IU-001, IU-012, IU-022 and IU-031 and added new numbers instead of renumbering.
 
 ### 15.5 Definition of Ready / Done
 DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; scenario tables and format fixtures are changed only together with the spec; the change log entry is written; the work is delivered as one pull request per IU with the implementation report (what was done, tests, deviations, open points) in its description, reviewed and merged by the product owner (D-24).
 
-### 15.6 Implementation prompt pattern (example IU-021)
-> You implement **IU-021** of "Recall SRS", spec **v0.6** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.2 (`Card`, `RevlogEntry` records), Appendix F.2.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the scenario tables in `tests/scenarios/sched/`. Do not touch the UI or the storage modules. Write the code anew from this specification (D-11, ADR-008); do not try to reproduce Anki behaviour that the BR text does not state. If a scenario contradicts the BR text, **stop and report** the case. Do not change the scenario or the rule.
+### 15.6 Implementation prompt pattern (example IU-021; the full pattern and the IU-001 prompt are in the plan, Appendix B)
+> You implement **IU-021** of "Recall SRS", spec **v0.10** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.2 (`Card`, `RevlogEntry` records), Appendix F.2.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2/` (facade `answer.ts`) as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the scenario tables in `tests/scenarios/sched/`. Do not touch the UI or the storage modules. Write the code anew from this specification (D-11, ADR-008); do not try to reproduce Anki behaviour that the BR text does not state. If a scenario contradicts the BR text, **stop and report** the case. Do not change the scenario or the rule.
 
 ---
 
@@ -1473,9 +1494,10 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-018 | Is the deck-scoped export/merge (FR-134) needed in release 1? | FR-134 | — | Answered: no (D-17) |
 | OQ-019 | Stroke order: which scripts and which data source? | FR-137 | — | Answered: Japanese, Chinese, Korean; optional data packs (D-29) |
 | OQ-020 | Which stroke-order data source (and licence) to use for Korean hangul? | FR-137, RISK-017 | Low | Only IU-036 (after release 1) |
+| OQ-021 | When IndexedDB is unavailable (some private-browsing modes), keep the in-memory fallback of §7.10, or show only the red banner and offer a backup? | §7.10, §10.6 | Low | No (no package implements the fallback until answered) |
 
 ### 16.4 Implementation blockers
-No open item blocks an implementation unit. AS-009 now only concerns EP-11 (deferred).
+Blocked units: IU-051 (release readiness) by OQ-002 (product name) and IU-036 (stroke order, after release 1) by OQ-020. No other open item blocks an implementation unit. AS-009 only concerns EP-11 (deferred).
 
 ---
 
@@ -1535,19 +1557,20 @@ SRS spaced repetition system · PWA progressive web app · SPA single-page app �
 ## Appendix B — ADR log
 ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-010, ADR-011, ADR-012. Withdrawn: ADR-005, ADR-009 (v0.6).
 
-## Appendix C — Quality report (v0.6)
+## Appendix C — Quality report (v0.10)
 | Severity | Finding | Resolution |
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
 | Major | Search and statistics performance on IndexedDB is unproven on iPhones (RISK-012) | Spikes at the start of IU-034 and IU-035 on DS-06 and a real device |
 | Minor | The product name is still a placeholder (OQ-002) | Decide before release 1 (D-27) |
 | Minor | The backup JSON Schemas (§8.5) are referenced but not yet written | Part of IU-012 |
-| Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
+| Minor | 37 Must requirements had no acceptance criterion of their own | Covered by package ACs and TC-101…TC-243 (plan §6) |
+| Minor | P2/P3 packages are compact in plan v1.0 | Refine to full detail in plan v1.1 after P1 |
 | Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
 | Minor | Screen specs exist only for SCR-004 in full form | Add SCR-001/002/005/008 in v0.2 |
 | Improvement | Add a wireframe set for the mobile layouts | v0.2 |
 
-**Verdict (v0.6):** with Anki packages deferred, no Critical finding remains and no open question blocks an implementation unit. The specification can be implemented in phase order (P0 → P1). The biggest technical risk is search/statistics performance on IndexedDB, which IU-034/IU-035 test first.
+**Verdict (v0.10):** implementation plan v1.0 exists; P0 and P1 are ready to start. Earlier verdict (v0.6): with Anki packages deferred, no Critical finding remains and no open question blocks an implementation unit. The specification can be implemented in phase order (P0 → P1). The biggest technical risk is search/statistics performance on IndexedDB, which IU-034/IU-035 test first.
 
 
 ## Appendix F — Anki format reference (for the deferred epic EP-11)
