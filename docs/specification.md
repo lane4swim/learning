@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.3 |
+| **Version** | 0.4 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-11). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-12). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -25,6 +25,7 @@
 | 0.1 | 2026-12-15 | First complete draft of all 17 chapters | all | Initial request |
 | 0.2 | 2026-12-15 | Product owner decisions D-04…D-08: iOS required; AGPL licence; no server (static files only, all data on the device); no scripts on cards; personal single-user app. Card rendering moved from sandboxed iframe to sanitised Shadow DOM (ADR-006 revised); iOS platform requirements added (§6.10, FR-128…FR-131); sync withdrawn | C-03…C-07, AS-001, AS-002, OQ-003, OQ-005, OQ-006, OQ-007, OQ-011, FR-007, FR-019, FR-024, FR-059, FR-060, FR-062, FR-063, FR-064, FR-111, FR-115, FR-119, FR-126…FR-131, NFR-PRIV-001, NFR-COMP-001, NFR-COMP-004, NFR-PERF-006, ADR-001, ADR-002, ADR-006, ADR-008, ADR-009, §9.3, §10.9, §12, §13.2, TC-073…TC-075, TC-090, TC-092, TC-093, IU-002, IU-011, IU-031, IU-032, RISK-001, RISK-006, RISK-008…RISK-011, EP-10 | Decisions after review of v0.1 |
 | 0.3 | 2026-12-16 | Decisions D-09…D-11: minimum iOS 17; source repository github.com/lane4swim/learning; exact Anki behaviour is not required and a fresh implementation is allowed. This spec, not Anki, now defines behaviour (§11); data-format compatibility (D-03) is unchanged. Golden tests against Anki replaced by specification scenario tests | BO-04, SC-2, C-04, FR-025, FR-087, FR-105, FR-127, US-002, ADR-007, ADR-008, §11.2, §13.2, §13.3, §14, TC-020…TC-032, TC-060, TC-092, TC-100, IU-021, RISK-002, RISK-003, AS-011…AS-013, OQ-015, OQ-016 | Product owner answers to v0.2 |
+| 0.4 | 2026-12-16 | D-12: UI framework Preact + Signals. New §7.13 and ADR-010: UI state convention (Signals for state, hooks only for lifecycle and refs) | ADR-004, ADR-010, §7.13, OQ-009, IU-001, IU-033 | Product owner answer to v0.3 |
 
 ---
 
@@ -126,6 +127,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki refer
 | D-09 | Minimum iOS/iPadOS version: 17 | 2026-12-16 | C-04, ADR-009 |
 | D-10 | Public source repository: github.com/lane4swim/learning | 2026-12-16 | FR-127, §13.2 |
 | D-11 | The app does not have to behave exactly like Anki; writing the implementation anew is an option. Only the data format must stay Anki-compatible (D-03) | 2026-12-16 | BO-04, §11 (this spec defines behaviour), ADR-008, §14 |
+| D-12 | UI framework: Preact with Preact Signals | 2026-12-16 | ADR-004, ADR-010, §7.13, IU-001 |
 
 ---
 
@@ -685,12 +687,13 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 | ADR-001 | Client-only offline-first PWA, no backend | `[CONFIRMED D-06]` |
 | ADR-002 | Canonical storage = SQLite (WASM, OPFS) with Anki **schema 11** DDL; schema 18 converted on import | `[RECOMMENDATION]` |
 | ADR-003 | TypeScript, strict mode; Vite build | `[PROPOSED]` |
-| ADR-004 | UI framework: a lightweight component framework (Svelte 5 or Preact + signals) | `[OPEN OQ-009]` |
+| ADR-004 | UI framework: Preact (JSX, TypeScript) with `@preact/signals` | `[CONFIRMED D-12]` |
 | ADR-005 | Default export format = legacy 2 (`collection.anki21`, JSON media map) | `[RECOMMENDATION]` |
 | ADR-006 | Card rendering as sanitised HTML in a Shadow DOM, protected by a strict CSP; scripts never run (revised in v0.2) | `[RECOMMENDATION]` based on D-07 |
 | ADR-007 | FSRS via ts-fsrs, pinned to one released FSRS version (FSRS-6); parameters stored in the Anki preset keys | `[PROPOSED]` |
 | ADR-008 | Licence AGPL-3.0-or-later; implement anew from this specification; porting Anki code or reusing its `.proto` files is allowed (with attribution) where it saves effort; behaviour proven by specification tests | `[CONFIRMED D-05, D-11]` (licence, freedom); approach `[RECOMMENDATION]` |
 | ADR-009 | SQLite on OPFS through the "opfs-sahpool" VFS in a dedicated Worker; no cross-origin isolation needed | `[RECOMMENDATION]` based on D-04 |
+| ADR-010 | UI state: Signals for all UI state (module stores + `useSignal`/`useComputed`); hooks only for lifecycle, DOM refs and injection; `useState`/`useReducer` not used (§7.13) | `[RECOMMENDATION]` |
 
 **ADR-002 — Canonical storage format**
 - *Context:* Anki collections are SQLite. Modern Anki uses schema 18 (separate tables `notetypes`, `fields`, `templates`, `decks`, `deck_config`, `config`, `tags`, with protobuf blobs); older packages and legacy exports use schema 11 (JSON in `col`).
@@ -716,12 +719,39 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 - *Decision:* Official SQLite WASM with the "opfs-sahpool" VFS in a dedicated Worker; no COOP/COEP headers. A single writer is enforced with Web Locks (FR-116); the VFS supports only one connection per origin.
 - *Consequences:* hosting stays plain static files; works on iOS 17 and on all C-04 browsers; a second tab is read-only or takes over (§11.4).
 
+**ADR-010 — UI state management**
+- *Context:* D-12 (Preact + Signals). Preact offers two state models: hooks (`useState`, `useReducer`, context) and Signals. Mixing them freely produces inconsistent code, especially across AI coding agents.
+- *Options:* (A) hooks + context only; (B) Signals only for state, hooks for lifecycle; (C) free mix.
+- *Decision:* B. Reasons: (1) the review screen updates counts, timers and the card several times per answer, and signals update only the bound DOM nodes instead of re-rendering component trees (NFR-PERF-001 on iPhones); (2) state shared across screens (session, settings, writer lock, update banner) lives in plain modules, with no context providers and no prop drilling; (3) stores are plain TypeScript that can be unit-tested without rendering; (4) one rule set limits drift between implementers.
+- *Consequences:* implicit subscriptions must be understood (reading `.value` in a component's render subscribes that component); values inside signals must be replaced, not mutated; the Signals–Preact integration hooks into Preact internals, so both packages are pinned and upgraded together.
+
 
 ### 7.12 Constraints for implementers
 - The domain modules (`scheduler`, `template`, `search`, `anki-format`) must not import UI or browser APIs (testable under Node).
 - All SQL lives in the Worker. The UI never receives raw rows of more than one page (≤ 200 rows).
 - All times inside the domain are passed explicitly (`now`, `today`, `rolloverHour`, `tzOffset`); no `Date.now()` in domain code.
 - Unknown JSON keys in Anki configs are preserved on read/write (BR-063).
+
+### 7.13 UI state management convention (ADR-010)
+| Tier | What | Where it lives | Mechanism |
+|---|---|---|---|
+| 1 Domain data | Collection: notes, cards, decks, revlog, media | SQLite in the DB Worker (single source of truth) | Fetched per view through the RPC (§9.2); the UI keeps only the current view (≤ 200 rows), never a mirror of the collection |
+| 2 App state | Shared across screens: settings, study session, deck tree, browser query/selection, writer lock, app update, undo label, route | One store module per concern in `src/ui/state/` | `signal`/`computed` at module level, exposed read-only; changed only by the store's action functions |
+| 3 Local UI state | Belongs to one component: open menus, form drafts, hover/focus, local toggles | The component | `useSignal`, `useComputed`, `useSignalEffect` |
+
+Rules:
+1. **State** is always a signal. `useState` and `useReducer` are not used (lint rule `no-restricted-imports`).
+2. **Hooks** are used only for: `useRef` (DOM nodes, e.g. the card view's shadow root), `useEffect`/`useLayoutEffect` for DOM and lifecycle work that does not depend on signals, `useId`, and `useContext` for dependency injection (RPC client, test doubles), never for state.
+3. **Stores** export read-only signals (`ReadonlySignal<T>`) and action functions. Components never assign `.value` on a store signal. Actions call the Worker RPC, then update signals inside `batch()`.
+4. **Immutability:** a signal's value is replaced, never mutated (`list.value = [...list.value, x]`).
+5. **Hot paths** (review screen, counts, timer): pass the signal itself into JSX (`{counts.new}` where `counts.new` is a signal) so only that text node updates; read `.value` in render only where the whole component should re-render.
+6. **Async status:** every store action that calls the Worker exposes `status: 'idle' | 'loading' | 'error'` and an `error` signal. A request id guards against stale responses, so only the latest response is applied.
+7. **Derived data** uses `computed`, never a second signal that is kept in sync by an effect.
+8. **Effects** (`effect`/`useSignalEffect`) are only for side effects outside the UI (persisting settings, `document.title`, audio) and always return cleanup where needed.
+9. **Routing:** the URL is the source of truth; a `route` signal is synced with the History API in one module.
+10. **Tests:** stores have unit tests without the DOM; components are tested with @testing-library/preact.
+
+Initial stores (developer discretion for internal structure): `settingsStore`, `sessionStore` (phase front/back/waiting/done, current `RenderedCard`, counts, undo label), `deckTreeStore`, `browserStore`, `lockStore` (writer / read-only, FR-116), `updateStore` (FR-113), `routeStore`, `toastStore`.
 
 ---
 
@@ -1355,7 +1385,7 @@ flowchart LR
 ### 15.4 Implementation units (summary)
 | IU | Objective | FR/BR | TC | Depends | Ready? |
 |---|---|---|---|---|---|
-| IU-001 | Vite + TS strict skeleton, lint, Vitest, Playwright, CI, manifest, SW precache, CSP headers | FR-111, FR-112, NFR-SEC-002 | TC-070 (shell) | — | Blocked by OQ-009 (framework) |
+| IU-001 | Vite + TS strict + Preact/Signals skeleton (§7.13 lint rules), lint, Vitest, Playwright, CI, manifest, SW precache, CSP headers | FR-111, FR-112, NFR-SEC-002 | TC-070 (shell) | — | Ready (D-12) |
 | IU-002 | DB Worker: SQLite WASM with the opfs-sahpool VFS (ADR-009), RPC envelope, Web Lock single writer, persist() | FR-003, FR-007, FR-116 | TC-005, TC-072 | IU-001 | Ready (ADR-009) |
 | IU-003 | `anki-format`: schema 11 DDL, typed JSON models with `extra`, defaults, stock note types, id generator, csum, guid | FR-001, FR-002, FR-004, FR-006, BR-061, BR-063 | TC-001 | IU-002 | Ready after AS-009 verification |
 | IU-010 | Import legacy 1/2 `.apkg`/`.colpkg` (ZIP streaming, JSON media map) into an empty collection | FR-010, FR-011, FR-016, FR-018 | TC-040 (import half), TC-043, TC-046, TC-091 | IU-003 | Ready |
@@ -1368,6 +1398,7 @@ flowchart LR
 | IU-030 | Template engine + cloze + filters + type-answer | FR-056…FR-059, BR-050, BR-051 | TC-050, TC-060…TC-063 | IU-003 | Ready |
 | IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store + SW media route with `Range` support | FR-059…FR-063, FR-061, SEC-001…SEC-006, IOS-07 | TC-090, TC-092, TC-093, TC-075 | IU-002, IU-030 | Ready |
 | IU-032 | iOS platform support: install guidance, safe areas, share-sheet export, picker without extension filter, About screen with licence and source link | FR-127…FR-131 | TC-073, TC-074 | IU-001, IU-012 | Ready |
+| IU-033 | UI state foundation: store modules of §7.13 with unit tests, RPC client injection, route store, toast store | ADR-010 | Store unit tests | IU-001, IU-002 | Ready |
 | IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
 
 ### 15.5 Definition of Ready / Done
@@ -1423,7 +1454,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-006 | Must iOS Safari be supported in R1? | ADR-009, C-04 | — | Answered: yes (D-04) |
 | OQ-007 | Should template JavaScript be supported? | FR-063 | — | Answered: no (D-07) |
 | OQ-008 | Reference device for the performance NFRs | §6.1 | Medium | TC-080 |
-| OQ-009 | UI framework preference (Svelte, Preact, React, Lit, vanilla)? | ADR-004 | High | IU-001 |
+| OQ-009 | UI framework | ADR-004 | — | Answered: Preact + Signals (D-12) |
 | OQ-010 | Which UI languages are needed beyond English (e.g. German)? | FR-121 | Low | No |
 | OQ-011 | Any analytics or crash reporting? | NFR-PRIV-001 | — | Answered by D-06: none (please object if you want opt-in crash reports) |
 | OQ-012 | Is a passphrase lock or encryption at rest needed? | §12 | Low | No |
@@ -1433,7 +1464,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-016 | Public source repository for FR-127 | FR-127, §13 | — | Answered: github.com/lane4swim/learning (D-10) |
 
 ### 16.4 Implementation blockers
-OQ-009 (IU-001, UI framework) and the AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006 and OQ-007 were resolved in v0.2.
+The AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006, OQ-007 (v0.2) and OQ-009, OQ-015, OQ-016 (v0.3/v0.4) are resolved.
 
 ---
 
@@ -1493,11 +1524,11 @@ ADR-001…ADR-008 (§7.11). ADR-002 and ADR-006 are written out in full. The oth
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
 | Critical | The Anki data-format details (AS-009) have not been verified against Anki's source and real packages (scheduler formulas no longer need to match Anki, D-11) | IU-003 verification task with fixture packages from Anki and AnkiDroid |
-| Major | The UI framework (OQ-009) blocks IU-001 | Decide in the next round |
+| Minor | ADR-010 (state convention) is a recommendation awaiting confirmation | Product owner |
 | Major | Performance targets lack a reference device (OQ-008) | Decide |
 | Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
 | Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
 | Minor | Screen specs exist only for SCR-004 in full form | Add SCR-001/002/005/008 in v0.2 |
 | Improvement | Add a wireframe set for the mobile layouts | v0.2 |
 
-**Verdict (v0.3):** platform, licence and behaviour decisions are settled. The specification is **not yet implementation-ready**: the AS-009 data-format verification (Critical, done as the first part of IU-003) and the UI framework choice (OQ-009, blocks IU-001) remain.
+**Verdict (v0.4):** all platform, licence, behaviour and framework decisions are settled. One Critical item remains: the AS-009 data-format verification, which is the first task of IU-003. IU-001, IU-002, IU-030 and IU-033 can start now.
