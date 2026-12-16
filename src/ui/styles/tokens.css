@@ -1,0 +1,64 @@
+/* Design tokens (IU-005): colours for light and dark, spacing, sizes. Contrast of text tokens
+   against --color-bg and --color-surface is at least 4.5:1 (WCAG 2.2 AA). */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #ffffff;
+  --color-surface: #f3f5f9;
+  --color-text: #1b1f24;
+  --color-text-muted: #4b5563;
+  --color-border: #c9d1dd;
+  --color-accent: #2b4c7e;
+  --color-accent-text: #ffffff;
+  --color-accent-soft: #dde6f4;
+  --color-focus: #1d4ed8;
+
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-size-base: 1rem;
+  --font-size-small: 0.8125rem;
+  --font-size-input: max(16px, 1rem); /* iOS zooms inputs below 16 px (IOS-08) */
+  --font-size-title: 1.25rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --radius: 0.5rem;
+
+  --touch-target: 44px; /* minimum touch target (WCAG 2.5.8, Apple HIG) */
+  --nav-bar-height: 56px;
+  --rail-width-compact: 88px;
+  --rail-width: 208px;
+
+  --transition-fast: 150ms ease-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #111827;
+    --color-surface: #1f2937;
+    --color-text: #e5e7eb;
+    --color-text-muted: #a3acb9;
+    --color-border: #374151;
+    --color-accent: #9db9e8;
+    --color-accent-text: #0b1220;
+    --color-accent-soft: #24364f;
+    --color-focus: #93c5fd;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0s;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
