@@ -1,3 +1,3 @@
 # learning
 
-- [Specification: Anki-compatible spaced repetition PWA](docs/specification.md)
+- [Specification: spaced repetition PWA (Anki-style data model)](docs/specification.md)

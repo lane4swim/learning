@@ -1,9 +1,9 @@
-# Recall (working title) — Anki-Compatible Spaced Repetition PWA
+# Recall (working title) — Spaced Repetition PWA with an Anki-style data model
 ## Software Requirements Specification
 
 | | |
 |---|---|
-| **Version** | 0.5 |
+| **Version** | 0.6 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-13). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-16). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -27,6 +27,7 @@
 | 0.3 | 2026-12-16 | Decisions D-09…D-11: minimum iOS 17; source repository github.com/lane4swim/learning; exact Anki behaviour is not required and a fresh implementation is allowed. This spec, not Anki, now defines behaviour (§11); data-format compatibility (D-03) is unchanged. Golden tests against Anki replaced by specification scenario tests | BO-04, SC-2, C-04, FR-025, FR-087, FR-105, FR-127, US-002, ADR-007, ADR-008, §11.2, §13.2, §13.3, §14, TC-020…TC-032, TC-060, TC-092, TC-100, IU-021, RISK-002, RISK-003, AS-011…AS-013, OQ-015, OQ-016 | Product owner answers to v0.2 |
 | 0.4 | 2026-12-16 | D-12: UI framework Preact + Signals. New §7.13 and ADR-010: UI state convention (Signals for state, hooks only for lifecycle and refs) | ADR-004, ADR-010, §7.13, OQ-009, IU-001, IU-033 | Product owner answer to v0.3 |
 | 0.5 | 2026-12-16 | D-13: Signals-first UI state convention confirmed | ADR-010, §7.13 | Product owner confirmation |
+| 0.6 | 2026-12-16 | D-14…D-16: Anki package import/export deferred (EP-11), CSV/TSV kept; new JSON backup format; storage moved from SQLite/OPFS to IndexedDB. Chapter 8 rewritten; Anki format reference moved to Appendix F; search and statistics redesigned for IndexedDB (ADR-012); table formatting fixed in FR-097, NFR-MAINT and NFR-A11Y | D-03, C-02, C-08, BO-01, BO-02, BO-06, FR-001, FR-004, FR-005, FR-009, FR-010…FR-024, FR-034, FR-043, FR-065, FR-085, FR-112, FR-114, FR-117, FR-118, FR-132…FR-134, US-002, US-013, US-016, US-017, UC-001, UC-003, WF-02, WF-03, WF-05, WF-07, NFR-PERF-003…006, NFR-MAINT-001/003, NFR-COMP-002/005, IOS-02, §7, ADR-002, ADR-005, ADR-009, ADR-011, ADR-012, §8, §9, BR-060…BR-071, §11.3, §11.7, §12, §13, §14, §15, §16, Appendix F | Product owner decision after the storage-format comparison |
 
 ---
 
@@ -36,7 +37,7 @@
 **Recall** (working title, `[OPEN OQ-002]`).
 
 ### 1.2 Project description
-Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile, including iPhone and iPad `[CONFIRMED D-04]`. Its data model, its scheduling semantics and its file formats follow Anki. As a result, users can import their existing Anki decks and collections, study them, and export them back to Anki without losing review history.
+Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile, including iPhone and iPad `[CONFIRMED D-04]`. Its data model and its scheduling follow Anki's concepts (notes, note types, cards, review log, SM-2 and FSRS). Data is stored in the browser's IndexedDB `[CONFIRMED D-16]` and can be backed up to an open JSON backup format `[CONFIRMED D-15]`. Notes can be exchanged with other tools, including Anki, as CSV/TSV text. Importing and exporting Anki packages (`.apkg`, `.colpkg`) is planned for a later release `[DEFERRED D-14]`.
 
 ### 1.3 Business problem
 - Learners who already use Anki want a lightweight client that runs in a browser on any device without installation and without an account. (AnkiWeb's own web study interface requires an online connection and an account.)
@@ -44,33 +45,34 @@ Recall is a single-page progressive web app (SPA + PWA) for learning with flashc
 - Existing web flashcard tools rarely implement modern scheduling (FSRS), or they cannot round-trip data with the Anki ecosystem, which holds millions of shared decks.
 
 ### 1.4 Proposed solution
-- Store the collection **locally in the browser** in a structure that is equivalent to Anki's collection database (SQLite schema 11) `[RECOMMENDATION ADR-002]`.
+- Store the collection **locally in the browser** in IndexedDB, using Anki's concepts and field meanings so that Anki package support can be added later as a mapping layer `[CONFIRMED D-14, D-16]` (ADR-002).
 - Implement Anki's **scheduling semantics**: the SM-2-derived "v3" scheduler and FSRS, with learning steps, daily limits, burying and leeches.
 - Implement Anki's **template rendering** for standard and cloze note types.
-- **Import** `.apkg`, `.colpkg` and `.anki2`/`.anki21`/`.anki21b` files. **Export** `.apkg` and `.colpkg` that Anki and AnkiDroid can open.
+- **Import** CSV/TSV text (including Anki's "Notes in Plain Text" export) and **export** notes as TSV. **Back up and restore** the whole collection as a documented JSON backup file (ADR-011). Anki packages follow in EP-11 `[DEFERRED]`.
 - Deliver the app as an installable PWA with a service worker that caches the whole app shell for offline use. The server only delivers static files; all user data lives on the device `[CONFIRMED D-06]`.
 
 ### 1.5 Project objectives
 
 | ID | Objective | Measure | Status |
 |---|---|---|---|
-| BO-01 | Users can continue studying their existing Anki material in the browser | ≥ 99 % of notes, cards and review-log rows from the reference corpus (TC data set DS-03) are imported without loss | `[PROPOSED]` |
-| BO-02 | Data can move freely back to Anki | A collection exported from Recall and re-imported into the current stable Anki shows identical note, card and revlog counts and identical scheduling fields (see TC-040) | `[PROPOSED]` |
+| BO-01 | Users can continue studying their existing Anki material in the browser | ≥ 99 % of notes, cards and review-log rows from the reference corpus (TC data set DS-03) are imported without loss | `[DEFERRED EP-11, D-14]` |
+| BO-02 | Data can move freely back to Anki | A collection exported from Recall and re-imported into the current stable Anki shows identical note, card and revlog counts and identical scheduling fields (see TC-040) | `[DEFERRED EP-11, D-14]` |
 | BO-03 | Studying works without a network connection | All study, add, edit and browse functions work offline after the first load (NFR-AVAIL-001) | `[PROPOSED]` |
 | BO-04 | Scheduling follows Anki's model | Recall uses Anki's scheduling concepts (learning steps, SM-2 ease and intervals, FSRS, daily limits) as defined in §11, and writes scheduling data that Anki can continue to use. Identical results to Anki are **not** required `[CONFIRMED D-11]` (TC-020…TC-031) | `[PROPOSED]` |
 | BO-05 | Reviews are fast | Showing the answer and rating a card completes within the target in NFR-PERF-001 | `[PROPOSED]` |
+| BO-06 | Users never lose their data and can move it between devices | A backup created on one device and restored on another yields identical notes, cards, review log, settings and media (TC-049) | `[PROPOSED]` |
 
 ### 1.6 Target users
 Self-directed learners: students (languages, medicine, law), professionals preparing for certification, and existing Anki users who want a browser client. Personal, single-user app without accounts `[CONFIRMED D-08]`; there is no multi-user or teacher/class scenario.
 
 ### 1.7 Expected benefits
 - Install-free, account-free studying on any device that has a modern browser.
-- The user owns the data: everything is stored locally, and import/export uses the open Anki formats.
+- The user owns the data: everything is stored locally; backups use an open, documented JSON format; CSV/TSV text works with other tools, including Anki.
 - Modern scheduling (FSRS) reduces review workload at the same retention.
 
 ### 1.8 Scope (MVP, Release 1)
 1. A local collection in a browser that persists across sessions (M1).
-2. Import and export of Anki packages (M2).
+2. CSV/TSV import, TSV export, and JSON backups with restore (M2). Anki packages are deferred (EP-11).
 3. Deck tree management, including deck options presets (M3).
 4. Note types: the built-in Basic, Basic (and reversed), Basic (optional reversed), Basic (type in answer) and Cloze. Editing fields, templates and CSS (M4).
 5. Adding and editing notes, including media (M5).
@@ -83,11 +85,12 @@ Self-directed learners: students (languages, medicine, law), professionals prepa
 12. Settings (M12).
 
 ### 1.9 Explicit exclusions (Release 1)
-- **Synchronisation of any kind** (AnkiWeb, self-hosted sync server, cloud storage) — Won't `[CONFIRMED D-06]`. Data moves between devices only as `.apkg`/`.colpkg` files. (AnkiWeb would also be impossible: its sync protocol is not a public API and its terms do not grant third-party clients access, RISK-001.)
+- **Synchronisation of any kind** (AnkiWeb, self-hosted sync server, cloud storage) — Won't `[CONFIRMED D-06]`. Data moves between devices only as backup files (FR-132, FR-133). (AnkiWeb would also be impossible: its sync protocol is not a public API and its terms do not grant third-party clients access, RISK-001.)
+- **Anki package import/export** (`.apkg`, `.colpkg`, Anki collection files) — `[DEFERRED]` to a later release, epic EP-11 `[CONFIRMED D-14]`. Until then, Anki users can move notes (without review history) through Anki's plain-text export and Recall's CSV/TSV import, and back through TSV export.
 - **Executing scripts from card templates or fields** — Won't `[CONFIRMED D-07]`. Scripts are kept in the data (round trip) but never run (FR-063).
 - **Push notifications / study reminders** — Won't: Web Push needs a push server, which D-06 excludes (FR-119).
-- Filtered/custom-study decks *(create)*: Could in R1 (FR-047). Imported filtered decks are preserved and can be studied.
-- Image occlusion note type *(authoring)*. Imported image-occlusion notes are rendered read-only `[PROPOSED]`.
+- Filtered/custom-study decks *(create)*: Could in R1 (FR-047).
+- Image occlusion note types.
 - Add-ons and the Anki add-on API.
 - LaTeX/MathJax *generation* of images. MathJax rendering at display time is Should (FR-064).
 - Text-to-speech `{{tts}}` is Could (FR-066).
@@ -97,19 +100,20 @@ Self-directed learners: students (languages, medicine, law), professionals prepa
 | ID | Constraint | Status |
 |---|---|---|
 | C-01 | The app is a single-page app delivered as a PWA (manifest, service worker, installable) | `[CONFIRMED]` |
-| C-02 | The data model and file formats follow the Anki specification | `[CONFIRMED]` |
+| C-02 | The data model follows Anki's concepts and field meanings; Anki file formats are deferred | `[CONFIRMED D-03, D-14]` |
 | C-03 | No backend; the host serves only static files; all user data lives on the device | `[CONFIRMED D-06]` |
 | C-04 | Supported browsers: iOS/iPadOS Safari ≥ 17 and the installed home-screen app `[CONFIRMED D-04, D-09]`; the last 2 major versions of Chromium-based browsers, Firefox and macOS Safari `[ASSUMPTION AS-003]` | |
 | C-05 | Licence: Recall is licensed AGPL-3.0-or-later; Anki source code and `.proto` files may be reused with attribution (ADR-008) | `[CONFIRMED D-05]` |
 | C-06 | Scripts in card templates and fields are never executed | `[CONFIRMED D-07]` |
 | C-07 | Personal single-user app; no accounts, no sign-in | `[CONFIRMED D-08]` |
+| C-08 | Storage: IndexedDB; backups: JSON-based backup format | `[CONFIRMED D-16, D-15]` |
 
 ### 1.11 Key assumptions
-AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki reference version). AS-001 and AS-002 were confirmed in v0.2 (D-08, D-06). See §16.2.
+AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 only matter for EP-11 (deferred). AS-001 and AS-002 were confirmed in v0.2 (D-08, D-06). See §16.2.
 
 ### 1.12 Success criteria
-- SC-1 (BO-01, BO-02): The round-trip test suite TC-040…TC-046 passes against the Anki reference version (AS-005).
-- SC-2 (BO-04): The scheduler scenario tests TC-020…TC-031 (derived from §11) pass at 100 %, and a collection studied in Recall continues to schedule correctly after import into Anki (TC-040).
+- SC-1 (BO-06): The backup suite TC-049, TC-051…TC-053 passes. (BO-01/BO-02 criteria move to EP-11.)
+- SC-2 (BO-04): The scheduler scenario tests TC-020…TC-031 (derived from §11) pass at 100 %.
 - SC-3 (BO-03): The E2E offline suite TC-070…TC-072 passes in all browsers in C-04.
 - SC-4 (BO-05): The performance tests TC-080…TC-082 meet NFR-PERF-001…003 on the reference device (OQ-008).
 - SC-5 (D-04): The iOS real-device checklist TC-073…TC-075 passes on the reference iPhone and iPad.
@@ -119,17 +123,20 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki refer
 |---|---|---|---|
 | D-01 | A spaced-repetition and interval-learning application | 2026-12-15 | Whole document |
 | D-02 | Delivered as a single-page progressive web app | 2026-12-15 | §7, §9.4, §13 |
-| D-03 | Uses the Anki specification for data | 2026-12-15 | §8, ADR-002 |
-| D-04 | iOS (iPhone and iPad) support is a requirement | 2026-12-15 | C-04, §6.10, FR-128…FR-131, ADR-009, TC-073…TC-075 |
+| D-03 | Uses the Anki specification for data | 2026-12-15 | Scope narrowed by D-14: §8, ADR-002 |
+| D-04 | iOS (iPhone and iPad) support is a requirement | 2026-12-15 | C-04, §6.10, FR-128…FR-131, ADR-002, TC-073…TC-075 |
 | D-05 | Licence: AGPL | 2026-12-15 | C-05, ADR-008, FR-127 |
 | D-06 | No server is required: all user data lives on the device; the server only provides static files | 2026-12-15 | C-03, ADR-001, NFR-PRIV-001, FR-119, FR-126 |
 | D-07 | No scripts on the cards | 2026-12-15 | C-06, FR-063, ADR-006, §12 |
 | D-08 | Personal, single-user app without accounts | 2026-12-15 | C-07, §2.3, §12.2 |
-| D-09 | Minimum iOS/iPadOS version: 17 | 2026-12-16 | C-04, ADR-009 |
+| D-09 | Minimum iOS/iPadOS version: 17 | 2026-12-16 | C-04 |
 | D-10 | Public source repository: github.com/lane4swim/learning | 2026-12-16 | FR-127, §13.2 |
 | D-11 | The app does not have to behave exactly like Anki; writing the implementation anew is an option. Only the data format must stay Anki-compatible (D-03) | 2026-12-16 | BO-04, §11 (this spec defines behaviour), ADR-008, §14 |
 | D-12 | UI framework: Preact with Preact Signals | 2026-12-16 | ADR-004, ADR-010, §7.13, IU-001 |
 | D-13 | UI state is Signals-first: signals for all state, hooks only for lifecycle, DOM refs and injection (§7.13) | 2026-12-16 | ADR-010, §7.13, IU-001, IU-033 |
+| D-14 | Anki package import/export is deferred to a later release; CSV/TSV import and export stay in release 1 | 2026-12-16 | BO-01, BO-02, M2, EP-11, Appendix F |
+| D-15 | Add a JSON backup format (backup, restore, moving between devices) | 2026-12-16 | §8.5, ADR-011, FR-132…FR-134 |
+| D-16 | Storage: IndexedDB instead of SQLite | 2026-12-16 | ADR-002, §8.4, ADR-012 |
 
 ---
 
@@ -146,9 +153,9 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size), AS-005 (Anki refer
 ### 2.2 Personas
 | Persona | Goals | Context | Skills | Frequency |
 |---|---|---|---|---|
-| **P1 Migrating Anki user** "Mara", medical student | Studies her 30k-card deck on a borrowed or locked-down computer and on her phone, then takes the progress back to Anki desktop | Mixed online and offline (commuting) | Expert Anki user | Daily, 200–600 reviews |
+| **P1 Migrating Anki user** "Mara", medical student | Studies her 30k-card deck on a borrowed or locked-down computer and on her phone, then takes the progress back to Anki desktop. Fully served only with EP-11 (deferred); in release 1 she can move her notes via CSV/TSV without history (RISK-014) | Mixed online and offline (commuting) | Expert Anki user | Daily, 200–600 reviews |
 | **P2 Newcomer** "Jonas", language learner | Creates his own vocabulary cards and studies 10 minutes a day | Mostly phone | Novice | Daily, 20–100 reviews |
-| **P3 Shared-deck learner** "Aylin", certification candidate | Downloads a shared `.apkg` deck and studies it | Laptop | Intermediate | Several times a week |
+| **P3 Shared-deck learner** "Aylin", certification candidate | Gets a deck from a friend or colleague as a backup file or CSV and studies it (`.apkg` shared decks with EP-11) | Laptop | Intermediate | Several times a week |
 
 ### 2.3 Roles
 | Role | Responsibilities | Permissions | Restrictions |
@@ -163,15 +170,15 @@ None in R1. The hosting operator deploys static files only (§13).
 ### 2.5 External systems
 | Actor | Direction | Purpose | Release |
 |---|---|---|---|
-| Anki desktop / AnkiDroid / AnkiMobile | Files in and out (`.apkg`, `.colpkg`) | Data exchange | R1 |
-| Browser storage (OPFS, IndexedDB, Cache Storage) | Local | Persistence | R1 |
+| Anki desktop / AnkiDroid / AnkiMobile | CSV/TSV text in and out; packages deferred | Data exchange | R1 (text), EP-11 (packages) |
+| Browser storage (IndexedDB, Cache Storage) | Local | Persistence | R1 |
 | Static web host / CDN | Out → client | App delivery and updates | R1 |
-| iOS Files app / share sheet | Files in and out | Picking packages to import; exporting via the share sheet (FR-019, FR-130) | R1 |
+| iOS Files app / share sheet | Files in and out | Picking backup and CSV/TSV files to import; exporting via the share sheet (FR-130, FR-132) | R1 |
 
 ### 2.6 Role–permission matrix
 | Capability | ROLE-learner |
 |---|---|
-| Import/export packages | X |
+| Import/export files, back up and restore | X |
 | Create/edit/delete decks, note types, notes, cards | C R U D |
 | Study, undo | X |
 | Change settings, wipe local data | U, X |
@@ -183,8 +190,8 @@ None in R1. The hosting operator deploys static files only (§13).
 ### 3.1 Module overview
 | Module | Purpose | FR range |
 |---|---|---|
-| M1 Collection & Storage | Persist one Anki-equivalent collection locally | FR-001 – FR-009 |
-| M2 Import / Export | Exchange Anki packages and CSV | FR-010 – FR-024 |
+| M1 Collection & Storage | Persist one collection locally in IndexedDB | FR-001 – FR-009 |
+| M2 Import / Export & Backup | CSV/TSV text and JSON backups; Anki packages deferred | FR-010 – FR-024, FR-132 – FR-134 |
 | M3 Decks & Deck Options | Deck tree and option presets | FR-025 – FR-034 |
 | M4 Note Types & Templates | Fields, card templates, CSS | FR-035 – FR-044 |
 | M5 Notes & Media | Add/edit notes, manage media | FR-045 – FR-055 |
@@ -202,34 +209,37 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 3.2 M1 Collection & Storage
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-001 | The system shall hold exactly one active collection per browser origin and profile, with the logical structure of an Anki schema-11 collection (`col`, `notes`, `cards`, `revlog`, `graves`; §8). | M | The DB opened by the app passes the schema check TC-001 (tables, columns, indexes identical to §8.4). |
+| FR-001 | The system shall hold exactly one active collection per browser origin and profile in IndexedDB, with the object stores and record shapes of §8.4. | M | TC-001: stores, indexes and record shapes match §8.4. |
 | FR-002 | On the first start, the system shall create an empty collection with Anki's default configuration: a "Default" deck (id 1), deck-options preset "Default" (id 1), and the five stock note types (§8.7). | M | Given no stored data, when the app starts, then the deck list shows "Default" and the Add screen offers the five stock note types. |
 | FR-003 | Every change shall be committed durably before the UI confirms it. A page reload or browser crash immediately after an answer shall not lose that answer. | M | TC-005: kill the tab within 100 ms after rating; after reload, the revlog row exists. |
-| FR-004 | Each modified row shall get `mod` = current time and `usn` = −1, following Anki semantics; the collection `mod` shall be updated. | M | Unit test on the repository layer. |
-| FR-005 | Deleted cards, notes and decks shall be recorded in `graves` (oid, type, usn = −1). | S | Delete a note → 1 note grave and n card graves. |
+| FR-004 | Each modified record shall get `mod` = current time (Anki semantics, §8.4); no `usn` is stored (no sync). | M | Unit test on the repository layer. |
+| FR-005 | Deletion tombstones (`graves`). *(withdrawn in v0.6: only needed for sync, D-06)* | — | — |
 | FR-006 | IDs shall be millisecond timestamps, unique per table. On a collision, the next free value shall be used (Anki behaviour). | M | Bulk creating 10 000 notes inside 1 s yields unique ids. |
 | FR-007 | The system shall request persistent storage (`navigator.storage.persist()`) and show whether it was granted. On iOS, where data of a site that is not installed can be evicted after 7 days without use, the system shall show the install guidance (FR-128) until the app runs as a home-screen app. | M | Settings shows "Storage: persistent / may be evicted". |
 | FR-008 | The system shall show storage usage and quota (`navigator.storage.estimate()`). | S | Value is shown in Settings › Storage. |
-| FR-009 | The user shall be able to run "Check database": verify integrity, fix orphaned cards, invalid `due`/`odue`, missing note types and wrong field counts, as far as Anki's Check Database does `[ASSUMPTION AS-006]`. | S | TC-008 with a deliberately corrupted fixture. |
+| FR-009 | The user shall be able to run "Check collection": verify references (cards → notes, notes → note types, cards → decks), fix orphaned cards, invalid `due`/`odue`, wrong field counts, missing and unused media, and rebuild the derived data (`searchText`, `csum`, `dailyStats`). | S | TC-008 with a deliberately corrupted fixture. |
 
 ### 3.3 M2 Import / Export
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
-| FR-010 | Import `.apkg` (deck package) in the **legacy 1** format (`collection.anki2`), the **legacy 2** format (`collection.anki21`) and the **latest** format (`collection.anki21b`, zstd + `meta` protobuf). | M | TC-040…TC-042, one fixture per format. |
-| FR-011 | When a package contains several collection files, the system shall pick `anki21b` > `anki21` > `anki2`, so the "please update Anki" dummy `collection.anki2` in modern packages is ignored. | M | TC-043. |
-| FR-012 | Import the media map: the legacy JSON `{"0":"name.jpg"}` and the latest protobuf `MediaEntries` (zstd); media files numbered `0..n`, zstd-compressed in the latest format. | M | All referenced media are available after import. |
-| FR-013 | Merge on import: notes are matched by `guid`, note types by `id` plus a field/template-structure check, decks by name. Default policy: add new notes; update an existing note only if the incoming `mod` is newer; never overwrite scheduling of existing cards unless "Import scheduling" is selected. | M | TC-044 matrix (new / newer / older / identical). |
-| FR-014 | Import option "Include scheduling information" (default on for `.colpkg`, user choice for `.apkg`). When off, imported cards are reset to new and their revlog is skipped. | M | Option toggles the result as described. |
-| FR-015 | When an incoming note type has the same id but a different structure, the system shall import it as a new note type (new id, name suffix), not alter the existing one. | M | TC-045. |
-| FR-016 | Import a `.colpkg`: **replace** the whole local collection after an explicit confirmation. Before replacing, the system shall create an automatic backup (FR-117). | M | Confirmation dialog; backup listed afterwards. |
-| FR-017 | Show an import report: counts of added, updated, skipped (duplicate/older) and conflicting notes; missing media; warnings. | M | Report screen SCR-011. |
-| FR-018 | Imports shall run in a Web Worker, show progress, and be cancellable without leaving partial data (one transaction). | M | Cancel at 50 % → collection unchanged (TC-046). |
-| FR-019 | Export a deck (incl. subdecks) or the whole collection as an `.apkg`, with options: include scheduling, include media, "legacy format for older Anki" (default legacy 2 / `collection.anki21`, ADR-005). | M | Delivery of the file: FR-130. TC-040 round trip. |
-| FR-020 | Export the whole collection as a `.colpkg` (incl. media). | M | Re-imports into Anki with identical counts. |
-| FR-021 | Export the latest format (`anki21b`, meta v3). | C | R2 candidate. |
-| FR-022 | Import CSV/TSV text: select the note type and deck, map columns to fields, choose the duplicate policy; recognise Anki's `#separator:`, `#html:`, `#notetype column:`, `#deck column:` and `#tags column:` headers. | S | TC-047. |
-| FR-023 | Export notes as plain text/TSV (fields, optionally with HTML, tags). | C | — |
-| FR-024 | Imports shall accept files by file picker and drag-and-drop. On Chromium, the installed app additionally registers as a *file handler* / *share target* for `.apkg`/`.colpkg`. These are not available on iOS; there the file picker is the import path (FR-131). | M (file picker), S (drag-and-drop), C (file handler, share target) | iOS: an `.apkg` chosen in the Files app imports. |
+| FR-010 | Import `.apkg` (deck package) in the **legacy 1** format (`collection.anki2`), the **legacy 2** format (`collection.anki21`) and the **latest** format (`collection.anki21b`, zstd + `meta` protobuf). | Deferred (EP-11) | TC-040…TC-042, one fixture per format. |
+| FR-011 | When a package contains several collection files, the system shall pick `anki21b` > `anki21` > `anki2`, so the "please update Anki" dummy `collection.anki2` in modern packages is ignored. | Deferred (EP-11) | TC-043. |
+| FR-012 | Import the media map: the legacy JSON `{"0":"name.jpg"}` and the latest protobuf `MediaEntries` (zstd); media files numbered `0..n`, zstd-compressed in the latest format. | Deferred (EP-11) | All referenced media are available after import. |
+| FR-013 | Merge on import: notes are matched by `guid`, note types by `id` plus a field/template-structure check, decks by name. Default policy: add new notes; update an existing note only if the incoming `mod` is newer; never overwrite scheduling of existing cards unless "Import scheduling" is selected. | Deferred (EP-11) | TC-044 matrix (new / newer / older / identical). |
+| FR-014 | Import option "Include scheduling information" (default on for `.colpkg`, user choice for `.apkg`). When off, imported cards are reset to new and their revlog is skipped. | Deferred (EP-11) | Option toggles the result as described. |
+| FR-015 | When an incoming note type has the same id but a different structure, the system shall import it as a new note type (new id, name suffix), not alter the existing one. | Deferred (EP-11) | TC-045. |
+| FR-016 | Import a `.colpkg`: **replace** the whole local collection after an explicit confirmation. Before replacing, the system shall create an automatic backup (FR-117). | Deferred (EP-11) | Confirmation dialog; backup listed afterwards. |
+| FR-017 | Show an import report for CSV imports and backup restores: counts of added, updated and skipped notes, missing media, warnings. | M | Report screen SCR-011. |
+| FR-018 | CSV imports and backup restores shall run in the Worker, show progress, and be cancellable without leaving partial data (CSV: one transaction; restore: BR-066). | M | Cancel at 50 % → collection unchanged (TC-046). |
+| FR-019 | Export a deck (incl. subdecks) or the whole collection as an `.apkg`, with options: include scheduling, include media, "legacy format for older Anki" (default legacy 2 / `collection.anki21`, ADR-005). | Deferred (EP-11) | Delivery of the file: FR-130. TC-040 round trip. |
+| FR-020 | Export the whole collection as a `.colpkg` (incl. media). | Deferred (EP-11) | Re-imports into Anki with identical counts. |
+| FR-021 | Export the latest format (`anki21b`, meta v3). | Deferred (EP-11) | R2 candidate. |
+| FR-022 | Import CSV/TSV text: select the note type and deck, map columns to fields, choose the duplicate policy; recognise Anki's `#separator:`, `#html:`, `#notetype column:`, `#deck column:` and `#tags column:` headers. | M | TC-047. |
+| FR-023 | Export notes as TSV text (fields with or without HTML, tags, optional note type and deck columns, with Anki-compatible `#` headers), so the notes can be imported into Anki and other tools (without review history). | S | Exported file imports into Anki via File › Import (manual check). |
+| FR-024 | Imports shall accept files by file picker and drag-and-drop. On Chromium, the installed app additionally registers as a *file handler* for `.recall`, `.csv`, `.tsv` and `.txt`. File handlers are not available on iOS; there the file picker is the import path (FR-131). | M (file picker), S (drag-and-drop), C (file handler) | iOS: a backup or CSV file chosen in the Files app imports. |
+| FR-132 | Back up the whole collection to a JSON backup file (`.recall`, §8.5): settings, decks, presets, note types, notes, cards, review log and, by default, all media; option "without media" for a smaller file. Delivered per FR-130. | M | TC-049. |
+| FR-133 | Restore a backup file: validate it (BR-065), show its contents (date, app version, counts), and after confirmation **replace** the collection. Before replacing, an automatic backup of the current collection is created (FR-117). The switch is atomic (BR-066). | M | TC-049, TC-051…TC-053. |
+| FR-134 | Deck-scoped export in the backup format (one deck incl. subdecks, its note types, notes, cards, optional history and media) and merge-import of such a file. | C | OQ-018. |
 
 ### 3.4 M3 Decks & Deck Options
 | ID | Requirement | Pri | Acceptance criteria |
@@ -239,11 +249,11 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-027 | Drag-and-drop to reparent decks. | C | — |
 | FR-028 | Collapse/expand subtrees; the state is persisted in the deck's `collapsed` attribute. | S | — |
 | FR-029 | Manage deck-options presets (create, clone, rename, delete, assign to one or many decks). | M | — |
-| FR-030 | Edit the preset options in §8.5.3: new-card steps, graduating and easy intervals, new/day, reviews/day, insertion order, relearning steps, minimum interval, leech threshold and action, maximum interval, starting ease, easy bonus, interval modifier, hard interval, new interval, bury options, FSRS switch, desired retention, FSRS parameters. | M | Values are validated per BR-040. |
+| FR-030 | Edit the preset options (record shape: Appendix F.2.3): new-card steps, graduating and easy intervals, new/day, reviews/day, insertion order, relearning steps, minimum interval, leech threshold and action, maximum interval, starting ease, easy bonus, interval modifier, hard interval, new interval, bury options, FSRS switch, desired retention, FSRS parameters. | M | Values are validated per BR-040. |
 | FR-031 | "Today only" limit overrides (Anki v3 "This deck" vs "Preset" vs "Today only"). | C | — |
 | FR-032 | Deck description (HTML, sanitised) shown on the overview screen. | S | — |
 | FR-033 | Show the deck overview screen (SCR-003) with counts and a "Study now" action. | M | — |
-| FR-034 | Imported filtered decks (`dyn` = 1) shall be preserved, shown, and studied, and can be "emptied" (cards return to `odid`, `odue`). | S | TC-048. |
+| FR-034 | Imported filtered decks (`dyn` = 1) shall be preserved, shown, and studied, and can be "emptied" (cards return to `odid`, `odue`). | Deferred (EP-11) | TC-048. |
 
 ### 3.5 M4 Note Types & Templates
 | ID | Requirement | Pri | Acceptance criteria |
@@ -256,7 +266,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-040 | Edit front/back templates and the shared CSS, with a live preview for a selected note. | M | — |
 | FR-041 | Browser appearance templates (`bqfmt`, `bafmt`) are preserved on round-trip; editing them is Could. | S/C | — |
 | FR-042 | Deck override per template (`did`) is preserved and honoured when cards are generated. | S | — |
-| FR-043 | Changes that alter the structure (fields/templates) shall bump the collection `scm` (schema-modified) time, as Anki does, after a warning that it requires a full sync in Anki. | S | — |
+| FR-043 | Bump of the Anki schema-modified time on structure changes. *(withdrawn in v0.6: only relevant for Anki sync)* | — | — |
 | FR-044 | "Change note type" for selected notes with field and template mapping. | C | — |
 
 ### 3.6 M5 Notes & Media
@@ -286,7 +296,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-062 | Render a card as sanitised HTML in an isolated Shadow DOM inside the app, with the note type CSS and the classes `card`, `cardN`, `nightMode`, `night_mode`, `mobile` as in Anki (ADR-006, BR-054, SEC-001). | M | TC-092. |
 | FR-063 | Scripts in templates and fields shall never be executed `[CONFIRMED D-07]`. At render time, `<script>` elements, event-handler attributes, `javascript:` URLs and other active content are removed (BR-054); the stored note type and note data stay unchanged so they survive export. When something was removed, the card view shows a small indicator "Scripts in this card are disabled". | M | TC-090. |
 | FR-064 | MathJax `\(...\)`, `\[...\]` rendered offline by the app with a bundled library (SVG output, works inside the Shadow DOM). | S | — |
-| FR-065 | Legacy LaTeX `[latex]`/`[$]` shows pre-generated images from the media folder when present; otherwise the source. | C | — |
+| FR-065 | Legacy LaTeX `[latex]`/`[$]` shows pre-generated images from the media folder when present; otherwise the source. | Deferred (EP-11) | — |
 | FR-066 | `{{tts lang:Field}}` via the Web Speech API. | C | — |
 | FR-067 | Card preview (front/back) in the editor and template editor. | M | — |
 
@@ -314,7 +324,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 |---|---|---|---|
 | FR-083 | Implement the Anki v3 scheduler (SM-2 variant) for new, learning, review and relearning cards per §11.2. | M | TC-020…TC-027. |
 | FR-084 | Implement FSRS (FSRS-6 with 21 parameters, ADR-007; FSRS-4.5/5 parameter sets accepted) as an alternative, switched on collection-wide (Anki semantics), with desired retention per preset. | M | TC-028…TC-031. |
-| FR-085 | Store the FSRS memory state (stability, difficulty) in `cards.data` JSON as Anki does, so state survives a round trip. | M | TC-041. |
+| FR-085 | Store the FSRS memory state (stability, difficulty, desired retention, last review) in the card record (`fsrs`, §8.4); it is part of backups. | M | TC-041. |
 | FR-086 | When FSRS is switched on, compute the memory state for existing cards from their revlog. | M | — |
 | FR-087 | Optimise FSRS parameters from the user's revlog locally (Worker). | S | On DS-04, the optimised parameters have a lower log loss than the default parameters `[ASSUMPTION AS-007]`. |
 | FR-088 | Interval fuzz as in Anki (deterministic seed from card id and reps). | M | TC-026. |
@@ -330,7 +340,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
 | FR-096 | Card/note list with sortable columns (sort field, card, deck, due, interval, ease/difficulty, reviews, lapses, created, modified). | M | — |
-| FR-097 | Anki search syntax, subset: free text, `"quoted"`, `-negation`, `or`, parentheses, `field:value`, `deck:` (with `*` and subdecks), `tag:` (hierarchical), `note:`, `card:`, `is:new|learn|review|due|suspended|buried`, `flag:N`, `prop:ivl|due|reps|lapses|ease`, `added:N`, `rated:N`, `nid:`, `cid:`, wildcards `*` and `_`. | M (basic, deck, tag, is, flag); S (rest) | TC-100 search table. |
+| FR-097 | Anki search syntax, subset: free text, `"quoted"`, `-negation`, `or`, parentheses, `field:value`, `deck:` (with `*` and subdecks), `tag:` (hierarchical), `note:`, `card:`, `is:new\|learn\|review\|due\|suspended\|buried`, `flag:N`, `prop:ivl\|due\|reps\|lapses\|ease`, `added:N`, `rated:N`, `nid:`, `cid:`, wildcards `*` and `_`. | M (basic, deck, tag, is, flag); S (rest) | TC-100 search table. |
 | FR-098 | Saved searches in the sidebar. | C | — |
 | FR-099 | Bulk actions on selection: change deck, add/remove tags, suspend, bury, flag, delete, reset, reposition, set due date. | M (deck, tags, suspend, delete), S (rest) | — |
 | FR-100 | Find and replace in fields (plain text and regex). | S | — |
@@ -353,18 +363,18 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
 | FR-111 | Web app manifest (name, icons, `display: standalone`, theme) and Apple-specific tags (`apple-touch-icon`, status-bar style, `viewport-fit=cover`), installable on Chromium, Android and iOS/iPadOS (Add to Home Screen). | M | Lighthouse "installable" passes; app opens standalone on iOS (TC-073). |
-| FR-112 | Service worker caches the app shell and all static assets (incl. WASM). After the first load, the app starts and works fully offline. | M | TC-070. |
+| FR-112 | Service worker caches the app shell and all static assets. After the first load, the app starts and works fully offline. | M | TC-070. |
 | FR-113 | Update flow: a new version is downloaded in the background; the user is told "Update available — reload"; no reload during a review (state preserved). | M | TC-071. |
-| FR-114 | Data migrations for internal app-version changes run automatically and atomically before the UI loads (§8.6). | M | — |
+| FR-114 | Data migrations for internal app-version changes run automatically and atomically before the UI loads (§8.9). | M | — |
 | FR-115 | (merged into FR-024) *(withdrawn)* | — | — |
 | FR-116 | Multiple tabs: only one tab may write at a time (Web Locks). Other tabs show "Open in another tab — take over?". | M | TC-072. |
-| FR-117 | Automatic local backups as `.colpkg` in OPFS: at most once every 30 min of activity, before `.colpkg` import and before destructive bulk actions; keep the 20 most recent / daily for 7 days / weekly for 4 weeks (Anki defaults `[ASSUMPTION AS-008]`). | M | — |
-| FR-118 | Restore from a local backup; download a backup to a file. | M | — |
+| FR-117 | Automatic local backups in the backup format (§8.5), stored in a separate IndexedDB database (`recall-backups`): at most once every 30 min of activity, before a restore (FR-133) and before destructive bulk actions; keep the 20 most recent, one per day for 7 days and one per week for 4 weeks `[ASSUMPTION AS-008]`. Backups without media by default; with media at most once a week `[PROPOSED]`. | M | — |
+| FR-118 | Restore from a local backup; save a backup as a file (FR-130); remind the user to save a backup file if none was saved for 30 days `[PROPOSED]`. | M | — |
 | FR-127 | Licence and source (AGPL, D-05): an About screen shows the licence, the copyright and attribution notices (incl. Anki), the third-party licences, and a link to the complete corresponding source of the exact running version: `https://github.com/lane4swim/learning/tree/<build commit>` `[CONFIRMED D-10]`. The served files include `LICENSE`. The deployed build may be minified; the link points to the repository at the commit the build was made from, including the build scripts. | M | About shows the commit that matches the deployed build. |
 | FR-128 | iOS install guidance: when running in Safari on iOS/iPadOS and not standalone (`navigator.standalone` false), show a dismissible explanation of "Share → Add to Home Screen" and why it protects the data. | M | TC-073. |
 | FR-129 | Safe areas and standalone layout on iOS: respect `env(safe-area-inset-*)` (notch, home indicator) and support portrait and landscape on iPhone and iPad, including iPad split view and a hardware keyboard. | M | TC-073 checklist. |
 | FR-130 | Export delivery: use the File System Access save picker where available; on iOS use the Web Share API with the file (`navigator.share({files})`, opens the share sheet: "Save to Files", AirDrop, etc.), with an `<a download>` fallback. | M | TC-074. |
-| FR-131 | File picker for imports shall not filter by extension on iOS (custom extensions such as `.apkg` would be greyed out); the file type is checked after selection. | M | TC-074. |
+| FR-131 | File picker for imports shall not filter by extension on iOS (custom extensions such as `.recall` would be greyed out); the file type is checked after selection. | M | TC-074. |
 | FR-119 | Daily reminder notification. | W `[CONFIRMED D-06]` | Needs a push server. |
 
 ### 3.13 M12 Settings
@@ -384,24 +394,24 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 
 ### 3.15 Full entries for high-risk Must requirements
 
-#### FR-013 Merge on .apkg import `[PROPOSED]` · Must
+#### FR-133 Restore a backup `[PROPOSED]` · Must
 | Field | Content |
 |---|---|
-| Module | M2 |
-| Description | The system shall merge an incoming package into the local collection without creating duplicates and without silently overwriting newer local data. |
-| Rationale | BO-01, BO-02. Users often re-import updated shared decks. |
-| Preconditions | The package was parsed and validated (FR-010…FR-012). |
-| Trigger | The user confirms the import on SCR-010. |
-| Expected behaviour | 1. **Note types:** for each incoming note type, if the local id exists and the structure hash (ordered field names + template names + kind) is equal → map to it; if the id exists and the structure differs → import as a copy with a new id (FR-015); if absent → insert. 2. **Decks:** match by full name (case-insensitive, as Anki); create missing decks; deck-options presets are imported only for new decks. 3. **Notes:** match by `guid`. Absent → insert with a new `id` if the id collides. Present and mapped to the same note type → update fields/tags if policy allows (default "if newer": incoming `mod` > local `mod`). 4. **Cards:** for new notes, insert cards; ids remapped on collision; `did` mapped. For existing notes, scheduling is updated only if "Import scheduling" is on **and** the incoming card has more reviews (`reps`). 5. **Revlog:** insert rows whose `id` is absent (ids are timestamps; equal id = same review). 6. **Media:** a file with the same name and the same content (SHA-1) is skipped; same name, different content → rename the incoming file (`name-<hash8>.ext`) and rewrite references in the imported notes. 7. All in one transaction; a report is produced (FR-017). |
-| Inputs | Parsed package, options {includeScheduling, updateNotes: if-newer \| always \| never, updateNotetypes: if-newer \| always \| never} |
-| Business rules | BR-060…BR-064 |
-| Error handling | Corrupt SQLite → error IMPORT_CORRUPT, nothing changed. Unknown package version → IMPORT_UNSUPPORTED_VERSION. Quota exceeded → IMPORT_QUOTA, rollback, show storage advice. |
-| Edge cases | The same guid with a different note type (Anki skips and reports a "conflict"); an empty package; a package containing only media; the 2 GB file size of the browser File API. |
-| Traceability | US-002 · SCR-010/011 · ENT-Note/Card/Revlog/Notetype/Deck · TC-044, TC-045 · IU-012 |
+| Module | M2, M11 |
+| Description | The system shall replace the local collection with the contents of a backup file, without ever leaving a mixed or partial state. |
+| Rationale | BO-06: moving to a new device, recovering from mistakes or data loss. |
+| Preconditions | The app holds the writer lock (FR-116). |
+| Trigger | The user picks a `.recall` file on SCR-010, or a local backup on SCR-014. |
+| Expected behaviour | 1. Read `manifest.json`; check `format` and `formatVersion` (BR-065). 2. Verify the SHA-256 checksum and size of every file while streaming. 3. Show date, app version, counts and "includes media"; ask for confirmation. 4. Create an automatic backup of the current collection (FR-117). 5. Write all records into a **new** IndexedDB database `recall-<timestamp>`, streaming the JSON Lines files in chunks; recompute derived fields (`searchText`, `csum`, `sfld`, `dailyStats`). 6. Run the integrity check (FR-009) on the new database. 7. Switch the active-database pointer (BR-066), reload the UI state, delete the old database. 8. Show the report (FR-017). |
+| Inputs | File (`.recall`), or a local backup id |
+| Business rules | BR-063, BR-065, BR-066 |
+| Error handling | Not a ZIP / missing manifest → IMPORT_CORRUPT. Newer `formatVersion` → BACKUP_VERSION_UNSUPPORTED. Checksum mismatch → IMPORT_CORRUPT. Quota exceeded → STORAGE_QUOTA. In every error case the new database is deleted and the current collection stays active and unchanged. |
+| Edge cases | Backup without media (cards referring to missing media are reported, FR-054); restore cancelled; app closed during restore (the pointer was not switched, so the old collection is still active; the orphaned new database is deleted at the next start); a backup from an older `formatVersion` (migrated while reading). |
+| Traceability | US-017 · SCR-010/011/014 · API-018/019/023 · all entities · TC-049, TC-051…TC-053 · IU-012 |
 
-**AC1** Given a local note with guid G, mod 100, when a package has guid G, mod 200 and the policy is "if newer", then the local fields are replaced and the card scheduling is unchanged unless "Import scheduling" is on.
-**AC2** Given a package with a note type of the same id but an additional field, when it is imported, then a new note type "Name-xxxxx" is created and the existing note type is unchanged.
-**AC3** Given an import is cancelled or fails mid-way, then the collection is byte-identical to its state before the import (checksum of the DB export).
+**AC1** Given a backup created by this app, when it is restored on another device, then all notes, cards, review log entries, settings and media are identical to the source (deep equality; media by SHA-256).
+**AC2** Given a backup whose `cards.jsonl` checksum does not match, when it is restored, then the restore is refused with IMPORT_CORRUPT and the current collection is unchanged.
+**AC3** Given the app is closed while a restore is writing, when it starts again, then the previous collection is active and the incomplete database has been removed.
 
 #### FR-070 Answer a card `[PROPOSED]` · Must
 | Field | Content |
@@ -409,7 +419,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | Module | M7, M8 |
 | Description | When the user rates the shown card, the system computes the next state with the active scheduler, writes the card and one revlog row atomically, and shows the next card. |
 | Preconditions | Session active; answer shown. |
-| Expected behaviour | 1. Compute `nextState = scheduler.answer(card, rating, now, preset, today)` (§11.2). 2. Write the card (`type`, `queue`, `due`, `ivl`, `factor`, `reps`, `lapses`, `left`, `data`, `mod`, `usn`). 3. Insert revlog (`id` = now ms (unique), `cid`, `usn`=−1, `ease`=rating, `ivl`, `lastIvl`, `factor`, `time`, `type`). 4. Apply leech rule (BR-035), sibling burying (BR-026). 5. Push an undo entry. 6. Select the next card (BR-020). |
+| Expected behaviour | 1. Compute `nextState = scheduler.answer(card, rating, now, preset, today)` (§11.2). 2. Write the card (`type`, `queue`, `due`, `ivl`, `factor`, `reps`, `lapses`, `left`, `fsrs`, `mod`). 3. Insert revlog (`id` = now ms (unique), `cid`, `ease`=rating, `ivl`, `lastIvl`, `factor`, `time`, `type`). 4. Apply leech rule (BR-035), sibling burying (BR-026). 5. Push an undo entry. 6. Select the next card (BR-020). |
 | Error handling | Write fails → the card stays shown, a toast "Could not save answer — retry", no revlog is written. |
 | Traceability | US-005 · SCR-004 · ENT-Card, ENT-Revlog · BR-030…BR-036 · TC-020…TC-031 · IU-021, IU-022 |
 
@@ -420,17 +430,17 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 ### 4.1 Story map
 | Activity | Stories |
 |---|---|
-| Get started | US-001 install & open offline · US-002 import Anki deck · US-003 create my first deck & cards |
+| Get started | US-001 install & open offline · US-016 import CSV/TSV · US-003 create my first deck & cards |
 | Study | US-004 see what's due · US-005 review cards · US-006 fix a card mid-review · US-007 undo |
 | Organise | US-008 browse & search · US-009 tag & bulk edit · US-010 customise templates |
 | Tune | US-011 adjust deck options · US-012 enable FSRS |
-| Keep data safe | US-013 export back to Anki · US-014 backups · US-015 statistics |
+| Keep data safe | US-017 back up & restore · US-014 automatic backups · US-015 statistics |
 
 ### 4.2 User stories
 | ID | Story | Pri | Acceptance (summary) | FR |
 |---|---|---|---|---|
 | US-001 | As a learner, I want to install the app and use it offline, so that I can study on the train. | M | Installed; airplane mode → study works | FR-111, FR-112 |
-| US-002 | As P1, I want to import my `.apkg`/`.colpkg` with its history, so that my schedule continues seamlessly. | M | Counts and due dates preserved | FR-010…FR-018 |
+| US-002 | As P1, I want to import my `.apkg`/`.colpkg` with its history, so that my schedule continues seamlessly. | Deferred (EP-11) | — | FR-010…FR-016 |
 | US-003 | As P2, I want to create a deck and add Basic and Cloze notes, so that I can learn my own material. | M | Cards appear as new in the deck | FR-026, FR-045, FR-046 |
 | US-004 | As a learner, I want to see per-deck due counts, so that I know how much work there is today. | M | Counts per BR-020/021 | FR-025, FR-033 |
 | US-005 | As a learner, I want to rate my recall with Again/Hard/Good/Easy, so that cards are rescheduled optimally. | M | Intervals per §11.2 | FR-069, FR-070, FR-083/084 |
@@ -441,15 +451,19 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | US-010 | As P1, I want to edit card templates and CSS, so that cards look as I like. | M | Preview updates | FR-039, FR-040 |
 | US-011 | As a learner, I want to change daily limits and steps per deck preset. | M | Takes effect immediately | FR-029, FR-030 |
 | US-012 | As P1, I want to use FSRS with my desired retention. | M | Intervals per FSRS | FR-084…FR-087 |
-| US-013 | As P1, I want to export my progress back to Anki desktop. | M | TC-040 | FR-019, FR-020 |
+| US-013 | As P1, I want to export my progress back to Anki desktop. | Deferred (EP-11) | — | FR-019, FR-020 |
 | US-014 | As a learner, I want automatic backups, so that I can recover from mistakes. | M | Backup restorable | FR-117, FR-118 |
 | US-015 | As a learner, I want to see statistics and the forecast. | M | — | FR-105…FR-110 |
+| US-016 | As a learner, I want to import cards from a CSV/TSV file (for example Anki's "Notes in Plain Text" export or a spreadsheet), so that I don't have to type them again. | M | Notes created per column mapping | FR-022 |
+| US-017 | As a learner, I want to save a backup file and restore it on another device, so that I can switch phones without losing my progress. | M | TC-049 | FR-132, FR-133 |
 
 ### 4.3 Key use cases
 
-**UC-001 Import a deck package** — Actor: ROLE-learner. Pre: app loaded. Main flow: 1. The user chooses Import and selects a `.apkg`. 2. The system validates the ZIP and detects the format (WF-02). 3. The system shows the options (scheduling, update policy). 4. The user confirms. 5. The system merges in a Worker with progress. 6. The system shows the report. Alternative: 2a. `.colpkg` → replace flow with a backup (FR-016). Exceptions: E1 corrupt/unsupported → error, no change; E2 quota exceeded → rollback, storage advice; E3 the user cancels → rollback.
+**UC-001 Restore a backup on a new device** — Actor: ROLE-learner. Pre: app installed on the new device. Main flow: 1. On the old device the user creates a backup and saves it via the share sheet (FR-132, FR-130). 2. On the new device the user chooses Import and selects the `.recall` file (FR-131). 3. The system validates it and shows its contents. 4. The user confirms. 5. The system restores it (FR-133, WF-02) with progress and shows the report. Exceptions: E1 corrupt or tampered → IMPORT_CORRUPT, nothing changed; E2 newer format → BACKUP_VERSION_UNSUPPORTED; E3 quota exceeded → STORAGE_QUOTA, nothing changed; E4 the user cancels → nothing changed.
 
 **UC-002 Study a deck** — Actor: ROLE-learner. Main flow: 1. The user selects a deck and "Study now". 2. The system builds the queue. 3. Loop: show the front → the user reveals → the system shows the back with intervals → the user rates → the system persists and picks the next. 4. Queue empty → congratulations. Alternatives: bury/suspend/flag/edit/undo at any point. Exceptions: write failure (FR-070), another tab takes over (FR-116) → the session ends read-only.
+
+**UC-003 Import a CSV/TSV file** — Actor: ROLE-learner. Main flow: 1. The user selects a `.csv`/`.tsv`/`.txt` file. 2. The system detects the separator and `#` headers and shows a preview. 3. The user picks the note type and deck and maps columns to fields and tags. 4. The system imports in one transaction (WF-07) and shows the report. Exceptions: duplicates per the chosen policy; rows with too many/few columns are reported and skipped.
 
 ---
 
@@ -479,40 +493,39 @@ stateDiagram-v2
 
 Exception handling: a day rollover during the session → the queue is rebuilt at the next card (BR-011); another tab takes the write lock → the session switches to read-only with a banner.
 
-### WF-02 Package import
+### WF-02 Backup restore
 ```mermaid
 flowchart TD
-  A[File selected] --> B{ZIP valid?}
-  B -- no --> X1[Error IMPORT_CORRUPT]
-  B -- yes --> C{Contains meta?}
-  C -- yes --> D[Decode PackageMetadata protobuf -> version]
-  C -- no --> E[Legacy: version by file name]
-  D --> F[Choose collection file anki21b > anki21 > anki2]
-  E --> F
-  F --> G[Decompress zstd if anki21b; open SQLite in Worker]
-  G --> H{schema ver 11 or 18?}
-  H -- 18 --> I[Convert schema 18 tables -> canonical schema 11 model]
-  H -- 11 --> J[Read JSON models/decks/dconf]
-  I --> K[Read media map: JSON or protobuf]
-  J --> K
-  K --> L{colpkg?}
-  L -- yes --> M[Backup current -> confirm -> replace]
-  L -- no --> N[Merge per FR-013 in one transaction]
-  M --> R[Report]
-  N --> R
+  A[.recall file selected] --> B{ZIP with manifest.json?}
+  B -- no --> X1[IMPORT_CORRUPT]
+  B -- yes --> C{format = recall-backup and formatVersion <= supported?}
+  C -- no --> X2[BACKUP_VERSION_UNSUPPORTED]
+  C -- yes --> D[Show date, app version, counts]
+  D --> E{User confirms?}
+  E -- no --> Z[Nothing changed]
+  E -- yes --> F[Automatic backup of current collection]
+  F --> G[Create new IndexedDB database recall-timestamp]
+  G --> H[Stream collection.json, notes/cards/revlog .jsonl, media; verify SHA-256 per file; migrate old formatVersion]
+  H --> I{Checksums ok and integrity check passed?}
+  I -- no --> X3[Delete new database; IMPORT_CORRUPT; current collection unchanged]
+  I -- yes --> J[Switch active-database pointer BR-066]
+  J --> K[Reload UI state; delete old database; report]
 ```
 
-### WF-03 Package export
-1. The user selects the scope (deck / collection) and the options. 2. The Worker creates a new SQLite DB with schema 11 (§8.4). 3. It copies the referenced note types, decks, presets, notes and cards (and the revlog if scheduling is included; otherwise cards are reset to new, the revlog is dropped and `usn` = 0). 4. It collects the media referenced by the exported notes. 5. It writes the ZIP: `collection.anki21` + a `collection.anki2` dummy for legacy 2 (ADR-005), `media` JSON map, numbered files. 6. It hands the file to the user per FR-130 (save picker, iOS share sheet, or `<a download>`).
+### WF-03 Backup export
+1. The trigger is the user (FR-132) or the automatic backup (FR-117). 2. The Worker opens a read-only transaction per store and streams the records as JSON Lines into a ZIP stream (§8.5), computing SHA-256 per file. 3. Media files are added from the `media` store (unless "without media"). 4. `manifest.json` is written last with the counts and checksums. 5. The file is handed to the user (FR-130) or saved in `recall-backups` (FR-117).
 
 ### WF-04 Day rollover
 At the first app activity after the rollover hour: unbury queues −2/−3, reset the per-deck "today" counters (`newToday`, `revToday`, …) by day number, and recompute the counts.
 
 ### WF-05 Automatic backup
-On a trigger (FR-117): serialise the DB and the media into a `.colpkg` in OPFS `/backups/`, then apply the retention policy. A failure is logged and shown in Settings; it never blocks studying.
+On a trigger (FR-117): run WF-03 into the `recall-backups` database, then apply the retention policy. A failure is logged and shown in Settings; it never blocks studying.
 
 ### WF-06 App update
 The service worker detects a new version → caches it → shows "Update available". On user confirmation, outside a review: `skipWaiting` → reload → data migrations (FR-114).
+
+### WF-07 CSV/TSV import
+1. Read the first 64 kB: detect the encoding (UTF-8, with or without BOM), the separator and the Anki-style `#` headers (FR-022). 2. Show a preview of 10 rows and the column mapping (note type, deck, fields, tags; `#notetype column`/`#deck column` preselect it). 3. On confirmation, parse the file as a stream in the Worker and write all notes and generated cards in one transaction (BR-050/051, BR-060, BR-062). 4. Duplicates (same note type and first field, BR-061) follow the chosen policy: skip, update, or import as duplicate. 5. Show the report (FR-017).
 
 ---
 
@@ -525,10 +538,11 @@ All values are `[PROPOSED]` and require confirmation (OQ-008 defines the referen
 |---|---|---|
 | NFR-PERF-001 | Answer latency | Rating → next card's front rendered: p95 ≤ 100 ms on the reference device with a 50k-card collection |
 | NFR-PERF-002 | Cold start | Installed PWA, cached, 50k cards: deck list visible p95 ≤ 2.0 s |
-| NFR-PERF-003 | Browser search | A search over 100k cards returns the first page p95 ≤ 500 ms; scrolling at 60 fps (virtualised) |
-| NFR-PERF-004 | Import throughput | A 30k-note `.apkg` without media imports in ≤ 30 s; the UI stays responsive (Worker) |
-| NFR-PERF-005 | Bundle size | Initial JS (gzip) ≤ 250 kB excluding WASM; SQLite + zstd WASM loaded in parallel |
-| NFR-PERF-006 | Memory | Peak memory during import/export of a 30k-note package with 500 MB media stays ≤ 300 MB, so iOS does not terminate the app (files are streamed, never held in memory as a whole) `[PROPOSED]` |
+| NFR-PERF-003 | Browser search | Index-backed searches (deck, tag, note type, card state, flag, due) over 100k cards return the first page p95 ≤ 500 ms; free-text searches over 100k notes return the first page p95 ≤ 1.5 s, and the total count follows later (BR-070); scrolling at 60 fps (virtualised) `[PROPOSED]` |
+| NFR-PERF-004 | Import throughput | A 30k-row CSV imports in ≤ 20 s; restoring a backup with 50k cards and 500k review-log entries (without media) takes ≤ 60 s; the UI stays responsive (Worker) `[PROPOSED]` |
+| NFR-PERF-005 | Bundle size | Initial JS (gzip) ≤ 250 kB; MathJax and the statistics charts are loaded on demand |
+| NFR-PERF-006 | Memory | Peak memory while creating or restoring a backup of 50k cards with 500 MB media stays ≤ 300 MB, so iOS does not terminate the app (records and files are streamed, never held in memory as a whole) `[PROPOSED]` |
+| NFR-PERF-007 | Statistics | The statistics screen for a collection with 2M review-log entries shows within 1 s (precomputed daily aggregates, BR-071) `[PROPOSED]` |
 
 ### 6.2 Scalability (single device)
 | ID | Requirement | Criterion |
@@ -553,24 +567,25 @@ All values are `[PROPOSED]` and require confirmation (OQ-008 defines the referen
 ### 6.6 Maintainability
 | ID | Requirement | Criterion |
 |---|---|---|
-| NFR-MAINT-001 | Domain core is framework-free TypeScript with ≥ 90 % line coverage for `scheduler`, `template`, `search`, `import-export` |
-| NFR-MAINT-002 | Strict TypeScript, lint clean, no `any` in domain modules |
-| NFR-MAINT-003 | Anki format details are isolated in the `anki-format` module (ADR-002) so format changes touch one module |
+| NFR-MAINT-001 | Test coverage | Domain core is framework-free TypeScript with ≥ 90 % line coverage for `scheduler`, `template`, `search`, `backup`, `csv` |
+| NFR-MAINT-002 | Code quality | Strict TypeScript, lint clean, no `any` in domain modules |
+| NFR-MAINT-003 | Storage isolation | All IndexedDB access goes through one repository layer (`src/worker/store/`), so storage changes and the later Anki mapping (EP-11) touch one module |
 
 ### 6.7 Compatibility
 | ID | Requirement | Criterion |
 |---|---|---|
 | NFR-COMP-001 | Browsers | Per C-04; iOS/iPadOS Safari and the installed home-screen app are release-blocking (D-04) |
-| NFR-COMP-002 | Anki versions | Import: packages created by Anki 2.1.0 … reference version (AS-005), AnkiDroid ≥ 2.15. Export: importable by Anki ≥ 2.1.28 and AnkiDroid ≥ 2.15 (legacy-2 format) |
+| NFR-COMP-002 | Anki versions | Anki packages: deferred (EP-11). Text: CSV/TSV from Anki's "Notes in Plain Text" export imports; TSV export imports into Anki |
 | NFR-COMP-003 | Viewports | 320 px … 2560 px wide; touch, mouse and keyboard |
 | NFR-COMP-004 | iOS platform constraints | All requirements in §6.10 are met |
+| NFR-COMP-005 | Backup compatibility | Every backup written by a released version restores in every later version (fixtures per `formatVersion`, TC-051) |
 
 ### 6.8 Accessibility
 | ID | Requirement | Criterion |
 |---|---|---|
-| NFR-A11Y-001 | WCAG 2.2 AA for the app UI (card content is user-authored and excluded) |
-| NFR-A11Y-002 | All study actions are keyboard operable; answer buttons have accessible names including the interval |
-| NFR-A11Y-003 | Respects `prefers-reduced-motion` and `prefers-color-scheme` |
+| NFR-A11Y-001 | WCAG level | WCAG 2.2 AA for the app UI (card content is user-authored and excluded) |
+| NFR-A11Y-002 | Keyboard operation | All study actions are keyboard operable; answer buttons have accessible names including the interval |
+| NFR-A11Y-003 | User preferences | Respects `prefers-reduced-motion` and `prefers-color-scheme` |
 
 ### 6.9 Localisation
 NFR-L10N-001: All UI strings are externalised (ICU message format); R1 ships English; date and number formats follow the locale.
@@ -582,8 +597,8 @@ All browsers on iOS use WebKit, so these apply to every iOS browser and to the i
 
 | ID | Platform constraint | Requirement in this spec |
 |---|---|---|
-| IOS-01 | Safari may delete the storage of a site that is not installed after 7 days without use | Install guidance FR-128; persist() FR-007; backups FR-117; export reminder §8.8 |
-| IOS-02 | OPFS synchronous access handles work only in workers; no `SharedArrayBuffer` without cross-origin isolation | SQLite VFS "opfs-sahpool" in the DB Worker, no COOP/COEP headers (ADR-009) |
+| IOS-01 | Safari may delete the storage of a site that is not installed after 7 days without use | Install guidance FR-128; persist() FR-007; backups FR-117; backup-file reminder FR-118 |
+| IOS-02 | IndexedDB in WebKit: no `durability` option; a transaction commits automatically as soon as no request is pending, so awaiting anything other than IndexedDB requests inside a transaction ends it; Blobs are supported | Repository rules in §8.4.3 (ADR-002); media as Blobs; integration tests on WebKit and real devices (TC-005, TC-073) |
 | IOS-03 | No File System Access save picker, no `file_handlers`, no Web Share Target | Export via the share sheet FR-130; import via the file picker FR-024, FR-131 |
 | IOS-04 | File inputs grey out unknown extensions when `accept` lists them | FR-131 |
 | IOS-05 | Audio may only start from a user gesture | FR-060 |
@@ -598,14 +613,14 @@ All browsers on iOS use WebKit, so these apply to every iOS browser and to the i
 ## 7. System Architecture
 
 ### 7.1 Style and rationale `[RECOMMENDATION]`
-A **client-only, layered, offline-first SPA**. The UI runs on the main thread; all database, import/export, scheduling-heavy and FSRS optimisation work runs in a **dedicated Web Worker** that owns the SQLite database. There is no backend `[CONFIRMED D-06]`. Rationale: the data is personal and the Anki format is a SQLite database, so an in-browser SQLite is the shortest path to a faithful format (ADR-002), and a Worker keeps the UI responsive (NFR-PERF-001/004).
+A **client-only, layered, offline-first SPA**. The UI runs on the main thread; all database, import/export, scheduling-heavy and FSRS optimisation work runs in a **dedicated Web Worker** that owns the IndexedDB connection. There is no backend `[CONFIRMED D-06]`. Rationale: the data is personal, and IndexedDB is the browser's native transactional store (ADR-002), and a Worker keeps the UI responsive (NFR-PERF-001/004).
 
 ### 7.2 Context
 ```mermaid
 flowchart LR
   U((Learner)) --> PWA[Recall PWA in browser]
-  PWA <-- .apkg/.colpkg files --> FS[(Device file system)]
-  FS <-- files --> Anki[Anki desktop / AnkiDroid]
+  PWA <-- .recall backups, CSV/TSV --> FS[(Device file system)]
+  FS <-- CSV/TSV text --> Anki[Anki desktop / AnkiDroid]
   Host[Static host / CDN] -- app shell, updates --> PWA
 ```
 
@@ -621,21 +636,21 @@ flowchart TB
     API[Worker RPC facade]
     COL[Collection service]
     SCH[Scheduler: SM-2 v3 + FSRS]
-    SRCH[Search compiler -> SQL]
+    SRCH[Search engine: index plan + filter]
     TPL[Template engine]
-    IE[Import/Export: zip, zstd, protobuf]
-    FMT[anki-format: schema 11/18 mapping]
-    DB[(SQLite WASM on OPFS)]
+    IE[Backup + CSV/TSV: zip, JSON Lines]
+    REPO[Repository layer: idb]
+    DB[(IndexedDB)]
   end
   SW[Service worker: cache, media route, updates]
   UI --> ST --> API
-  API --> COL --> DB
+  API --> COL --> REPO --> DB
   COL --> SCH
   COL --> SRCH
   COL --> TPL
-  IE --> FMT --> DB
+  IE --> REPO
   RS -- media requests --> SW
-  SW -- reads --> MEDIA[(OPFS /media)]
+  SW -- reads media store --> DB
 ```
 
 | Component | Responsibility | Notes |
@@ -643,36 +658,36 @@ flowchart TB
 | UI layer | Screens §10, input handling, keyboard shortcuts | Framework per ADR-004 |
 | App state store | Session state, current card, undo stack mirror, settings cache | No collection data beyond the visible page |
 | Worker RPC facade | Typed request/response messages (§9.2), serialised command queue | One writer |
-| Collection service | Transactions, CRUD, card generation, undo log | Pure TS + SQL |
+| Collection service | Commands, card generation, undo log, daily statistics | Pure TS; storage through the repository layer |
 | Scheduler | `nextStates(card, preset, now)`, `answer(...)`, queue building | Pure functions, no I/O (testable) |
 | Template engine | Parse/render Anki templates, cloze, filters | Pure; used in the Worker and for preview |
-| Search compiler | Anki search string → AST → parameterised SQL | Pure |
-| Import/Export | ZIP (streaming), zstd (WASM), protobuf (generated from Anki `.proto` files), mapping | Worker only |
-| anki-format | Schema 11 DDL, JSON shapes, schema-18 ↔ 11 conversion, defaults | The single place that knows Anki internals (NFR-MAINT-003) |
+| Search engine | Anki-style search string → AST → index plan + JavaScript filter over records (BR-070) | Pure parser; executor in the Worker |
+| Backup and text import/export | JSON backup format (§8.5) via streaming ZIP and JSON Lines; CSV/TSV parser and writer (§8.6) | Worker only |
+| Repository layer | All IndexedDB access: stores, indexes, transactions, migrations (§8.4.3, §8.9) | `src/worker/store/` (NFR-MAINT-003); the Anki mapping of EP-11 will sit next to it |
 | Card view | Sanitise rendered HTML (BR-054), attach it to a Shadow DOM with the scoped note type CSS, provide type-answer input, audio buttons, MathJax | ADR-006, §12 |
-| Service worker | Precache the shell, serve `/media/<name>` from OPFS with `Range` support, update flow | Workbox or hand-written (developer discretion) |
+| Service worker | Precache the shell, serve `/media/<name>` from the IndexedDB `media` store with `Range` support, update flow | Workbox or hand-written (developer discretion) |
 
 ### 7.4 Communication
 Main ↔ Worker: `postMessage` with a typed RPC envelope `{id, method, params}` → `{id, result | error}`. The card view is part of the app document, so it needs no messaging. Service worker ↔ pages: `postMessage` for update notifications.
 
 ### 7.5 Data flows
-Review: UI → `scheduler.answer` (Worker) → SQLite transaction → result (next card's rendered HTML) → UI → sanitiser → card view.
-Media: `<img>`/`<audio>` in the card view request `/media/x.jpg` → the service worker reads OPFS → `Response` (206 for `Range` requests). Fallback when the SW is not active: blob URLs substituted at render time.
+Review: UI → `scheduler.answer` (Worker) → IndexedDB transaction → result (next card's rendered HTML) → UI → sanitiser → card view.
+Media: `<img>`/`<audio>` in the card view request `/media/x.jpg` → the service worker reads the `media` store → `Response` (206 for `Range` requests). Fallback when the SW is not active: blob URLs substituted at render time.
 
 ### 7.6 External dependencies `[PROPOSED]`
 | Dependency | Purpose | Licence | Alternative |
 |---|---|---|---|
-| SQLite WASM (official `@sqlite.org/sqlite-wasm`) with the "opfs-sahpool" VFS (ADR-009) | Storage | Public domain | wa-sqlite with an OPFS access-handle VFS |
-| zstd WASM decoder/encoder (e.g. `fzstd` for decoding, `@bokuweb/zstd-wasm`) | `anki21b`, latest media | MIT/BSD | — |
-| fflate / zip.js | ZIP streaming | MIT/BSD | — |
-| protobufjs or ts-proto (code generated from Anki's `.proto` files, reused under AGPL, ADR-008) | `meta`, media map, schema-18 configs | BSD/Apache tooling; generated code AGPL | — |
+| idb | Promise wrapper for IndexedDB (ADR-002) | ISC | Dexie (Apache-2.0), plain IndexedDB API |
+| fflate | Streaming ZIP read/write for backups | MIT | zip.js (BSD) |
+| Papa Parse | Streaming CSV/TSV parsing | MIT | Own parser (developer discretion) |
+| Web Crypto (`crypto.subtle`) | SHA-1 (media), SHA-256 (backup checksums) | Built-in | — |
 | ts-fsrs | FSRS scheduling reference | MIT | Own implementation per the FSRS spec |
 | DOMPurify | Sanitise card HTML (BR-054), editor content and deck descriptions | Apache-2.0/MPL-2.0 | — |
 | MathJax 3 | Math rendering | Apache | KaTeX (does not support all MathJax syntax) |
 All dependencies must have AGPL-3.0-compatible licences (checked in CI, §13.3).
 
 ### 7.7 Deployment
-Static files (HTML, JS, CSS, WASM, icons, manifest, SW) on any HTTPS static host. Required response headers: see §13.2.
+Static files (HTML, JS, CSS, icons, manifest, SW) on any HTTPS static host. Required response headers: see §13.2.
 
 ### 7.8 Trust zones
 1. **App shell origin** (trusted code). 2. **Card content** (untrusted, from the user or third-party decks): rendered only after sanitising (BR-054) into a Shadow DOM; the app CSP forbids inline scripts, so even content that bypasses the sanitiser cannot run (ADR-006). 3. **Imported files** (untrusted input): parsed in the Worker with size and structure limits.
@@ -681,28 +696,28 @@ Static files (HTML, JS, CSS, WASM, icons, manifest, SW) on any HTTPS static host
 Single user per device. Scaling concerns are collection size and memory: streaming ZIP, paging queries, never loading all notes in memory.
 
 ### 7.10 Failure handling
-Worker crash → the main thread detects it (error event / heartbeat), restarts the Worker, reopens the DB, and shows a non-blocking notice; the uncommitted operation is reported as failed. OPFS unavailable (e.g. private mode in some browsers) → fall back to an in-memory DB with a persistent red banner "Data will not be saved" plus export prompts `[PROPOSED]`.
+Worker crash → the main thread detects it (error event / heartbeat), restarts the Worker, reopens the database, and shows a non-blocking notice; the uncommitted operation is reported as failed. IndexedDB unavailable or failing to open (e.g. some private-browsing modes) → in-memory fallback with a persistent red banner "Data will not be saved" plus a prompt to save a backup file `[PROPOSED]`.
 
 ### 7.11 Technology stack and ADRs
 | ADR | Decision | Status |
 |---|---|---|
 | ADR-001 | Client-only offline-first PWA, no backend | `[CONFIRMED D-06]` |
-| ADR-002 | Canonical storage = SQLite (WASM, OPFS) with Anki **schema 11** DDL; schema 18 converted on import | `[RECOMMENDATION]` |
+| ADR-002 | Storage = IndexedDB with an Anki-style record model (§8.4) | `[CONFIRMED D-16]` |
 | ADR-003 | TypeScript, strict mode; Vite build | `[PROPOSED]` |
 | ADR-004 | UI framework: Preact (JSX, TypeScript) with `@preact/signals` | `[CONFIRMED D-12]` |
-| ADR-005 | Default export format = legacy 2 (`collection.anki21`, JSON media map) | `[RECOMMENDATION]` |
+| ADR-005 | Default Anki export format *(withdrawn in v0.6: Anki export deferred to EP-11)* | — |
 | ADR-006 | Card rendering as sanitised HTML in a Shadow DOM, protected by a strict CSP; scripts never run (revised in v0.2) | `[RECOMMENDATION]` based on D-07 |
 | ADR-007 | FSRS via ts-fsrs, pinned to one released FSRS version (FSRS-6); parameters stored in the Anki preset keys | `[PROPOSED]` |
 | ADR-008 | Licence AGPL-3.0-or-later; implement anew from this specification; porting Anki code or reusing its `.proto` files is allowed (with attribution) where it saves effort; behaviour proven by specification tests | `[CONFIRMED D-05, D-11]` (licence, freedom); approach `[RECOMMENDATION]` |
-| ADR-009 | SQLite on OPFS through the "opfs-sahpool" VFS in a dedicated Worker; no cross-origin isolation needed | `[RECOMMENDATION]` based on D-04 |
+| ADR-009 | SQLite on OPFS *(withdrawn in v0.6: replaced by IndexedDB, D-16)* | — |
 | ADR-010 | UI state: Signals for all UI state (module stores + `useSignal`/`useComputed`); hooks only for lifecycle, DOM refs and injection; `useState`/`useReducer` not used (§7.13) | `[CONFIRMED D-13]` |
+| ADR-011 | Backup format: ZIP container with `manifest.json`, `collection.json`, JSON Lines for notes/cards/revlog, raw media; integer `formatVersion` with migrations (§8.5) | `[CONFIRMED D-15]` (JSON); layout `[RECOMMENDATION]` |
+| ADR-012 | Search and statistics on IndexedDB: index plan + streaming filter for search, precomputed daily aggregates for statistics (BR-070, BR-071) | `[RECOMMENDATION]` |
 
-**ADR-002 — Canonical storage format**
-- *Context:* Anki collections are SQLite. Modern Anki uses schema 18 (separate tables `notetypes`, `fields`, `templates`, `decks`, `deck_config`, `config`, `tags`, with protobuf blobs); older packages and legacy exports use schema 11 (JSON in `col`).
-- *Options:* (A) SQLite with schema 11; (B) SQLite with schema 18; (C) IndexedDB object stores with a custom model and conversion on import/export.
-- *Evaluation:* A — simplest to implement, JSON configs are readable without protobuf, Anki/AnkiDroid import it natively, the largest body of community documentation; con: new fields only exist as JSON extras. B — closest to current Anki, but protobuf-encoded configs everywhere and no stable public documentation. C — no SQL, so search/stats queries are harder and every import/export is a full conversion.
-- *Decision:* A, with unknown JSON keys preserved verbatim (BR-063) so round-trips do not lose data from newer Anki versions.
-- *Consequences:* the schema-18 → 11 converter (IU-011) is the highest-risk import component; latest-format export is deferred (FR-021).
+**ADR-002 — Storage (revised in v0.6)**
+- *Context:* With Anki package support deferred (D-14), there is no longer a reason to store Anki's SQLite layout. The product owner chose IndexedDB (D-16) after the comparison of SQLite, IndexedDB and JSON files.
+- *Decision:* IndexedDB, accessed only by the DB Worker through a repository layer using `idb`. Records follow Anki's concepts and field encodings (§8.4.2), so EP-11 becomes a mapping in both directions.
+- *Consequences:* no WebAssembly download and no OPFS requirement; native transactions and multi-tab safety. Search and statistics cannot use SQL, so they are redesigned (ADR-012), and their performance on iPhones must be proven early (RISK-012, IU-034, IU-035). WebKit transaction auto-commit rules apply (§8.4.3).
 
 **ADR-006 — Card rendering (revised in v0.2)**
 - *Context:* Shared decks contain arbitrary HTML, CSS and sometimes JavaScript. D-07 rules out running scripts. v0.1 proposed a sandboxed iframe. Without scripts, though, an iframe cannot report the typed answer, audio-button taps or key presses back to the app, and iframe sizing and focus are unreliable on iOS Safari.
@@ -716,28 +731,35 @@ Worker crash → the main thread detects it (error event / heartbeat), restarts 
 - *Alternative considered:* compiling Anki's Rust core (`rslib`) to WebAssembly. That would give exact behaviour (no longer required, D-11), but `rslib` depends on native SQLite, networking and async runtimes, the binary would be several MB, and memory use is a risk on iOS (IOS-06). `[DEFERRED]`: worth a time-boxed spike after P1 if conformance gaps appear.
 - *Consequences:* AGPL obligations apply to the served app: the licence text is shipped, and the corresponding source of the running version is offered to every user (FR-127). All dependencies must have AGPL-compatible licences (CI check, §13.3).
 
-**ADR-009 — SQLite storage on iOS**
-- *Context:* D-04 requires iOS. `SharedArrayBuffer` needs cross-origin isolation headers, which complicate static hosting. OPFS synchronous access handles are available in workers in Safari ≥ 16.4.
-- *Decision:* Official SQLite WASM with the "opfs-sahpool" VFS in a dedicated Worker; no COOP/COEP headers. A single writer is enforced with Web Locks (FR-116); the VFS supports only one connection per origin.
-- *Consequences:* hosting stays plain static files; works on iOS 17 and on all C-04 browsers; a second tab is read-only or takes over (§11.4).
-
 **ADR-010 — UI state management**
 - *Context:* D-12 (Preact + Signals). Preact offers two state models: hooks (`useState`, `useReducer`, context) and Signals. Mixing them freely produces inconsistent code, especially across AI coding agents.
 - *Options:* (A) hooks + context only; (B) Signals only for state, hooks for lifecycle; (C) free mix.
 - *Decision:* B `[CONFIRMED D-13]`. Reasons: (1) the review screen updates counts, timers and the card several times per answer, and signals update only the bound DOM nodes instead of re-rendering component trees (NFR-PERF-001 on iPhones); (2) state shared across screens (session, settings, writer lock, update banner) lives in plain modules, with no context providers and no prop drilling; (3) stores are plain TypeScript that can be unit-tested without rendering; (4) one rule set limits drift between implementers.
 - *Consequences:* implicit subscriptions must be understood (reading `.value` in a component's render subscribes that component); values inside signals must be replaced, not mutated; the Signals–Preact integration hooks into Preact internals, so both packages are pinned and upgraded together.
 
+**ADR-011 — JSON backup format**
+- *Context:* D-15 asks for a JSON backup format. A single JSON document of a large collection (2M review-log entries is roughly 200 MB as JSON) cannot be parsed or written on an iPhone without exceeding memory limits (NFR-PERF-006), and media are binary.
+- *Options:* (A) one `.json` file with media as Base64; (B) ZIP with JSON documents and JSON Lines per record type plus raw media; (C) a directory of JSON files (not shareable as one file on iOS).
+- *Decision:* B. Small structures stay plain JSON (`manifest.json`, `collection.json`); large record sets use JSON Lines, which can be streamed line by line; media stay binary. Checksums in the manifest detect damage.
+- *Consequences:* the file is not a single JSON document, but every part is JSON and readable after unzipping. A `formatVersion` policy and fixtures per version protect old backups (NFR-COMP-005).
+
+**ADR-012 — Search and statistics on IndexedDB**
+- *Context:* SQL is no longer available (D-16). The Anki-style search (FR-097) and the statistics (FR-105…FR-110) must still meet NFR-PERF-003 and NFR-PERF-007 on iPhones.
+- *Decision:* Search: the parsed query is planned against the indexes (deck, tag, note type, card state, flag, due) to get a candidate set; the remaining conditions are evaluated in JavaScript on the records, using the precomputed `searchText` for text conditions; results stream page by page (BR-070). Statistics: daily aggregates per deck are updated in the same transaction as each answer (BR-071); forecasts and distributions read the `cards` indexes.
+- *Alternatives:* an in-memory full-text index in the Worker (faster text search, but tens of MB of memory and a rebuild at every start); `[DEFERRED]`, to be revisited if IU-034 misses NFR-PERF-003.
+- *Consequences:* the aggregates must stay consistent with the revlog (property test TC-055; rebuilt by "Check collection", FR-009, and after a restore).
+
 
 ### 7.12 Constraints for implementers
-- The domain modules (`scheduler`, `template`, `search`, `anki-format`) must not import UI or browser APIs (testable under Node).
-- All SQL lives in the Worker. The UI never receives raw rows of more than one page (≤ 200 rows).
+- The domain modules (`scheduler`, `template`, `search`, `backup`, `csv`) must not import UI or browser APIs other than standard JavaScript (testable under Node).
+- All IndexedDB access lives in the Worker's repository layer (§8.4.3). The UI never receives more than one page (≤ 200 records).
 - All times inside the domain are passed explicitly (`now`, `today`, `rolloverHour`, `tzOffset`); no `Date.now()` in domain code.
 - Unknown JSON keys in Anki configs are preserved on read/write (BR-063).
 
 ### 7.13 UI state management convention (ADR-010) `[CONFIRMED D-13]`
 | Tier | What | Where it lives | Mechanism |
 |---|---|---|---|
-| 1 Domain data | Collection: notes, cards, decks, revlog, media | SQLite in the DB Worker (single source of truth) | Fetched per view through the RPC (§9.2); the UI keeps only the current view (≤ 200 rows), never a mirror of the collection |
+| 1 Domain data | Collection: notes, cards, decks, revlog, media | IndexedDB, accessed only by the DB Worker (single source of truth) | Fetched per view through the RPC (§9.2); the UI keeps only the current view (≤ 200 rows), never a mirror of the collection |
 | 2 App state | Shared across screens: settings, study session, deck tree, browser query/selection, writer lock, app update, undo label, route | One store module per concern in `src/ui/state/` | `signal`/`computed` at module level, exposed read-only; changed only by the store's action functions |
 | 3 Local UI state | Belongs to one component: open menus, form drafts, hover/focus, local toggles | The component | `useSignal`, `useComputed`, `useSignalEffect` |
 
@@ -759,204 +781,138 @@ Initial stores (developer discretion for internal structure): `settingsStore`, `
 
 ## 8. Data Architecture and Database Design
 
-> **Source of truth.** This chapter restates the Anki data format as far as this product needs it. Where this text and Anki's behaviour differ, Anki's behaviour as of the reference version (AS-005) is authoritative, and this chapter must be corrected (change log). The format details below must be verified during IU-010 against Anki's source, particularly `rslib/src/storage/schema11.sql`, `rslib/src/notetype/schema11.rs`, `rslib/src/decks/schema11.rs`, `rslib/src/deckconfig/schema11.rs`, `rslib/src/import_export/package/` and `proto/anki/*.proto`. Reading them for the format is fine; copying code is not (ADR-008). Items marked `[ASSUMPTION AS-009]` are recalled from the format and have not been verified yet.
-
-> **Behaviour vs data (D-11).** This chapter must stay compatible with Anki, because files go back and forth. Behaviour (chapter 11) is defined by this specification; where it differs from Anki, that is allowed, as long as the data Recall writes stays valid for Anki.
+> **Storage and model (D-14, D-16).** Recall stores its collection in IndexedDB. The logical model keeps Anki's concepts and field meanings: notes, note types, cards and review log, with the same scheduling fields and encodings. Anki package import/export (EP-11) can therefore be added later as a mapping layer. Byte-level Anki compatibility is not a goal of release 1. The Anki format reference is kept in Appendix F.
 
 ### 8.1 Conceptual model
 - A **Collection** contains **Decks** (a tree via `::` names), **Deck option presets**, **Note types** (fields + card templates + CSS), **Notes**, **Cards**, the **Review log** and **Media**.
 - A **Note** belongs to one note type and holds one value per field.
 - A note produces one **Card** per template whose front is non-empty (standard), or one per cloze number (cloze).
 - A **Card** belongs to a deck and carries the scheduling state.
-- Every answer adds one **Revlog** entry.
+- Every answer adds one **Revlog** entry and updates the **daily statistics**.
 
 ### 8.2 Entities (logical)
-| Entity | Purpose | Stored in | Used by |
+| Entity | Purpose | Object store (§8.4) | Used by |
 |---|---|---|---|
-| ENT-Collection | Global config, creation time, schema/mod times | `col` row (id 1) | All |
-| ENT-Deck | Deck tree node; normal or filtered | `col.decks` JSON | M3, M7 |
-| ENT-DeckConfig | Options preset | `col.dconf` JSON | M3, M8 |
-| ENT-Notetype | Fields, templates, CSS, kind | `col.models` JSON | M4, M5, M6 |
+| ENT-Collection | Collection config: creation time, rollover hour, next position, FSRS switch, … | `meta` (key `config`) | All |
+| ENT-Settings | App preferences (theme, language, editor) | `meta` (key `settings`) | M12 |
+| ENT-Deck | Deck tree node | `decks` | M3, M7 |
+| ENT-DeckConfig | Options preset | `presets` | M3, M8 |
+| ENT-Notetype | Fields, templates, CSS, kind | `notetypes` | M4, M5, M6 |
 | ENT-Note | Field content, tags, guid | `notes` | M5, M9 |
 | ENT-Card | Scheduling state | `cards` | M7, M8, M9 |
 | ENT-Revlog | Answer history | `revlog` | M8, M10 |
-| ENT-Grave | Deletion tombstones (sync) | `graves` | M1 |
-| ENT-Media | Binary file + name + SHA-1 | OPFS `/media/` + `app_media` table | M5, M6 |
-| ENT-AppMeta | App-internal (not Anki): app schema version, settings, backups index, undo log | `app_*` tables (§8.4.2) | M1, M11, M12 |
+| ENT-DailyStats | Per day and deck: answer counts and times (derived from the revlog) | `dailyStats` | M10 |
+| ENT-Media | Binary file + name + SHA-1 | `media` | M5, M6 |
+| ENT-Undo | Inverse operations for undo | `undo` | M7 |
+| ENT-Backup | A stored backup file | `backups` in the database `recall-backups` | M11 |
+| ENT-Grave | *(withdrawn in v0.6: sync only)* | — | — |
 
 ### 8.3 ERD
 ```mermaid
 erDiagram
-  COLLECTION ||--o{ DECK : "decks JSON"
-  COLLECTION ||--o{ DECKCONFIG : "dconf JSON"
-  COLLECTION ||--o{ NOTETYPE : "models JSON"
-  DECKCONFIG ||--o{ DECK : "conf id"
+  PRESET ||--o{ DECK : "conf"
   NOTETYPE ||--|{ FIELD : flds
   NOTETYPE ||--|{ TEMPLATE : tmpls
   NOTETYPE ||--o{ NOTE : mid
   NOTE ||--|{ CARD : nid
   DECK ||--o{ CARD : did
-  DECK ||--o{ CARD : "odid (filtered origin)"
   CARD ||--o{ REVLOG : cid
-  NOTE }o--o{ MEDIA : "referenced in flds"
+  DECK ||--o{ DAILYSTATS : did
+  NOTE }o--o{ MEDIA : "referenced in fields"
 ```
 
-### 8.4 Physical schema
+### 8.4 Physical layout: IndexedDB `[CONFIRMED D-16]`
 
-#### 8.4.1 Anki schema 11 (canonical, ADR-002) `[ASSUMPTION AS-009]`
-```sql
-CREATE TABLE col (
-  id     integer PRIMARY KEY,  -- always 1
-  crt    integer NOT NULL,     -- creation, epoch seconds, at the rollover hour of the creation day
-  mod    integer NOT NULL,     -- last modified, epoch ms
-  scm    integer NOT NULL,     -- schema modified, epoch ms (structure changes force full sync)
-  ver    integer NOT NULL,     -- 11
-  dty    integer NOT NULL,     -- unused, 0
-  usn    integer NOT NULL,     -- update sequence number, 0 when never synced
-  ls     integer NOT NULL,     -- last sync, epoch ms
-  conf   text NOT NULL,        -- JSON, §8.5.1
-  models text NOT NULL,        -- JSON {id: notetype}, §8.5.4
-  decks  text NOT NULL,        -- JSON {id: deck}, §8.5.2
-  dconf  text NOT NULL,        -- JSON {id: preset}, §8.5.3
-  tags   text NOT NULL         -- JSON {tag: usn}
-);
-CREATE TABLE notes (
-  id    integer PRIMARY KEY,   -- epoch ms at creation
-  guid  text NOT NULL,         -- globally unique id (Anki: base91-encoded random 64 bit)
-  mid   integer NOT NULL,      -- notetype id
-  mod   integer NOT NULL,      -- epoch SECONDS
-  usn   integer NOT NULL,      -- -1 = changed locally
-  tags  text NOT NULL,         -- " tag1 tag2 " (space separated, leading/trailing space)
-  flds  text NOT NULL,         -- field values joined by 0x1f
-  sfld  integer NOT NULL,      -- sort field, HTML-stripped (text stored despite the affinity)
-  csum  integer NOT NULL,      -- BR-061
-  flags integer NOT NULL,      -- 0
-  data  text NOT NULL          -- ""
-);
-CREATE TABLE cards (
-  id     integer PRIMARY KEY,  -- epoch ms
-  nid    integer NOT NULL,
-  did    integer NOT NULL,
-  ord    integer NOT NULL,     -- template index (standard) or cloze number - 1
-  mod    integer NOT NULL,     -- epoch SECONDS
-  usn    integer NOT NULL,
-  type   integer NOT NULL,     -- 0 new, 1 learning, 2 review, 3 relearning
-  queue  integer NOT NULL,     -- -3 user-buried, -2 sched-buried, -1 suspended, 0 new,
-                               --  1 learning (intraday), 2 review, 3 interday learning, 4 preview
-  due    integer NOT NULL,     -- new: position; queue 1: epoch seconds; queue 2/3: day number (BR-010)
-  ivl    integer NOT NULL,     -- days (>0); negative = seconds (legacy learning)
-  factor integer NOT NULL,     -- ease in permille (2500 = 250 %); 0 for new
-  reps   integer NOT NULL,
-  lapses integer NOT NULL,
-  left   integer NOT NULL,     -- learning steps: remaining_today*1000 + remaining_total
-  odue   integer NOT NULL,     -- original due (filtered decks), else 0
-  odid   integer NOT NULL,     -- original deck (filtered decks), else 0
-  flags  integer NOT NULL,     -- low 3 bits: flag 0-7
-  data   text NOT NULL         -- JSON: {"pos":n, "s":stab, "d":diff, "dr":retention, "lrt":lastReviewSecs} (FSRS) or ""
-);
-CREATE TABLE revlog (
-  id      integer PRIMARY KEY, -- epoch ms of the answer
-  cid     integer NOT NULL,
-  usn     integer NOT NULL,
-  ease    integer NOT NULL,    -- 1 Again, 2 Hard, 3 Good, 4 Easy; 0 = manual entry
-  ivl     integer NOT NULL,    -- new interval: days (>0) or -seconds
-  lastIvl integer NOT NULL,    -- previous interval, same encoding
-  factor  integer NOT NULL,    -- ease permille after the answer (SM-2); FSRS: difficulty-derived value as Anki writes it [ASSUMPTION AS-009]
-  time    integer NOT NULL,    -- answer time ms (capped)
-  type    integer NOT NULL     -- 0 learn, 1 review, 2 relearn, 3 filtered/cram, 4 manual, 5 rescheduled
-);
-CREATE TABLE graves (usn integer NOT NULL, oid integer NOT NULL, type integer NOT NULL); -- type 0 card, 1 note, 2 deck
-CREATE INDEX ix_notes_usn   ON notes (usn);
-CREATE INDEX ix_cards_usn   ON cards (usn);
-CREATE INDEX ix_revlog_usn  ON revlog (usn);
-CREATE INDEX ix_cards_nid   ON cards (nid);
-CREATE INDEX ix_cards_sched ON cards (did, queue, due);
-CREATE INDEX ix_revlog_cid  ON revlog (cid);
-CREATE INDEX ix_notes_csum  ON notes (csum);
-```
+#### 8.4.1 Databases and object stores
+Database **`recall-<id>`** (the active one is named by the pointer in `recall-meta`, BR-066); IndexedDB version = app schema version (§8.9).
 
-#### 8.4.2 App-internal tables (not exported)
-All are prefixed `app_` and removed in exports (WF-03).
-```sql
-CREATE TABLE app_meta    (key text PRIMARY KEY, value text NOT NULL);       -- appSchemaVersion, settings JSON, persisted UI state
-CREATE TABLE app_media   (name text PRIMARY KEY, sha1 text NOT NULL, size integer NOT NULL, mtime integer NOT NULL);
-CREATE TABLE app_undo    (seq integer PRIMARY KEY AUTOINCREMENT, label text NOT NULL, ops blob NOT NULL, created integer NOT NULL);
-CREATE TABLE app_backups (file text PRIMARY KEY, created integer NOT NULL, kind text NOT NULL, size integer NOT NULL);
-CREATE INDEX ix_app_media_sha1 ON app_media (sha1);
-```
-`[PROPOSED]` Additional search indexes (e.g. on `notes.sfld`, `revlog.id` range) are allowed if they are dropped on export.
-
-### 8.5 JSON structures (schema 11) `[ASSUMPTION AS-009]`
-Rule BR-063: every JSON object is read into a typed model **plus** an `extra` map holding unknown keys, which is written back unchanged.
-
-#### 8.5.1 `col.conf` (selection)
-| Key | Type | Default | Meaning |
+| Store | Key | Indexes | Record |
 |---|---|---|---|
-| `curDeck` | int | 1 | Current deck |
-| `activeDecks` | int[] | [1] | Legacy |
-| `curModel` | int | stock Basic id | Note type preselected in Add |
-| `nextPos` | int | 1 | Next new-card position (BR-062) |
-| `sortType` / `sortBackwards` | string / bool | `"noteFld"` / false | Browser sort |
-| `schedVer` | int | 2 | Scheduler version (v3 is flagged separately) |
-| `sched2021` | bool | true | v3 scheduler enabled |
-| `rollover` | int | 4 | Next-day-starts-at hour |
-| `collapseTime` | int | 1200 | Learn-ahead limit, seconds |
-| `timeLim` | int | 0 | Timebox, seconds |
-| `estTimes`, `dueCounts` | bool | true | Show intervals / counts |
-| `addToCur` | bool | true | Add to current deck |
-| `dayLearnFirst` | bool | false | Interday learning before reviews |
-| `newSpread` | int | 0 | 0 distribute, 1 last, 2 first (legacy; v3 uses preset mix options) |
-| `fsrs` | bool | false | FSRS enabled collection-wide |
-| `creationOffset`, `localOffset` | int | device | Minutes west of UTC (timezone handling) |
+| `meta` | `key` | — | `{key: 'config', value: CollectionConfig}`, `{key: 'settings', value: Settings}`, `{key: 'collectionId', value: string}` |
+| `decks` | `id` | `nameKey` (unique, lower-cased full name) | `Deck` |
+| `presets` | `id` | — | `Preset` |
+| `notetypes` | `id` | `name` | `Notetype` |
+| `notes` | `id` | `guid` (unique), `mid`, `tags` (multiEntry), `dup` = [`mid`, `csum`], `mod` | `Note` |
+| `cards` | `id` | `nid`, `sched` = [`did`, `queue`, `due`], `queueDue` = [`queue`, `due`], `flags`, `mod` | `Card` |
+| `revlog` | `id` (answer time, epoch ms) | `cid` | `RevlogEntry` |
+| `dailyStats` | [`day`, `did`] | `day` | `DailyStats` |
+| `media` | `name` | `sha1` | `MediaFile` |
+| `undo` | `seq` (auto-increment) | — | `UndoEntry` |
 
-#### 8.5.2 Deck (`col.decks[id]`)
-Normal deck: `id`, `name` ("A::B"), `desc`, `dyn`=0, `conf` (preset id), `collapsed`, `browserCollapsed`, `extendNew`, `extendRev`, `newToday`/`revToday`/`lrnToday`/`timeToday` (each `[dayNumber, count]`), `mod`, `usn`, plus newer optional keys (`reviewLimit`, `newLimit`, `reviewLimitToday`, `newLimitToday`, `desiredRetention`) preserved via `extra`.
-Filtered deck: `dyn`=1, `terms` (`[[search, limit, order]]`), `resched`, `delays`, `previewDelay`/`previewAgainSecs`… preserved.
+Database **`recall-backups`**: store `backups`, key `file`, record `{file, created, kind: 'auto' | 'manual' | 'pre-restore', size, includesMedia, blob}`. It is separate so that a damaged collection database does not take its backups with it.
 
-#### 8.5.3 Deck options preset (`col.dconf[id]`)
-| Path | Default | Meaning |
-|---|---|---|
-| `new.delays` | [1, 10] | Learning steps, minutes |
-| `new.ints` | [1, 4, 0] | [graduating ivl, easy ivl, unused] days |
-| `new.initialFactor` | 2500 | Starting ease |
-| `new.perDay` | 20 | New cards/day |
-| `new.order` | 1 | 0 random, 1 due (insertion order) |
-| `new.bury` | false | Bury new siblings |
-| `rev.perDay` | 200 | Reviews/day |
-| `rev.ease4` | 1.3 | Easy bonus |
-| `rev.ivlFct` | 1.0 | Interval modifier |
-| `rev.maxIvl` | 36500 | Maximum interval, days |
-| `rev.hardFactor` | 1.2 | Hard interval multiplier |
-| `rev.bury` | false | Bury review siblings |
-| `lapse.delays` | [10] | Relearning steps, minutes |
-| `lapse.mult` | 0.0 | New interval multiplier after a lapse |
-| `lapse.minInt` | 1 | Minimum interval after a lapse |
-| `lapse.leechFails` | 8 | Leech threshold |
-| `lapse.leechAction` | 1 | 0 suspend, 1 tag only (Anki default: tag only) |
-| `maxTaken` | 60 | Answer time cap, seconds |
-| `timer` | 0 | Show timer |
-| `autoplay` / `replayq` | true / true | Audio |
-| `buryInterdayLearning` | false | Bury interday-learning siblings |
-| `newMix`, `interdayLearningMix`, `newSortOrder`, `newGatherPriority`, `reviewOrder` | (v3 enums) | §11.2.6 |
-| `fsrsParams6` / `fsrsParams5` / `fsrsWeights` | [] | FSRS parameters (version-specific key names, AS-009) |
-| `desiredRetention` | 0.9 | FSRS target retention |
-| `ignoreRevlogsBeforeDate`, `historicalRetention`, `paramSearch` | — | Preserved |
+Database **`recall-meta`**: store `pointer`, record `{key: 'active', db: 'recall-<id>', switchedAt}` (BR-066).
 
-#### 8.5.4 Note type (`col.models[id]`)
-`id`, `name`, `type` (0 standard, 1 cloze), `mod`, `usn`, `sortf` (sort field index), `did` (last deck used), `css`, `latexPre`, `latexPost`, `latexsvg`, `req` (legacy card-generation cache, recomputed on export), `tags`, `vers`, `originalStockKind`/`originalId` (preserved),
-`flds[]`: `name`, `ord`, `sticky`, `rtl`, `font`, `size`, `media` (legacy), `description`, `plainText`, `collapsed`, `excludeFromSearch`;
-`tmpls[]`: `name`, `ord`, `qfmt`, `afmt`, `bqfmt`, `bafmt`, `did` (deck override or null), `bfont`, `bsize`.
+#### 8.4.2 Record shapes `[PROPOSED]`
+```ts
+// Collection config, decks, presets and note types use the JSON shapes of
+// Appendix F.2 (Anki schema 11) as Recall's own format, without usn fields.
+type CollectionConfig = AnkiColConf;       // F.2.1, e.g. rollover, nextPos, fsrs, collapseTime
+type Deck = AnkiDeck;                      // F.2.2 (+ nameKey)
+type Preset = AnkiDeckConfig;              // F.2.3, e.g. new.delays, rev.maxIvl, desiredRetention
+type Notetype = AnkiNotetype;              // F.2.4: flds[], tmpls[], css, type 0|1
 
-#### 8.5.5 Schema 18 (read-only, import) `[ASSUMPTION AS-009]`
-Tables `notetypes(id, name, mtime_secs, usn, config BLOB)`, `fields(ntid, ord, name, config BLOB)`, `templates(ntid, ord, name, mtime_secs, usn, config BLOB)`, `decks(id, name, mtime_secs, usn, common BLOB, kind BLOB)`, `deck_config(id, name, mtime_secs, usn, config BLOB)`, `config(KEY, usn, mtime_secs, val BLOB)`, `tags(tag, usn, collapsed, config)`. The BLOBs are protobuf messages defined in Anki's `notetypes.proto`, `decks.proto` and `deck_config.proto`; `config.val` values are JSON. Deck names use `0x1f` instead of `::` as the separator. `notes`, `cards`, `revlog` and `graves` have the same columns as in schema 11. The converter maps every protobuf field to the schema-11 JSON key Anki uses when it downgrades (Anki's own legacy export path is the reference).
+interface Note {
+  id: number; guid: string; mid: number; mod: number;   // mod: epoch seconds
+  tags: string[];                 // Anki: space-separated string
+  fields: string[];               // Anki: joined by 0x1f
+  sfld: string | number;          // sort field, derived (BR-052)
+  csum: number;                   // first-field checksum, derived (BR-061)
+  searchText: string;             // derived (BR-053 + BR-070), not in backups
+}
+interface Card {                  // field meanings and encodings as Anki `cards` (F.1)
+  id: number; nid: number; did: number; ord: number; mod: number;
+  type: 0 | 1 | 2 | 3; queue: -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4;
+  due: number; ivl: number; factor: number; reps: number; lapses: number;
+  left: number; odue: number; odid: number; flags: number;
+  fsrs?: { s: number; d: number; dr?: number; lrt?: number };  // Anki: cards.data JSON
+}
+interface RevlogEntry {           // as Anki `revlog` (F.1), without usn
+  id: number; cid: number; ease: 0 | 1 | 2 | 3 | 4; ivl: number; lastIvl: number;
+  factor: number; time: number; type: 0 | 1 | 2 | 3 | 4 | 5;
+}
+interface DailyStats {            // derived; rebuilt from revlog when needed (BR-071)
+  day: number; did: number; count: number; timeMs: number;
+  byType: [learn: number, review: number, relearn: number, filtered: number, manual: number];
+  again: number; youngCorrect: number; youngTotal: number; matureCorrect: number; matureTotal: number;
+  introduced: number;             // new cards seen for the first time
+}
+interface MediaFile { name: string; blob: Blob; sha1: string; size: number; mtime: number; }
+interface UndoEntry { seq?: number; label: string; ops: Array<{ store: string; key: IDBValidKey; before: unknown | null }>; created: number; }
+```
+Every record may carry an `extra` object with unknown fields from a newer backup minor version; it is written back unchanged (BR-063).
 
-### 8.6 Package formats
-| Format | Files in ZIP | Collection file | Media map | Media files | `meta` |
-|---|---|---|---|---|---|
-| Legacy 1 | `collection.anki2`, `media`, `0..n` | SQLite schema 11 | JSON `{"0":"a.jpg"}` | raw | — |
-| Legacy 2 | `collection.anki21` (+ optional `collection.anki2` dummy), `media`, `0..n` | SQLite schema 11 | JSON | raw | optional, version 2 |
-| Latest | `collection.anki21b`, `collection.anki2` dummy, `meta`, `media`, `0..n` | zstd-compressed SQLite, schema 18 | zstd(protobuf `MediaEntries{name,size,sha1}`) | zstd-compressed | protobuf `PackageMetadata{version=3}` |
-`.apkg` and `.colpkg` share these layouts. `.colpkg` represents the whole collection and is applied with replace semantics (FR-016).
+#### 8.4.3 Repository rules (Worker only)
+1. One `readwrite` transaction per user command, covering all stores the command touches. Example, answering a card: `cards`, `revlog`, `dailyStats`, `decks` (today counters), `notes` (leech tag) and `undo` in one transaction (FR-003).
+2. No `await` on anything other than IndexedDB requests while a transaction is open, because WebKit and the other engines commit a transaction as soon as no request is pending (IOS-02). Rendering, hashing and parsing happen before or after the transaction.
+3. Pass `{durability: 'strict'}` where the browser supports it. The UI confirms a change only after the transaction's `complete` event (FR-003).
+4. Bulk writes (CSV import, restore) use chunks of ≤ 2 000 records per request batch inside the transaction, and report progress between chunks.
+5. The library `idb` (ISC) is used as a thin promise wrapper; all access goes through `src/worker/store/` (NFR-MAINT-003).
+
+### 8.5 JSON backup format `[CONFIRMED D-15]` (ADR-011)
+
+**Container:** a ZIP file with the extension `.recall` (MIME `application/zip`), file name `recall-backup-YYYY-MM-DD-HHmm.recall`. The ZIP entries are stored without compression (media are usually compressed already) except the `.json`/`.jsonl` entries, which are deflated.
+
+| Entry | Content |
+|---|---|
+| `manifest.json` | Written last. `{"format": "recall-backup", "formatVersion": 1, "createdAt": "<ISO 8601>", "app": {"version": "x.y.z", "commit": "<git sha>"}, "collectionId": "<uuid>", "scope": "collection", "includesMedia": true, "counts": {"notes": n, "cards": n, "revlog": n, "media": n}, "files": {"<entry>": {"size": n, "sha256": "<hex>"}}}` |
+| `collection.json` | `{"config": CollectionConfig, "settings": Settings, "decks": Deck[], "presets": Preset[], "notetypes": Notetype[]}` |
+| `notes.jsonl` | One `Note` per line, without the derived fields `sfld`, `csum`, `searchText` |
+| `cards.jsonl` | One `Card` per line |
+| `revlog.jsonl` | One `RevlogEntry` per line |
+| `media/<name>` | The media file, byte for byte (omitted when `includesMedia` is false) |
+
+Rules:
+- UTF-8 without BOM; JSON Lines = one JSON object per line, `\n` separated. JSON Lines lets the importer stream with bounded memory (NFR-PERF-006).
+- Ids are JSON numbers (millisecond timestamps, below 2^53).
+- `dailyStats`, `undo` and the derived note fields are not included; they are rebuilt on restore.
+- **Versioning:** `formatVersion` is an integer. Adding optional fields does not change it; readers keep unknown fields (BR-063). Any other change increments it, and the importer contains a migration from every earlier version. A reader refuses a newer `formatVersion` (BACKUP_VERSION_UNSUPPORTED).
+- JSON Schemas for `manifest.json`, `collection.json` and each line type are kept in the repository under `docs/backup-format/v<N>/` and are used by the tests.
+- A deck-scoped file (FR-134, Could) uses the same layout with `"scope": "deck"` and `"rootDeckId"`.
+
+### 8.6 Text formats (CSV/TSV)
+Import (FR-022): separators comma, tab, semicolon, pipe, auto-detected or set by `#separator:`; quoted fields per RFC 4180; headers `#separator:`, `#html:`, `#tags column:`, `#notetype column:`, `#deck column:`, `#guid column:` as written by Anki's "Notes in Plain Text" export. Export (FR-023): TSV with the same headers, so Anki can import it.
+
 
 ### 8.7 Stock note types (created by FR-002)
 | Name | Kind | Fields | Templates (front → back) |
@@ -969,28 +925,30 @@ Tables `notetypes(id, name, mtime_secs, usn, config BLOB)`, `fields(ntid, ord, n
 Default CSS: `.card { font-family: arial; font-size: 20px; text-align: center; color: black; background-color: white; }` (+ `.cloze { font-weight: bold; color: blue; }` and the night-mode variant for Cloze).
 
 ### 8.8 Data lifecycle
-- **Creation:** in the app or by import. **Deletion:** a note delete removes its cards and the revlog stays (Anki keeps the revlog of deleted cards) `[ASSUMPTION AS-010]`; graves are written.
+- **Creation:** in the app, by CSV import or by restore. **Deletion:** deleting a note removes its cards; their review-log entries are kept so statistics stay correct `[PROPOSED]`.
 - **Retention:** indefinite on the device. Backups per FR-117.
-- **Wipe:** FR-124 deletes the DB, the media and the backups (OPFS directory removal) and unregisters nothing else.
-- **Browser eviction:** mitigated by FR-007 and export reminders (FR-118: reminder if no export or backup download for 30 days `[PROPOSED]`).
+- **Wipe:** FR-124 deletes all three databases (`recall-<id>`, `recall-backups`, `recall-meta`) and the service-worker caches for user data.
+- **Browser eviction:** mitigated by FR-007, FR-128 and the backup-file reminder (FR-118).
 
 ### 8.9 Migrations
-- **Anki schema:** fixed at 11 (no migration). **App tables:** `app_meta.appSchemaVersion`; forward-only, numbered SQL migrations, run in one transaction at startup before the UI (FR-114); a backup is taken before any migration that rewrites Anki tables.
+- The IndexedDB version equals the app schema version. Store and index changes run in `onupgradeneeded`; data migrations that rewrite many records run afterwards in chunked transactions with progress, before the UI is shown (FR-114).
+- Before an upgrade, the app opens the database at its current version, creates an automatic backup (FR-117), closes it, and only then opens it with the new version.
+- An older app that finds a newer database gets a `VersionError` and shows "Please reload to update" (§13.4).
 
 ### 8.10 Illustrative sample data
 *Illustrative only.*
+```json
+{"id":1734264000000,"guid":"f~3QkX)p.L","mid":1342697561,"mod":1734264000,"tags":["vocab::es"],"fields":["el perro","the dog"]}
+{"id":1734264000001,"nid":1734264000000,"did":1,"ord":0,"mod":1734350400,"type":2,"queue":2,"due":812,"ivl":14,"factor":2500,"reps":6,"lapses":0,"left":0,"odue":0,"odid":0,"flags":0,"fsrs":{"s":15.2,"d":5.1,"dr":0.9,"lrt":1734350400}}
+{"id":1734350400000,"cid":1734264000001,"ease":3,"ivl":14,"lastIvl":6,"factor":2500,"time":4210,"type":1}
 ```
-notes: id=1734264000000 guid="f~3QkX)p.L" mid=1342697561 mod=1734264000 usn=-1 tags=" vocab::es "
-       flds="el perro\x1fthe dog" sfld="el perro" csum=2930542317
-cards: id=1734264000001 nid=1734264000000 did=1 ord=0 type=2 queue=2 due=812 ivl=14 factor=2500 reps=6 lapses=0 left=0
-revlog: id=1734350400000 cid=1734264000001 ease=3 ivl=14 lastIvl=6 factor=2500 time=4210 type=1
-```
+(one line each from `notes.jsonl`, `cards.jsonl` and `revlog.jsonl`)
 
 ---
 
 ## 9. Interface Specifications
 
-There is no HTTP API in R1. The interfaces are (a) file formats (§8.6), (b) the Worker RPC contract, (c) the card view contract and (d) the PWA platform integration.
+There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, §8.6 text), (b) the Worker RPC contract, (c) the card view contract and (d) the PWA platform integration.
 
 ### 9.1 Conventions
 - RPC: `{id: string, method: string, params: object}` → `{id, ok: true, result} | {id, ok: false, error: {code, message, details?}}`.
@@ -1017,9 +975,9 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.6), (b) the
 | API-015 | `render.card` | `{cardId \| {noteDraft, ord}, side}` → `RenderedCard {html, css, classes, audio[], typeAnswer?}` | FR-056…FR-067 |
 | API-016 | `search.run` | `{query, mode: cards \| notes, sort, offset, limit≤200}` → `{total, rows[]}` | FR-096, FR-097 |
 | API-017 | `browse.bulk` | `{ids[], action, args}` → `{affected}` | FR-099, FR-094 |
-| API-018 | `import.inspect` | `{file: File}` → `{kind, format, counts, notetypes[], warnings[]}` | FR-010…FR-012 |
-| API-019 | `import.run` | `{file, options}` → progress* → `ImportReport` | FR-013…FR-018, FR-022 |
-| API-020 | `export.run` | `{scope, options}` → progress* → `{blob, fileName}` | FR-019, FR-020 |
+| API-018 | `import.inspect` | `{file: File}` → `{kind: 'backup' \| 'text', manifest?, preview?, detectedHeaders?, counts, warnings[]}` | FR-022, FR-133 |
+| API-019 | `import.run` | `{file, options}` → progress* → `ImportReport` | FR-017, FR-018, FR-022, FR-133 |
+| API-020 | `export.run` | `{kind: 'backup' \| 'tsv', scope, options}` → progress* → `{blob, fileName}` | FR-023, FR-132, FR-134 |
 | API-021 | `stats.get` | `{deckId?, range}` → `Stats` | FR-105…FR-110 |
 | API-022 | `fsrs.optimize/computeStates` | `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
 | API-023 | `backup.create/list/restore/download` | … | FR-117, FR-118 |
@@ -1032,15 +990,16 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.6), (b) the
 Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes `css` (BR-055), attaches both to its shadow root with the root classes `card cardN [nightMode night_mode] [mobile]`, replaces `[sound:…]` placeholders with app-controlled play buttons, and inserts the type-answer input where the template placed `{{type:…}}`. Output events (to the review screen): `typed(value)`, `audioPlayed(name)`, `contentRemoved(kinds[])` (for the FR-063 indicator). Key presses bubble to the app normally; while the type-answer input has focus, only Enter is handled by the app.
 
 ### 9.4 PWA platform integration
-`manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "/import", accept: {"application/octet-stream": [".apkg", ".colpkg"]}}]`, `share_target` (POST multipart to `/import`, handled by the SW); both are Chromium-only (FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
+`manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "/import", accept: {"application/zip": [".recall"], "text/csv": [".csv"], "text/tab-separated-values": [".tsv"], "text/plain": [".txt"]}}]` (Chromium-only, FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
 
 ### 9.5 Error codes
 | Code | Meaning | UI behaviour |
 |---|---|---|
-| IMPORT_CORRUPT | ZIP/SQLite unreadable | Error dialog; nothing changed |
-| IMPORT_UNSUPPORTED_VERSION | Unknown meta version or schema | Error with the detected version |
+| IMPORT_CORRUPT | ZIP/JSON/CSV unreadable, or a backup checksum does not match | Error dialog; nothing changed |
+| BACKUP_VERSION_UNSUPPORTED | Backup written by a newer app version (`formatVersion` too high) | "Update the app, then try again" |
 | IMPORT_QUOTA / STORAGE_QUOTA | Quota exceeded | Rollback; storage help |
 | DB_LOCKED_ELSEWHERE | Another tab holds the writer lock | "Take over" dialog |
+| DB_VERSION_NEWER | The database was upgraded by a newer app version | "Please reload to update" |
 | NOT_FOUND | Id unknown | Toast |
 | VALIDATION | Invalid input (details per field) | Inline errors |
 | TEMPLATE_ERROR | Template could not be parsed | Shown in the card area, as Anki does |
@@ -1065,9 +1024,9 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | SCR-007 | Template editor | Front/back/CSS tabs, live preview, template list | FR-039…FR-042 |
 | SCR-008 | Deck options | Preset selector and sections: daily limits, new cards, lapses, display order, FSRS, burying, audio, timer, advanced | FR-029…FR-031, FR-084…FR-087 |
 | SCR-009 | Statistics | Deck/collection scope; today, forecast, reviews, intervals, card counts | FR-105…FR-110 |
-| SCR-010 | Import | File drop, detected format, options | FR-010…FR-024 |
+| SCR-010 | Import | File drop/picker; backup: contents and restore confirmation; CSV/TSV: preview and column mapping | FR-017, FR-018, FR-022, FR-024, FR-133 |
 | SCR-011 | Import report | Counts, warnings, links to the imported cards | FR-017 |
-| SCR-012 | Export | Scope, format, options | FR-019…FR-023 |
+| SCR-012 | Export | Backup file (with/without media) or TSV notes (scope, columns, HTML) | FR-023, FR-130, FR-132, FR-134 |
 | SCR-013 | Settings | Appearance, review, editor, storage, danger zone | FR-120…FR-125, FR-007, FR-008 |
 | SCR-014 | Backups | List, create, restore, download | FR-117, FR-118 |
 | SCR-015 | Congratulations | Done for today; next due | FR-079 |
@@ -1092,7 +1051,7 @@ Deck tree item, count badges, field editor (contenteditable + HTML source toggle
 - Note: the first field must not be empty (Anki rule) → inline error; duplicate → warning only.
 
 ### 10.6 Empty, loading and error states
-Empty collection → welcome card with "Import an Anki deck" and "Create a deck". Empty deck → "No cards — add notes". Browser with no results → syntax hints. Storage not persistent → info banner (dismissible). OPFS unavailable → persistent red banner (§7.10).
+Empty collection → welcome card with "Import cards (CSV/TSV)", "Restore a backup" and "Create a deck". Empty deck → "No cards — add notes". Browser with no results → syntax hints. Storage not persistent → info banner (dismissible). OPFS unavailable → persistent red banner (§7.10).
 
 ### 10.7 Responsive behaviour
 < 640 px: single column, bottom navigation, browser shows list → detail as separate views. ≥ 1024 px: browser three-pane (sidebar, table, editor).
@@ -1187,7 +1146,7 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
   - Success (G ≥ 2): `S' = S·(e^w8 · (11−D) · S^(−w9) · (e^(w10·(1−R)) − 1) · h · b + 1)`, where h = w15 if Hard else 1, b = w16 if Easy else 1.
   - Lapse (G = 1): `S' = min(S, w11 · D^(−w12) · ((S+1)^w13 − 1) · e^(w14·(1−R)))`.
   - Same-day (short-term) review: `S' = S · e^(w17·(G−3+w18)) · S^(−w19)`.
-- **BR-039 FSRS and steps.** Learning/relearning steps continue to work as in BR-030 (Anki semantics). Graduating and review intervals come from BR-038. Ease is not used; `factor` is written as Anki does (AS-009). When FSRS is switched on, the memory states of existing cards are computed from their revlog (FR-086). Cards without a usable history get the state derived from SM-2 fields, as Anki does `[ASSUMPTION]`.
+- **BR-039 FSRS and steps.** Learning/relearning steps continue to work as in BR-030 (Anki semantics). Graduating and review intervals come from BR-038. Ease is not used; `factor` keeps the last SM-2 ease so that switching FSRS off again works. When FSRS is switched on, the memory states of existing cards are computed from their revlog (FR-086). Cards without a usable history get the state derived from SM-2 fields, as Anki does `[ASSUMPTION]`.
 - **BR-040 Option validation.** Steps: 1–20 entries, each > 0 and ≤ 365 d. Desired retention 0.70–0.99. maxIvl 1–36500. initialFactor ≥ 1300. hardFactor 1.0–2.0 (Anki permits 0.5–1.3 but it is unusual — warn only). FSRS parameters: the exact count for the version (19 or 21), each finite; otherwise "use default parameters".
 
 #### 11.2.5 Notes and cards
@@ -1208,14 +1167,20 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 | Review sort order | due date then random, due date then deck, ascending intervals, descending intervals, relative overdueness (FSRS: retrievability ascending) | due date then random |
 
 #### 11.2.7 Import/export rules
-- **BR-060** Ids that collide during import are replaced by `max(id)+1` in that table; all references are remapped.
+- **BR-060** Records created by a CSV import get new ids (FR-006) and new guids. A `#guid column` value that matches an existing note updates that note (if the policy allows), as Anki does.
 - **BR-061 csum** = the first 8 hex characters of SHA-1(BR-053(first field)) parsed as an unsigned 32-bit integer.
-- **BR-062** New cards added by the app get `due = col.conf.nextPos` (then incremented); imported new cards are renumbered after the existing maximum, keeping their relative order.
-- **BR-063** Unknown JSON keys and unknown `cards.data` keys are preserved on read/write.
-- **BR-064** On export without scheduling, cards are reset: type = queue = 0, ivl = 0, factor = 0, reps = lapses = left = 0, data = "", due = position; the revlog is omitted; deck "today" counters are reset.
+- **BR-062** New cards added by the app get `due = config.nextPos` (then incremented); cards created by a CSV import get consecutive positions in file order.
+- **BR-063** Unknown fields in records read from a backup of the same `formatVersion` (stored under `extra`) are preserved and written back unchanged.
+- **BR-064** TSV export writes one line per note: the fields (HTML kept or stripped per option; media references kept as file names), then tags, optionally guid, note type and deck columns, with matching `#` headers (§8.6). No scheduling information.
+- **BR-065 Backup validation.** A backup is accepted only if: it is a ZIP with `manifest.json`; `format` = `recall-backup`; `formatVersion` ≤ the app's supported version; every entry listed in `files` exists with the stated size and SHA-256; no entry name contains `..`, a leading `/` or a backslash; total uncompressed size ≤ the available quota; every record passes the JSON Schema of its version; all references resolve (cards → notes → note types, cards → decks, decks → presets). Records from an older `formatVersion` are migrated while reading.
+- **BR-066 Atomic restore.** A restore writes into a new database `recall-<timestamp>`. Only after BR-065 and the integrity check pass does the app write the pointer `recall-meta.pointer.active` to the new database name (one small transaction), then delete the old database. At startup, any `recall-*` database that is not the active one and is not `recall-backups` or `recall-meta` is an unfinished restore and is deleted.
+
+#### 11.2.8 Search and statistics on IndexedDB (ADR-012)
+- **BR-070 Search execution.** 1. Parse the query into an AST (FR-097). 2. Pick the most selective index-backed condition among `deck:` (`cards.sched` prefix over the deck and its subdecks), `tag:` (`notes.tags`), `note:` (`notes.mid`), `is:`/`prop:due` (`cards.queueDue`), `flag:` (`cards.flags`), `nid:`/`cid:` (keys); with none, scan the primary store in key order. 3. Evaluate the full AST in JavaScript on each candidate. Text conditions use `Note.searchText` = the HTML-stripped (BR-053), NFC-normalised, lower-cased fields joined by `\u001f`, computed when a note is written. 4. Stream results: return the first page as soon as it is full, then keep counting in the background and send the total. 5. Sorting by a non-indexed column requires the full candidate set; it is collected as ids plus sort keys only.
+- **BR-071 Daily aggregates.** Each answer increments `dailyStats[today, did]` in the same transaction (count, time, type, again, young/mature correct, introduced). Undo applies the inverse. After a restore, CSV import of history (not in R1) or "Check collection", the aggregates are rebuilt from the revlog. The "Today" panel, reviews per day, calendar heatmap and true retention read the aggregates; the forecast and the interval/ease distributions read the `cards` store through its indexes.
 
 ### 11.3 Undo
-Every user command produces an inverse operation set (row snapshots before the change) stored in `app_undo` within the same transaction. Undo applies the inverse in one transaction and deletes the inserted revlog/notes/cards. The stack is limited to 30 entries and cleared on import, on note type structure changes, and on restore `[PROPOSED]`.
+Every user command produces an inverse operation set (row snapshots before the change) stored in the `undo` store within the same transaction. Undo applies the inverse in one transaction and deletes the inserted revlog/notes/cards. The stack is limited to 30 entries and cleared on import, on note type structure changes, and on restore `[PROPOSED]`.
 
 ### 11.4 Concurrency
 A single writer: the Worker in the tab that holds the Web Lock `recall-db-writer`. Other tabs get read-only access via their own worker that rejects writes, or simply show a takeover screen (developer discretion). Takeover: the new tab requests the lock with `steal: true`; the old tab receives a notification via `BroadcastChannel`, flushes, and goes read-only.
@@ -1232,7 +1197,7 @@ The whole product is offline-first: there are no network-dependent features in R
 | Media garbage check | User action | Worker |
 
 ### 11.7 Error recovery
-On startup the DB is opened; on failure, `PRAGMA integrity_check`; if that fails → offer to restore the latest backup or to download the raw DB file for manual recovery. Never overwrite automatically (NFR-AVAIL-003).
+On startup the active database is opened. On failure (`UnknownError`, `InvalidStateError`, quota errors) or when the integrity check (FR-009) finds damage that cannot be repaired automatically, the app offers: restore the latest backup from `recall-backups`, restore a backup file, or save whatever can still be read as a backup file. It never deletes or overwrites the damaged database automatically (NFR-AVAIL-003).
 
 ---
 
@@ -1244,17 +1209,17 @@ On startup the DB is opened; on failure, `PRAGMA integrity_check`; if that fails
 | Collection data, app UI | Script execution or UI spoofing by malicious deck content | `<script>`, `on*` handlers, `javascript:` URLs, CSS overlays in templates or fields of a shared deck | Scripts never run (D-07): allowlist sanitiser (BR-054), CSP without `'unsafe-inline'` scripts as a second layer, CSS scoping and containment (BR-055) | SEC-001, SEC-003 **Mandatory** |
 | User privacy | Tracking via remote images or fonts in cards | `<img src="https://tracker">`, CSS `url()` | Remote URLs removed (BR-054/055) and blocked by the CSP (NFR-PRIV-002) | SEC-004 **Mandatory** |
 | App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the card view); deck descriptions sanitised with DOMPurify | SEC-002 **Mandatory** |
-| Device | DoS / resource exhaustion by crafted packages | ZIP bombs, huge SQLite, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation, `PRAGMA` limits; abort on a mismatch between the declared and the actual size | SEC-005 **Mandatory** |
-| Device | Path traversal via media names | `../../x` in the media map | Media names normalised (FR-053); OPFS paths built from sanitised names only | SEC-006 **Mandatory** |
+| Device | DoS / resource exhaustion by crafted files | ZIP bombs, huge JSON lines or CSV rows, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation, `PRAGMA` limits; maximum line length 16 MB, abort on a mismatch between the declared and the actual size (BR-065) | SEC-005 **Mandatory** |
+| Device | Path traversal / key injection via media names | `../../x` or control characters in backup entry names | Entry names validated (BR-065); media names normalised (FR-053); media are keyed by name in IndexedDB, never used as paths | SEC-006 **Mandatory** |
 | App delivery | Supply chain / CDN compromise | Modified JS | Strict CSP, SRI where applicable, pinned dependencies with a lockfile, `npm audit` in CI, no runtime third-party origins | SEC-007 **Mandatory** |
-| Data | Loss | Eviction, corruption | FR-007, FR-117, NFR-AVAIL-003 | **Mandatory** |
+| Data | Loss | Eviction, corruption | FR-007, FR-117 (backups in a separate database), FR-118 reminders, BR-066 atomic restore, NFR-AVAIL-003 | **Mandatory** |
 | Data at rest | Disclosure on a shared device | Another person uses the browser profile | Out of scope in R1. Optional passphrase lock is Could (OQ-012) | **Recommended** |
 
 ### 12.2 Authentication and authorization
 None: personal single-user app without accounts (D-08); the device and browser profile are the security boundary. ROLE-learner has full rights.
 
 ### 12.3 Content-Security-Policy (app shell)
-`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' blob: data:; connect-src 'self'; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'`. Delivered as an HTTP header where the host allows it, otherwise as a `<meta http-equiv>` tag in `index.html`. `style-src 'unsafe-inline'` is needed for card CSS and is acceptable because no script can run. `connect-src 'self'` is limited to loading the app's own files (NFR-PRIV-001).
+`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' blob: data:; connect-src 'self'; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'`. Delivered as an HTTP header where the host allows it, otherwise as a `<meta http-equiv>` tag in `index.html`. `style-src 'unsafe-inline'` is needed for card CSS and is acceptable because no script can run. `connect-src 'self'` is limited to loading the app's own files (NFR-PRIV-001).
 
 ### 12.4 Secrets, encryption, audit
 No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/browser. Audit trail: the revlog is the domain audit; app errors are logged locally in a ring buffer (no remote logging).
@@ -1266,15 +1231,15 @@ No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/
 ### 13.1 Environments
 | Env | Purpose | Hosting |
 |---|---|---|
-| dev | Local Vite dev server (HTTPS for SW/OPFS testing) | Developer machine |
+| dev | Local Vite dev server (HTTPS for service-worker testing) | Developer machine |
 | preview | Per-branch preview build | Static host preview deployments `[OPEN OQ-004]` |
 | prod | Public app | Static host/CDN `[OPEN OQ-004]` |
 
 ### 13.2 Hosting requirements
-HTTPS; correct MIME types (`application/wasm`, `application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. No cross-origin isolation headers (COOP/COEP) are needed (ADR-009). The host serves only static files and stores no user data (D-06). The deployed commit must exist in the public repository github.com/lane4swim/learning (FR-127, D-10).
+HTTPS; correct MIME types (`application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. No cross-origin isolation headers (COOP/COEP) are needed. The host serves only static files and stores no user data (D-06). The deployed commit must exist in the public repository github.com/lane4swim/learning (FR-127, D-10).
 
 ### 13.3 CI/CD
-Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and format fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
+Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and backup fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
 
 ### 13.4 Logging, monitoring, backup, rollback
 No server-side monitoring in R1 (no analytics, NFR-PRIV-001). Rollback = redeploy the previous static build. Clients update through the SW flow. Data migrations are forward-only, so a client-side downgrade is guarded: an older app version refuses to open a DB with a newer `appSchemaVersion` and shows "Please reload to update".
@@ -1282,7 +1247,7 @@ No server-side monitoring in R1 (no analytics, NFR-PRIV-001). Rollback = redeplo
 ```mermaid
 flowchart LR
   Dev[Git push] --> CI[CI: test, build, E2E] --> Host[(Static host/CDN)]
-  Host -->|HTTPS| Browser[Browser: SW cache + OPFS]
+  Host -->|HTTPS| Browser[Browser: SW cache + IndexedDB]
 ```
 
 ---
@@ -1292,31 +1257,32 @@ flowchart LR
 ### 14.1 Strategy
 | Level | Scope | Tooling `[PROPOSED]` |
 |---|---|---|
-| Unit | Scheduler, template engine, search compiler, csum/guid/fuzz, JSON mapping | Vitest under Node |
+| Unit | Scheduler, template engine, search parser and planner, csum/guid/fuzz, CSV parser, backup reader/writer | Vitest under Node |
 | Specification scenarios | Tables of input → expected output written from §11 (and ts-fsrs reference values for FSRS) | Vitest, table-driven |
-| Format compatibility | Packages from real Anki/AnkiDroid import correctly; exports open in Anki | Fixture packages created with Anki (pinned version AS-005) and committed; manual or scripted re-import into Anki |
-| Integration | Worker + SQLite WASM + OPFS; import/export round trips | Vitest browser mode / Playwright |
+| Backup compatibility | Backups of every released `formatVersion` restore; CSV/TSV from Anki's plain-text export imports; TSV export imports into Anki | Fixture files committed per version (DS-01); TSV into Anki checked manually per release |
+| Integration | Worker + IndexedDB (fake-indexeddb under Node; real engines in Playwright); backup round trips; restore failure paths | Vitest / Playwright |
 | E2E | User journeys, offline, multi-tab, update flow | Playwright, 3 engines |
-| Performance | NFR-PERF | Playwright traces on the reference data set |
-| Security | Sanitiser, CSP, CSS containment, malicious packages | Playwright + crafted fixtures (DS-05) |
+| Performance | NFR-PERF, especially search and statistics on IndexedDB (ADR-012) | Playwright traces on the reference data set and on a real iPhone |
+| Security | Sanitiser, CSP, CSS containment, malicious backups and CSV files | Playwright + crafted fixtures (DS-05) |
 | A11y | WCAG checks | axe-core + manual screen reader pass |
-| Real device (iOS) | iPhone and iPad, Safari and home-screen app: install, storage, import/export, audio, layout | Manual checklist per release (Playwright WebKit does not replace it, IOS-12) |
+| Real device (iOS) | iPhone and iPad, Safari and home-screen app: install, storage, backup and CSV import, share-sheet export, audio, layout | Manual checklist per release (Playwright WebKit does not replace it, IOS-12) |
 
 ### 14.2 Test data
 | ID | Data set | Content |
 |---|---|---|
-| DS-01 | Minimal fixtures per format | 1 note per stock type, each package format |
-| DS-02 | Medium realistic collection | 5k notes, 3 presets, subdecks, mixed states, 50k revlog |
-| DS-03 | Import corpus | 20+ public shared decks (licences checked) incl. media, cloze, image occlusion, scripts |
+| DS-01 | Format fixtures | One backup per released `formatVersion`; CSV/TSV samples incl. Anki "Notes in Plain Text" exports with all `#` headers |
+| DS-02 | Medium realistic collection | 5k notes, 3 presets, subdecks, mixed states, 50k revlog (generated, stored as a backup) |
+| DS-03 | Content corpus | Note types and notes with real-world HTML/CSS, cloze, media and scripts, hand-made or converted from public decks with compatible licences; stored as backups |
 | DS-04 | FSRS history | Anonymised revlog of ≥ 10k reviews (synthetic or donated, OQ-013) |
-| DS-05 | Malicious | ZIP bomb, path-traversal media names, script/tracker templates, corrupted SQLite |
+| DS-05 | Malicious | ZIP bomb, path-traversal entry names, oversized JSON lines, tampered checksums, script/tracker templates |
+| DS-06 | Large collection | 100k notes / 200k cards / 2M revlog for performance tests (generated) |
 
 ### 14.3 Test cases (catalogue)
 | ID | Title | Covers | Type |
 |---|---|---|---|
-| TC-001 | Schema matches §8.4 DDL | FR-001 | Unit |
+| TC-001 | Store layout matches §8.4 (stores, keys, indexes) | FR-001 | Unit |
 | TC-005 | Answer survives a tab kill | FR-003, NFR-AVAIL-002 | E2E |
-| TC-008 | Check database repairs the fixture | FR-009 | Integration |
+| TC-008 | Check collection repairs the fixture and rebuilds derived data | FR-009 | Integration |
 | TC-020…TC-024 | SM-2 learning, graduation, review Hard/Good/Easy, lapse, relearning (scenario table) | BR-030…BR-033 | Spec scenario |
 | TC-025 | Ease floor, maxIvl cap, ivlFct | BR-031, BR-032 | Unit |
 | TC-026 | Fuzz range and determinism | BR-034, FR-088 | Unit |
@@ -1325,16 +1291,19 @@ flowchart LR
 | TC-032 | Deck counts with nested limits per BR-021 scenario table | BR-020, BR-021 | Spec scenario |
 | TC-033 | Learn-ahead behaviour | BR-012, FR-073 | Unit |
 | TC-034 | Day number across rollover and DST | BR-010 | Unit |
-| TC-040 | Round trip Anki → Recall → Anki: counts and scheduling fields identical | BO-02, FR-019 | Format compatibility |
-| TC-041 | FSRS memory state round trip | FR-085 | Format compatibility |
-| TC-042 | Import of the latest format (anki21b, zstd, protobuf meta/media) | FR-010, FR-012 | Integration |
-| TC-043 | Dummy collection.anki2 ignored | FR-011 | Integration |
-| TC-044 | Merge matrix (new/newer/older/identical/conflict) | FR-013 | Integration |
-| TC-045 | Same note type id, different structure | FR-015 | Integration |
-| TC-046 | Cancelled import leaves the DB unchanged | FR-018 | Integration |
+| TC-040 | Round trip Anki → Recall → Anki *(deferred, EP-11)* | BO-02 | — |
+| TC-041 | FSRS memory state survives a backup round trip | FR-085 | Integration |
+| TC-042…TC-045 | Anki package import cases *(deferred, EP-11)* | FR-010…FR-015 | — |
+| TC-046 | Cancelled CSV import or restore leaves the collection unchanged | FR-018, BR-066 | Integration |
 | TC-047 | CSV import with headers | FR-022 | Integration |
-| TC-048 | Filtered deck preserved and emptied | FR-034 | Integration |
+| TC-048 | Filtered deck preserved and emptied *(deferred, EP-11)* | FR-034 | — |
+| TC-049 | Backup round trip: backup → restore on an empty profile → deep-equal records and identical media SHA-256 | FR-132, FR-133, BO-06 | Integration |
 | TC-050 | Card generation on template add / conditional front | BR-050 | Unit |
+| TC-051 | Every DS-01 backup fixture (each `formatVersion`) restores and passes the integrity check | NFR-COMP-005, BR-065 | Integration |
+| TC-052 | Tampered or truncated backups (checksum, missing entry, bad JSON line, dangling reference) are rejected; the collection is unchanged | BR-065, SEC-005 | Integration |
+| TC-053 | Restore interrupted (tab killed) before and after the pointer switch: the app starts with a consistent collection and removes the leftover database | BR-066 | E2E |
+| TC-054 | Search plan and results: index-backed and text queries on DS-06 meet NFR-PERF-003 | BR-070, NFR-PERF-003 | Perf |
+| TC-055 | Daily aggregates equal a recomputation from the revlog after random answer/undo/delete sequences (property test) | BR-071 | Unit |
 | TC-060 | Template engine specification suite | FR-056 | Spec scenario |
 | TC-061 | Filters | FR-057 | Unit |
 | TC-062 | Cloze rendering incl. nested and hints | FR-058, BR-051 | Spec scenario |
@@ -1343,11 +1312,11 @@ flowchart LR
 | TC-071 | Update flow does not interrupt a review | FR-113 | E2E |
 | TC-072 | Second tab, lock takeover | FR-116 | E2E |
 | TC-073 | iOS: install via Add to Home Screen, standalone launch, safe areas, offline study, data still present after 8 days unused (installed) | FR-111, FR-128, FR-129, IOS-01 | Real device |
-| TC-074 | iOS: import `.apkg` from the Files app; export via the share sheet to Files; re-import into Anki | FR-130, FR-131 | Real device |
+| TC-074 | iOS: restore a `.recall` backup and import a CSV from the Files app; save a backup via the share sheet to Files and restore it on a second device | FR-130, FR-131, FR-132, FR-133 | Real device |
 | TC-075 | iOS: audio autoplay after reveal/answer, play button when no gesture, media via SW with `Range` | FR-060, IOS-05, IOS-07 | Real device |
-| TC-080…TC-082 | Performance budgets | NFR-PERF-001…003 | Perf |
+| TC-080…TC-082 | Performance budgets incl. statistics on DS-06 | NFR-PERF-001…007 | Perf |
 | TC-090 | Card with `<script>`, `on*` handlers, `javascript:` links, SVG script, `<iframe>`, `<meta refresh>`: nothing executes or navigates; indicator shown; stored note unchanged; CSP violation reports show no executed script | FR-063, BR-054, SEC-001 | Security |
-| TC-091 | ZIP bomb / traversal rejected | SEC-005, SEC-006 | Security |
+| TC-091 | ZIP bomb / traversal entry names in backups rejected | SEC-005, SEC-006 | Security |
 | TC-092 | Card CSS fidelity and containment: `body`/`html` selectors, `.card`, night mode, `@font-face`, `position: fixed` overlay stays inside the card area; screenshots of DS-03 decks compared with approved visual baselines | FR-062, BR-055, ADR-006 | E2E (visual) |
 | TC-093 | No network request leaves the origin during a full study session with DS-03 decks that contain remote images | NFR-PRIV-001/002 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
@@ -1359,55 +1328,58 @@ flowchart LR
 ### 15.1 Phases
 | Phase | Goal | Epics | Exit criteria |
 |---|---|---|---|
-| P0 Foundations | Skeleton, storage, format | EP-01, EP-02 | TC-001, TC-005 green; empty collection persists offline |
-| P1 Study MVP (internal) | Import an Anki deck and study it | EP-03, EP-04, EP-05 | TC-020…TC-034, TC-040…TC-046, TC-060…TC-063 green |
+| P0 Foundations | Skeleton, storage, data model | EP-01, EP-02 | TC-001, TC-005 green; empty collection persists offline |
+| P1 Study MVP (internal) | Import cards from CSV, study them, back up and restore | EP-03, EP-04, EP-05 | TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063 green |
 | P2 Authoring | Add/edit, note types, browser | EP-06, EP-07 | US-003, US-008…US-010 accepted |
 | P3 Release 1 | Stats, backups, polish, a11y, perf | EP-08, EP-09 | All Must TCs green on C-04 browsers |
-| R2 | Latest-format export, image occlusion authoring | — | [DEFERRED] |
+| R2 / later | Anki package import/export (EP-11), image occlusion | EP-11 | `[DEFERRED D-14]`; timing OQ-017 |
 Timelines are not estimated: team size and availability are unknown (OQ-014).
 
 ### 15.2 Epics
-EP-01 Platform & PWA shell · EP-02 Storage & Anki format · EP-03 Import/Export · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup, settings, hardening · EP-10 Sync *(withdrawn, D-06)*.
+EP-01 Platform & PWA shell · EP-02 Storage & data model (IndexedDB) · EP-03 CSV/TSV & JSON backups · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup UI, settings, hardening · EP-10 Sync *(withdrawn, D-06)* · EP-11 Anki package import/export `[DEFERRED D-14]` (FR-010…FR-016, FR-019…FR-021, FR-034, FR-065, BO-01, BO-02; Appendix F).
 
 ### 15.3 Critical path
 ```mermaid
 flowchart LR
-  IU001[IU-001 Skeleton/CI/PWA] --> IU002[IU-002 Worker RPC + SQLite OPFS]
-  IU002 --> IU003[IU-003 Schema 11 + JSON models]
-  IU003 --> IU010[IU-010 apkg legacy import]
-  IU010 --> IU011[IU-011 latest format import]
+  IU001[IU-001 Skeleton/CI/PWA] --> IU002[IU-002 Worker RPC + IndexedDB]
+  IU002 --> IU003[IU-003 Data model + stores]
+  IU003 --> IU012[IU-012 JSON backup + restore]
+  IU003 --> IU010[IU-010 CSV/TSV]
   IU003 --> IU020[IU-020 Day/queue builder]
   IU020 --> IU021[IU-021 SM-2]
   IU021 --> IU022[IU-022 Study screen]
   IU030[IU-030 Template engine] --> IU022
   IU021 --> IU023[IU-023 FSRS]
-  IU010 --> IU012[IU-012 Merge + export]
+  IU003 --> IU034[IU-034 Search engine]
+  IU021 --> IU035[IU-035 Daily aggregates]
 ```
 
 ### 15.4 Implementation units (summary)
 | IU | Objective | FR/BR | TC | Depends | Ready? |
 |---|---|---|---|---|---|
 | IU-001 | Vite + TS strict + Preact/Signals skeleton (§7.13 lint rules), lint, Vitest, Playwright, CI, manifest, SW precache, CSP headers | FR-111, FR-112, NFR-SEC-002 | TC-070 (shell) | — | Ready (D-12) |
-| IU-002 | DB Worker: SQLite WASM with the opfs-sahpool VFS (ADR-009), RPC envelope, Web Lock single writer, persist() | FR-003, FR-007, FR-116 | TC-005, TC-072 | IU-001 | Ready (ADR-009) |
-| IU-003 | `anki-format`: schema 11 DDL, typed JSON models with `extra`, defaults, stock note types, id generator, csum, guid | FR-001, FR-002, FR-004, FR-006, BR-061, BR-063 | TC-001 | IU-002 | Ready after AS-009 verification |
-| IU-010 | Import legacy 1/2 `.apkg`/`.colpkg` (ZIP streaming, JSON media map) into an empty collection | FR-010, FR-011, FR-016, FR-018 | TC-040 (import half), TC-043, TC-046, TC-091 | IU-003 | Ready |
-| IU-011 | Latest format: zstd, protobuf meta/media, schema 18 → 11 converter | FR-010, FR-012 | TC-042 | IU-010 | Ready (Anki `.proto` files reused, ADR-008) |
-| IU-012 | Merge import + export legacy 2 | FR-013…FR-015, FR-017, FR-019, FR-020, BR-060, BR-062, BR-064 | TC-040, TC-044, TC-045 | IU-010 | Ready |
+| IU-002 | DB Worker: IndexedDB via `idb`, repository layer skeleton and rules (§8.4.3), RPC envelope, Web Lock single writer, `recall-meta` pointer, persist() | FR-003, FR-007, FR-116, BR-066 (pointer) | TC-005, TC-072 | IU-001 | Ready |
+| IU-003 | Data model: stores and indexes (§8.4.1), record types (§8.4.2), defaults, stock note types, id generator, csum, guid, `searchText`, migrations framework (§8.9) | FR-001, FR-002, FR-004, FR-006, FR-114, BR-052, BR-053, BR-061, BR-063 | TC-001 | IU-002 | Ready |
+| IU-010 | CSV/TSV import (preview, mapping, duplicate policy, one transaction) and TSV export | FR-017, FR-018, FR-022, FR-023, BR-060, BR-062, BR-064 | TC-046, TC-047 | IU-003 | Ready |
+| IU-011 | Anki package import/export *(deferred, EP-11)* | FR-010…FR-016, FR-019…FR-021 | TC-040, TC-042…TC-045 | — | Deferred |
+| IU-012 | JSON backup export and restore (streaming ZIP + JSON Lines, checksums, validation, atomic swap), automatic backups and retention in `recall-backups` | FR-117, FR-118, FR-132, FR-133, BR-063, BR-065, BR-066 | TC-041, TC-049, TC-051…TC-053, TC-091 | IU-003 | Ready |
 | IU-020 | Day number, rollover, queue builder, limits, counts | BR-010…BR-012, BR-020…BR-026, FR-089, FR-090, FR-093 | TC-032…TC-034 | IU-003 | Ready |
 | IU-021 | SM-2 v3 answer function, fuzz, leech, revlog | BR-030…BR-036 | TC-020…TC-027 | IU-020 | Ready |
 | IU-022 | Study screen, review screen using the card view, undo | FR-068…FR-080, FR-077 | TC-071, E2E study | IU-021, IU-030 | Ready |
 | IU-023 | FSRS: scheduling, memory state, compute from revlog | FR-084…FR-086, BR-037…BR-039 | TC-028…TC-031, TC-041 | IU-021 | Ready |
 | IU-030 | Template engine + cloze + filters + type-answer | FR-056…FR-059, BR-050, BR-051 | TC-050, TC-060…TC-063 | IU-003 | Ready |
-| IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store + SW media route with `Range` support | FR-059…FR-063, FR-061, SEC-001…SEC-006, IOS-07 | TC-090, TC-092, TC-093, TC-075 | IU-002, IU-030 | Ready |
+| IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store (IndexedDB Blobs) + SW media route with `Range` support | FR-059…FR-063, FR-061, SEC-001…SEC-006, IOS-07 | TC-090, TC-092, TC-093, TC-075 | IU-002, IU-030 | Ready |
 | IU-032 | iOS platform support: install guidance, safe areas, share-sheet export, picker without extension filter, About screen with licence and source link | FR-127…FR-131 | TC-073, TC-074 | IU-001, IU-012 | Ready |
 | IU-033 | UI state foundation: store modules of §7.13 with unit tests, RPC client injection, route store, toast store | ADR-010 | Store unit tests | IU-001, IU-002 | Ready |
+| IU-034 | Search engine: parser, index planner, streaming executor, total count (spike on DS-06 and a real iPhone first) | FR-096, FR-097, FR-102, BR-070 | TC-054, TC-100 | IU-003 | Ready |
+| IU-035 | Daily aggregates: update in the answer transaction, undo inverse, rebuild from revlog | FR-105…FR-108, BR-071 | TC-055 | IU-021 | Ready |
 | IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
 
 ### 15.5 Definition of Ready / Done
 DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; scenario tables and format fixtures are changed only together with the spec; the change log entry is written.
 
 ### 15.6 Implementation prompt pattern (example IU-021)
-> You implement **IU-021** of "Recall SRS", spec **v0.3** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.1 (`cards`, `revlog` columns), §8.5.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the scenario tables in `tests/scenarios/sched/`. Do not touch the UI or the storage modules. Write the code anew from this specification (D-11, ADR-008); do not try to reproduce Anki behaviour that the BR text does not state. If a scenario contradicts the BR text, **stop and report** the case. Do not change the scenario or the rule.
+> You implement **IU-021** of "Recall SRS", spec **v0.6** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.2 (`Card`, `RevlogEntry` records), Appendix F.2.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the scenario tables in `tests/scenarios/sched/`. Do not touch the UI or the storage modules. Write the code anew from this specification (D-11, ADR-008); do not try to reproduce Anki behaviour that the BR text does not state. If a scenario contradicts the BR text, **stop and report** the case. Do not change the scenario or the rule.
 
 ---
 
@@ -1417,16 +1389,20 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | ID | Risk | P | I | Mitigation |
 |---|---|---|---|---|
 | RISK-001 | Users expect sync between devices, which is excluded (D-06) | M | M | Accepted. State it clearly in the app; make the file round trip easy (share sheet, FR-130) |
-| RISK-002 | The Anki format changes (new schema, new FSRS version, new package version) | M | H | `anki-format` isolation; preserve unknown keys; format fixtures pinned to an Anki version; upgrade checklist per Anki release |
+| RISK-002 | When EP-11 starts, Anki's format has changed or the Anki-style model misses something needed for a faithful mapping | M | M | Model keeps Anki field meanings (§8.4.2); unknown fields preserved; Appendix F verified at EP-11 start |
 | RISK-003 | Users notice scheduling or rendering differences from Anki | M | L | Accepted (D-11); differences are documented in the release notes when known |
 | RISK-004 | Browser storage eviction or limits (especially iOS Safari) | M | H | persist(), backups, export reminders, quota display |
 | RISK-005 | Malicious shared decks | M | H | No script execution (D-07), sanitiser + CSP (ADR-006), TC-090 |
 | RISK-006 | Licence and trademark: AGPL obligations not met (missing source offer, incompatible dependency); use of the "Anki" name | M | H | FR-127, CI licence check; product name without "Anki", described as "compatible with Anki" |
-| RISK-007 | Large media collections exceed quota or memory during import/export | M | M | Streaming ZIP, per-file processing, quota pre-check |
+| RISK-007 | Large media collections exceed quota or memory during import/export | M | M | Streaming ZIP and JSON Lines, per-file processing, quota pre-check, backups without media by default (FR-117) |
 | RISK-008 | Decks whose templates rely on JavaScript (e.g. randomised or interactive cards) do not work | H | L | Accepted (D-07); indicator FR-063 explains why |
 | RISK-009 | iOS deletes the data of users who never install the app to the home screen | M | H | FR-128 install guidance, FR-007, backups and export reminders |
 | RISK-010 | iOS terminates the app during a large import/export because of memory | M | M | Streaming, NFR-PERF-006, TC on a real device with the largest DS-03 deck |
 | RISK-011 | A sanitiser bypass in DOMPurify | L | M | CSP blocks inline script anyway; dependency updates; TC-090 regression suite |
+| RISK-012 | Search and statistics on IndexedDB are too slow on iPhones for large collections | M | M | ADR-012; spikes first in IU-034/IU-035 on DS-06 and a real device; fallback: in-memory text index (ADR-012 alternative) |
+| RISK-013 | WebKit IndexedDB quirks (transaction auto-commit, past bugs) cause lost or partial writes | M | H | Repository rules §8.4.3; integration tests on WebKit and real devices; backups in a separate database; atomic restore (BR-066) |
+| RISK-014 | Existing Anki users cannot bring their review history in release 1 | H | M | Accepted (D-14). Notes move via Anki's plain-text export → CSV/TSV import; EP-11 planned (OQ-017) |
+| RISK-015 | A later app version cannot restore old backups | L | H | `formatVersion` policy with migrations; fixtures per version (TC-051, NFR-COMP-005) |
 
 ### 16.2 Assumptions
 | ID | Assumption | Validation |
@@ -1435,12 +1411,12 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | AS-002 | Static hosting only; no backend | Confirmed as D-06 (v0.2) |
 | AS-003 | Browser matrix as C-04 (iOS itself is confirmed; the minimum iOS 17 and the other browsers are assumed) | Product owner |
 | AS-004 | Target collection size ≤ 200k cards, ≤ 2 GB media | Product owner |
-| AS-005 | Reference Anki version = the latest stable release at the start of the project (to be pinned, e.g. 25.x) | Pin in IU-003 |
-| AS-006 | "Check database" scope as in Anki | IU review |
-| AS-007 | The FSRS optimiser can run acceptably in WASM/JS on mobile | Spike |
+| AS-005 | Reference Anki version for EP-11 = the latest stable release when EP-11 starts | Pin at EP-11 start |
+| AS-006 | The "Check collection" scope in FR-009 is sufficient | IU review |
+| AS-007 | The FSRS optimiser can run acceptably in JavaScript on mobile | Spike |
 | AS-008 | Backup retention matches Anki defaults | Product owner |
-| AS-009 | The format details in §8 (JSON keys, `cards.data`, schema 18 layout, package layout) are correct | Verify against Anki's source and fixtures in IU-003/IU-011 |
-| AS-010 | The revlog is kept after a card is deleted | Verify |
+| AS-009 | The Anki format details in Appendix F are correct | Only for EP-11 (deferred); no longer blocking |
+| AS-010 | *(withdrawn in v0.6: keeping the review log of deleted cards is now a Recall rule, §8.8)* | — |
 | AS-011 | The day-number rule in BR-010 handles DST transitions acceptably | TC-034 |
 | AS-012 | *(withdrawn in v0.3: exact Anki behaviour not required, D-11)* | — |
 | AS-013 | *(withdrawn in v0.3: ts-fsrs is the FSRS reference, ADR-007)* | — |
@@ -1464,9 +1440,11 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-014 | Team: who implements it (developers, AI agents), and in what time frame? | §15 | Medium | Planning |
 | OQ-015 | Minimum iOS version | C-04, ADR-009 | — | Answered: iOS 17 (D-09) |
 | OQ-016 | Public source repository for FR-127 | FR-127, §13 | — | Answered: github.com/lane4swim/learning (D-10) |
+| OQ-017 | When should Anki package import/export (EP-11) be scheduled? | EP-11, BO-01, BO-02 | Medium | No |
+| OQ-018 | Is the deck-scoped export/merge (FR-134) needed in release 1, e.g. to share a deck with a friend? | FR-134 | Low | No |
 
 ### 16.4 Implementation blockers
-The AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006, OQ-007 (v0.2) and OQ-009, OQ-015, OQ-016 (v0.3/v0.4) are resolved.
+No open item blocks an implementation unit. AS-009 now only concerns EP-11 (deferred).
 
 ---
 
@@ -1475,7 +1453,7 @@ The AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006, OQ-007 (v0.2) a
 ### 17.1 Domain terms
 | Term | Definition |
 |---|---|
-| Collection | The user's complete data set (one SQLite DB + media) |
+| Collection | The user's complete data set (one IndexedDB database incl. media) |
 | Note | One fact, made of field values; produces 1..n cards |
 | Card | One question/answer pair generated from a note by a template; the unit of scheduling |
 | Note type | The definition of fields, card templates and CSS (Anki "model") |
@@ -1493,18 +1471,21 @@ The AS-009 format verification (IU-003). OQ-003, OQ-005, OQ-006, OQ-007 (v0.2) a
 | Bury / Suspend | Hide until tomorrow / hide until manually unsuspended |
 | Filtered deck | A temporary deck built from a search (`dyn` = 1) |
 | Rollover | The hour at which a new scheduler day starts |
-| usn | Update sequence number (sync bookkeeping) |
+| usn | Anki's update sequence number for sync; not stored by Recall |
 | Revlog | Review log; one row per answer |
+| Backup file | A `.recall` ZIP with JSON and JSON Lines entries and media (§8.5) |
+| JSON Lines | A text format with one JSON object per line, which can be read as a stream |
 
 ### 17.2 Acronyms
-SRS spaced repetition system · PWA progressive web app · SPA single-page app · OPFS Origin Private File System · SW service worker · FSRS Free Spaced Repetition Scheduler · SM-2 SuperMemo 2 algorithm · CSP Content Security Policy · WASM WebAssembly.
+SRS spaced repetition system · PWA progressive web app · SPA single-page app · IDB IndexedDB · SW service worker · FSRS Free Spaced Repetition Scheduler · SM-2 SuperMemo 2 algorithm · CSP Content Security Policy · WASM WebAssembly.
 
 ### 17.3 References
-- Anki source code (AGPL-3.0-or-later; reused or ported under ADR-008): github.com/ankitects/anki — `rslib/src/storage/`, `rslib/src/import_export/`, `proto/anki/`.
+- Anki source code (AGPL-3.0-or-later; reused or ported under ADR-008): github.com/ankitects/anki (for EP-11) — `rslib/src/storage/`, `rslib/src/import_export/`, `proto/anki/`.
 - Anki manual: docs.ankiweb.net (deck options, searching, templates, FSRS).
 - FSRS algorithm documentation and reference implementations: github.com/open-spaced-repetition (fsrs4anki wiki "The Algorithm", ts-fsrs).
 - Anki database structure (community wiki): github.com/ankidroid/Anki-Android/wiki/Database-Structure.
-- W3C/WHATWG: Web App Manifest, Service Workers, File System Standard (OPFS), Web Locks API, Storage API.
+- W3C/WHATWG: Indexed Database API 3.0, Web App Manifest, Service Workers, Web Locks API, Storage API, Web Share API.
+- JSON Lines (jsonlines.org); RFC 4180 (CSV).
 - WCAG 2.2.
 
 ---
@@ -1512,24 +1493,176 @@ SRS spaced repetition system · PWA progressive web app · SPA single-page app �
 ## Appendix A — Traceability (excerpt)
 | BO | FR | US | Screen/API | Entity | TC | IU |
 |---|---|---|---|---|---|---|
-| BO-01 | FR-010…FR-018 | US-002 | SCR-010/011, API-018/019 | all | TC-040…TC-046 | IU-010…IU-012 |
-| BO-02 | FR-019, FR-020, FR-085 | US-013 | SCR-012, API-020 | all | TC-040, TC-041 | IU-012, IU-023 |
+| BO-01 | FR-010…FR-016 | US-002 | — | — | TC-040…TC-045 | EP-11 *(deferred)* |
+| BO-02 | FR-019…FR-021 | US-013 | — | — | TC-040 | EP-11 *(deferred)* |
 | BO-03 | FR-111…FR-116 | US-001 | SW, manifest | — | TC-070…TC-072 | IU-001, IU-002 |
 | BO-04 | FR-083…FR-093 | US-005, US-012 | SCR-004, API-011/012 | Card, Revlog, DeckConfig | TC-020…TC-034 | IU-020…IU-023 |
 | BO-05 | FR-070 | US-005 | API-012 | Card | TC-080 | IU-021, IU-022 |
+| BO-06 | FR-117, FR-118, FR-132, FR-133 | US-014, US-017 | SCR-010/012/014, API-018…020/023 | all | TC-041, TC-049, TC-051…TC-053 | IU-012 |
 
 ## Appendix B — ADR log
-ADR-001…ADR-008 (§7.11). ADR-002 and ADR-006 are written out in full. The others will be expanded once they are confirmed.
+ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-010, ADR-011, ADR-012. Withdrawn: ADR-005, ADR-009 (v0.6).
 
-## Appendix C — Quality report (v0.1)
+## Appendix C — Quality report (v0.6)
 | Severity | Finding | Resolution |
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
-| Critical | The Anki data-format details (AS-009) have not been verified against Anki's source and real packages (scheduler formulas no longer need to match Anki, D-11) | IU-003 verification task with fixture packages from Anki and AnkiDroid |
+| Major | Search and statistics performance on IndexedDB is unproven on iPhones (RISK-012) | Spikes at the start of IU-034 and IU-035 on DS-06 and a real device |
 | Major | Performance targets lack a reference device (OQ-008) | Decide |
+| Minor | The backup JSON Schemas (§8.5) are referenced but not yet written | Part of IU-012 |
 | Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
 | Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
 | Minor | Screen specs exist only for SCR-004 in full form | Add SCR-001/002/005/008 in v0.2 |
 | Improvement | Add a wireframe set for the mobile layouts | v0.2 |
 
-**Verdict (v0.4):** all platform, licence, behaviour and framework decisions are settled. One Critical item remains: the AS-009 data-format verification, which is the first task of IU-003. IU-001, IU-002, IU-030 and IU-033 can start now.
+**Verdict (v0.6):** with Anki packages deferred, no Critical finding remains and no open question blocks an implementation unit. The specification can be implemented in phase order (P0 → P1). The biggest technical risk is search/statistics performance on IndexedDB, which IU-034/IU-035 test first.
+
+
+## Appendix F — Anki format reference (for the deferred epic EP-11)
+
+This appendix keeps the Anki format description from v0.5 for EP-11 (Anki package import/export, D-14). Status: `[ASSUMPTION AS-009]` — to be verified against Anki's source and real packages when EP-11 starts. Exception: the JSON shapes in F.2 are **also Recall's own record shapes** for the collection config, decks, presets and note types (§8.4.2); for that purpose they are `[PROPOSED]` and need no verification.
+
+### F.1 Anki schema 11 (SQLite) `[ASSUMPTION AS-009]`
+```sql
+CREATE TABLE col (
+  id     integer PRIMARY KEY,  -- always 1
+  crt    integer NOT NULL,     -- creation, epoch seconds, at the rollover hour of the creation day
+  mod    integer NOT NULL,     -- last modified, epoch ms
+  scm    integer NOT NULL,     -- schema modified, epoch ms (structure changes force full sync)
+  ver    integer NOT NULL,     -- 11
+  dty    integer NOT NULL,     -- unused, 0
+  usn    integer NOT NULL,     -- update sequence number, 0 when never synced
+  ls     integer NOT NULL,     -- last sync, epoch ms
+  conf   text NOT NULL,        -- JSON, F.2.1
+  models text NOT NULL,        -- JSON {id: notetype}, F.2.4
+  decks  text NOT NULL,        -- JSON {id: deck}, F.2.2
+  dconf  text NOT NULL,        -- JSON {id: preset}, F.2.3
+  tags   text NOT NULL         -- JSON {tag: usn}
+);
+CREATE TABLE notes (
+  id    integer PRIMARY KEY,   -- epoch ms at creation
+  guid  text NOT NULL,         -- globally unique id (Anki: base91-encoded random 64 bit)
+  mid   integer NOT NULL,      -- notetype id
+  mod   integer NOT NULL,      -- epoch SECONDS
+  usn   integer NOT NULL,      -- -1 = changed locally
+  tags  text NOT NULL,         -- " tag1 tag2 " (space separated, leading/trailing space)
+  flds  text NOT NULL,         -- field values joined by 0x1f
+  sfld  integer NOT NULL,      -- sort field, HTML-stripped (text stored despite the affinity)
+  csum  integer NOT NULL,      -- BR-061
+  flags integer NOT NULL,      -- 0
+  data  text NOT NULL          -- ""
+);
+CREATE TABLE cards (
+  id     integer PRIMARY KEY,  -- epoch ms
+  nid    integer NOT NULL,
+  did    integer NOT NULL,
+  ord    integer NOT NULL,     -- template index (standard) or cloze number - 1
+  mod    integer NOT NULL,     -- epoch SECONDS
+  usn    integer NOT NULL,
+  type   integer NOT NULL,     -- 0 new, 1 learning, 2 review, 3 relearning
+  queue  integer NOT NULL,     -- -3 user-buried, -2 sched-buried, -1 suspended, 0 new,
+                               --  1 learning (intraday), 2 review, 3 interday learning, 4 preview
+  due    integer NOT NULL,     -- new: position; queue 1: epoch seconds; queue 2/3: day number (BR-010)
+  ivl    integer NOT NULL,     -- days (>0); negative = seconds (legacy learning)
+  factor integer NOT NULL,     -- ease in permille (2500 = 250 %); 0 for new
+  reps   integer NOT NULL,
+  lapses integer NOT NULL,
+  left   integer NOT NULL,     -- learning steps: remaining_today*1000 + remaining_total
+  odue   integer NOT NULL,     -- original due (filtered decks), else 0
+  odid   integer NOT NULL,     -- original deck (filtered decks), else 0
+  flags  integer NOT NULL,     -- low 3 bits: flag 0-7
+  data   text NOT NULL         -- JSON: {"pos":n, "s":stab, "d":diff, "dr":retention, "lrt":lastReviewSecs} (FSRS) or ""
+);
+CREATE TABLE revlog (
+  id      integer PRIMARY KEY, -- epoch ms of the answer
+  cid     integer NOT NULL,
+  usn     integer NOT NULL,
+  ease    integer NOT NULL,    -- 1 Again, 2 Hard, 3 Good, 4 Easy; 0 = manual entry
+  ivl     integer NOT NULL,    -- new interval: days (>0) or -seconds
+  lastIvl integer NOT NULL,    -- previous interval, same encoding
+  factor  integer NOT NULL,    -- ease permille after the answer (SM-2); FSRS: difficulty-derived value as Anki writes it [ASSUMPTION AS-009]
+  time    integer NOT NULL,    -- answer time ms (capped)
+  type    integer NOT NULL     -- 0 learn, 1 review, 2 relearn, 3 filtered/cram, 4 manual, 5 rescheduled
+);
+CREATE TABLE graves (usn integer NOT NULL, oid integer NOT NULL, type integer NOT NULL); -- type 0 card, 1 note, 2 deck
+CREATE INDEX ix_notes_usn   ON notes (usn);
+CREATE INDEX ix_cards_usn   ON cards (usn);
+CREATE INDEX ix_revlog_usn  ON revlog (usn);
+CREATE INDEX ix_cards_nid   ON cards (nid);
+CREATE INDEX ix_cards_sched ON cards (did, queue, due);
+CREATE INDEX ix_revlog_cid  ON revlog (cid);
+CREATE INDEX ix_notes_csum  ON notes (csum);
+```
+
+### F.2 JSON structures (schema 11)
+Rule BR-063: every JSON object is read into a typed model **plus** an `extra` map holding unknown keys, which is written back unchanged.
+
+#### F.2.1 `col.conf` (selection)
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `curDeck` | int | 1 | Current deck |
+| `activeDecks` | int[] | [1] | Legacy |
+| `curModel` | int | stock Basic id | Note type preselected in Add |
+| `nextPos` | int | 1 | Next new-card position (BR-062) |
+| `sortType` / `sortBackwards` | string / bool | `"noteFld"` / false | Browser sort |
+| `schedVer` | int | 2 | Scheduler version (v3 is flagged separately) |
+| `sched2021` | bool | true | v3 scheduler enabled |
+| `rollover` | int | 4 | Next-day-starts-at hour |
+| `collapseTime` | int | 1200 | Learn-ahead limit, seconds |
+| `timeLim` | int | 0 | Timebox, seconds |
+| `estTimes`, `dueCounts` | bool | true | Show intervals / counts |
+| `addToCur` | bool | true | Add to current deck |
+| `dayLearnFirst` | bool | false | Interday learning before reviews |
+| `newSpread` | int | 0 | 0 distribute, 1 last, 2 first (legacy; v3 uses preset mix options) |
+| `fsrs` | bool | false | FSRS enabled collection-wide |
+| `creationOffset`, `localOffset` | int | device | Minutes west of UTC (timezone handling) |
+
+#### F.2.2 Deck (`col.decks[id]`)
+Normal deck: `id`, `name` ("A::B"), `desc`, `dyn`=0, `conf` (preset id), `collapsed`, `browserCollapsed`, `extendNew`, `extendRev`, `newToday`/`revToday`/`lrnToday`/`timeToday` (each `[dayNumber, count]`), `mod`, `usn`, plus newer optional keys (`reviewLimit`, `newLimit`, `reviewLimitToday`, `newLimitToday`, `desiredRetention`) preserved via `extra`.
+Filtered deck: `dyn`=1, `terms` (`[[search, limit, order]]`), `resched`, `delays`, `previewDelay`/`previewAgainSecs`… preserved.
+
+#### F.2.3 Deck options preset (`col.dconf[id]`)
+| Path | Default | Meaning |
+|---|---|---|
+| `new.delays` | [1, 10] | Learning steps, minutes |
+| `new.ints` | [1, 4, 0] | [graduating ivl, easy ivl, unused] days |
+| `new.initialFactor` | 2500 | Starting ease |
+| `new.perDay` | 20 | New cards/day |
+| `new.order` | 1 | 0 random, 1 due (insertion order) |
+| `new.bury` | false | Bury new siblings |
+| `rev.perDay` | 200 | Reviews/day |
+| `rev.ease4` | 1.3 | Easy bonus |
+| `rev.ivlFct` | 1.0 | Interval modifier |
+| `rev.maxIvl` | 36500 | Maximum interval, days |
+| `rev.hardFactor` | 1.2 | Hard interval multiplier |
+| `rev.bury` | false | Bury review siblings |
+| `lapse.delays` | [10] | Relearning steps, minutes |
+| `lapse.mult` | 0.0 | New interval multiplier after a lapse |
+| `lapse.minInt` | 1 | Minimum interval after a lapse |
+| `lapse.leechFails` | 8 | Leech threshold |
+| `lapse.leechAction` | 1 | 0 suspend, 1 tag only (Anki default: tag only) |
+| `maxTaken` | 60 | Answer time cap, seconds |
+| `timer` | 0 | Show timer |
+| `autoplay` / `replayq` | true / true | Audio |
+| `buryInterdayLearning` | false | Bury interday-learning siblings |
+| `newMix`, `interdayLearningMix`, `newSortOrder`, `newGatherPriority`, `reviewOrder` | (v3 enums) | §11.2.6 |
+| `fsrsParams6` / `fsrsParams5` / `fsrsWeights` | [] | FSRS parameters (version-specific key names, AS-009) |
+| `desiredRetention` | 0.9 | FSRS target retention |
+| `ignoreRevlogsBeforeDate`, `historicalRetention`, `paramSearch` | — | Preserved |
+
+#### F.2.4 Note type (`col.models[id]`)
+`id`, `name`, `type` (0 standard, 1 cloze), `mod`, `usn`, `sortf` (sort field index), `did` (last deck used), `css`, `latexPre`, `latexPost`, `latexsvg`, `req` (legacy card-generation cache, recomputed on export), `tags`, `vers`, `originalStockKind`/`originalId` (preserved),
+`flds[]`: `name`, `ord`, `sticky`, `rtl`, `font`, `size`, `media` (legacy), `description`, `plainText`, `collapsed`, `excludeFromSearch`;
+`tmpls[]`: `name`, `ord`, `qfmt`, `afmt`, `bqfmt`, `bafmt`, `did` (deck override or null), `bfont`, `bsize`.
+
+#### F.2.5 Schema 18 (read-only, import) `[ASSUMPTION AS-009]`
+Tables `notetypes(id, name, mtime_secs, usn, config BLOB)`, `fields(ntid, ord, name, config BLOB)`, `templates(ntid, ord, name, mtime_secs, usn, config BLOB)`, `decks(id, name, mtime_secs, usn, common BLOB, kind BLOB)`, `deck_config(id, name, mtime_secs, usn, config BLOB)`, `config(KEY, usn, mtime_secs, val BLOB)`, `tags(tag, usn, collapsed, config)`. The BLOBs are protobuf messages defined in Anki's `notetypes.proto`, `decks.proto` and `deck_config.proto`; `config.val` values are JSON. Deck names use `0x1f` instead of `::` as the separator. `notes`, `cards`, `revlog` and `graves` have the same columns as in schema 11. The converter maps every protobuf field to the schema-11 JSON key Anki uses when it downgrades (Anki's own legacy export path is the reference).
+
+### F.3 Package formats
+| Format | Files in ZIP | Collection file | Media map | Media files | `meta` |
+|---|---|---|---|---|---|
+| Legacy 1 | `collection.anki2`, `media`, `0..n` | SQLite schema 11 | JSON `{"0":"a.jpg"}` | raw | — |
+| Legacy 2 | `collection.anki21` (+ optional `collection.anki2` dummy), `media`, `0..n` | SQLite schema 11 | JSON | raw | optional, version 2 |
+| Latest | `collection.anki21b`, `collection.anki2` dummy, `meta`, `media`, `0..n` | zstd-compressed SQLite, schema 18 | zstd(protobuf `MediaEntries{name,size,sha1}`) | zstd-compressed | protobuf `PackageMetadata{version=3}` |
+`.apkg` and `.colpkg` share these layouts. `.colpkg` represents the whole collection and is applied with replace semantics (FR-016).
+
