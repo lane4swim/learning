@@ -1,4 +1,4 @@
-# Recall (working title) — Implementation Plan v1.0
+# Recall (working title) — Implementation Plan v1.1
 Based on Specification v0.10 (`docs/specification.md`) · 2026-12-16 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
@@ -19,7 +19,7 @@ Specification v0.10 (status: draft, approved decisions D-01…D-31). 42 packages
 | Check | Result | Consequence |
 |---|---|---|
 | Spec version and status identified | v0.10, decisions D-01…D-31 confirmed by the owner | — |
-| Tech stack and test tooling confirmed | Yes: D-12 (Preact + Signals), D-13 (ADR-010), D-16 (IndexedDB), D-30 (npm, Node 24 LTS, TypeScript strict, Vite, ESLint + Prettier, Vitest, Playwright) | Gate commands are concrete (§3.3) |
+| Tech stack and test tooling confirmed | Yes: D-12 (Preact + Signals), D-13 (ADR-010), D-16 (IndexedDB), D-30 (npm, Node 24 LTS, TypeScript strict, Vite, ESLint + Prettier, Vitest, Playwright). Pinned in IU-001: TypeScript 6.0, Preact 10, ESLint 9, because typescript-eslint, @testing-library/preact and eslint-plugin-jsx-a11y do not support the newer majors yet | Gate commands are concrete (§3.3) |
 | No unresolved Critical findings in the spec quality report | None (Appendix C) | Plan is not provisional |
 | Every Must-FR has acceptance criteria | Most FRs have compact ACs; 37 Must-FRs had none or "—" | The package ACs here refine them; adopted into the spec through the test catalogue (§6.2) |
 | Every Must-FR AC has ≥ 1 test | Gaps closed by 143 new tests TC-101…TC-243 | Adopted into spec §14.3 in v0.10 |
@@ -77,7 +77,8 @@ Synthetic only (§14.2). DS-01 fixtures are committed per format version (IU-010
 |---|---|
 | NFR-PERF-001, -002, -004, -006, -007 | IU-050 (budgets); streaming design checked in IU-012, IU-016 |
 | NFR-PERF-003 | IU-034 (spike first, TC-054), IU-046 (scrolling), IU-050 |
-| NFR-PERF-005 | IU-038, IU-048 (lazy loading), IU-050 (budget check) |
+| NFR-PERF-005 | IU-038, IU-048 (lazy loading), IU-050 (budget check, incl. the Lighthouse performance budget of §13.3) |
+| FR-111 installability (Lighthouse, §13.3) | IU-004 (if it fits without new infrastructure, otherwise a follow-up) |
 | NFR-AVAIL-001/002/003 | IU-004 (offline), IU-002 + IU-022 (durability), IU-016 + IU-049 (recovery) |
 | NFR-SEC-001/002, NFR-PRIV-001/002 | IU-004 (CSP, origin), IU-031 (card isolation), IU-037 (media), IU-050 (TC-093) |
 | NFR-MAINT-001/002/003 | IU-001 (lint), coverage per domain package, IU-002 (repository layer) |
@@ -99,13 +100,21 @@ docs/                    specification, plan, backup-format/v<N>/, perf/, releas
 ```
 Unit tests sit next to the code (`*.test.ts`). Registration by `import.meta.glob` for RPC methods, io handlers, service-worker routes, views and message files means parallel packages never edit the same central file.
 
+### 3.7 Shared files
+
+A few files are touched by many packages and cannot belong to one write set: `package.json` and `package-lock.json` (dependencies, scripts), `tsconfig*.json` (a new config per execution context: `tsconfig.worker.json` for `src/worker/` and `src/shared/`, `tsconfig.sw.json` for `src/sw/`), and `src/main.tsx` (startup wiring). A package may change them only as listed in its *Shared files* row (plan.json: `sharedFiles`), and keeps the change minimal. The validator does not count shared files as write-set overlap, so parallel packages can still collide there. Rule: when another package merged first and the pull request conflicts, merge `main` into the branch (no rebase, no force-push), keep both sides' changes, regenerate `package-lock.json` with `npm install`, and rerun the gate. Merge order within a step: the package with the fewest shared files first.
+
+### 3.8 Prompts
+
+Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Pattern: Appendix B.
+
 ```
-PLAN STATUS — Recall — plan v1.0 (spec v0.10) — 2026-12-16
-Packages: 42 total · Ready 27 · Draft 13 · Blocked 2 · Done 0
+PLAN STATUS — Recall — plan v1.1 (spec v0.10) — 2026-12-16
+Packages: 42 total · Ready 26 · Draft 13 · Blocked 2 · Done 1
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: IU-001 (prompt in Appendix B); owner enables GitHub Pages
+Next step: IU-002, IU-004, IU-005 in parallel (prompts in docs/prompts/); merge IU-005 first
 ```
 
 ## 4. Plan overview
@@ -345,7 +354,7 @@ Field order per package: test-first sequence before implementation steps (TDD). 
 ### 5.1 P0 Foundations
 
 #### IU-001 Toolchain, CI and test harness
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step P0.1 · Parallel-safe with: —
+Status: Done · Spec v0.10 · Plan v1.1 · Phase P0 · EP-01 · Size M · Step P0.1 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -363,7 +372,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step 
 | Open items | None |
 
 #### IU-002 DB worker, RPC and writer lock
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step P0.2 · Parallel-safe with: IU-004, IU-005
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P0 · EP-02 · Size M · Step P0.2 · Parallel-safe with: IU-004, IU-005
 
 | Field | Content |
 |---|---|
@@ -373,6 +382,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step 
 | Acceptance criteria | **AC-IU-002-1** (§9.1, §9.5) → TC-107: Given the worker is running, when the page calls a registered method, a method that throws a coded error, and a method that throws an unexpected exception, then the responses are {ok:true,result}, {ok:false,error.code=<code>} and {ok:false,error.code=INTERNAL}.<br>**AC-IU-002-2** (§9.1) → TC-108: Given a long-running method, when it runs and the page calls cancel(id), then progress events arrive in order and the call ends with CANCELLED.<br>**AC-IU-002-3** (FR-003, §8.4.3) → TC-109: Given a command that writes to several stores, when one of its requests fails, then none of the stores is changed and the caller receives an error.<br>**AC-IU-002-4** (BR-066) → TC-110: Given IndexedDB contains recall-meta, recall-backups, the active recall-<id> and a leftover recall-<other>, when the worker starts, then the leftover database is deleted and the others are unchanged; on a fresh profile a database and the pointer are created.<br>**AC-IU-002-5** (§8.9, §13.4) → TC-111: Given the active database has a higher version than the app supports, when the worker opens it, then the call fails with DB_VERSION_NEWER and the database is unchanged.<br>**AC-IU-002-6** (FR-116, §11.4) → TC-112: Given two worker instances on the same origin, when the second requests the lock with steal and then writes, then the first is notified and rejects further writes with DB_LOCKED_ELSEWHERE; the second's write succeeds.<br>**AC-IU-002-7** (FR-007, FR-003, NFR-AVAIL-002) → TC-113, TC-114: Given a fresh profile, when the app starts, writes a record and the worker is terminated before reload, then persist() was requested once, storage.status reports the result, and the record is present after reload. |
 | Implementation steps | src/shared/rpc.ts: envelope, method type map, error type with codes of §9.5 (+ CANCELLED, spec v0.10).<br>src/worker/main.ts: message loop, serial command queue, method discovery via import.meta.glob('./rpc/methods/*.ts').<br>src/worker/rpc/methods/io.ts: import.inspect / import.run / export.run dispatching by `kind` to handlers discovered via import.meta.glob('../../services/io/*/handler.ts') (tested with a fake handler).<br>src/worker/store/: db.ts (open via pointer, version guard), pointer.ts (recall-meta, cleanup), tx.ts (command helper per §8.4.3 rules 1-4, durability 'strict' where supported), lock.ts (Web Locks + BroadcastChannel).<br>src/worker/services/storage.ts + methods/storage.ts: persist(), estimate().<br>src/ui/worker-client/: low-level client that spawns the worker and correlates responses (the signals-based client comes in IU-033). |
 | Write set | `src/shared/rpc.ts`, `src/shared/errors.ts`, `src/worker/main.ts`, `src/worker/rpc/`, `src/worker/store/db.ts`, `src/worker/store/pointer.ts`, `src/worker/store/tx.ts`, `src/worker/store/lock.ts`, `src/worker/services/storage.ts`, `src/ui/worker-client/`, `tests/integration/worker/`, `tests/e2e/durability.spec.ts` |
+| Shared files (§3.7) | package.json / package-lock.json (idb, fake-indexeddb); new tsconfig.worker.json (WebWorker lib) + exclude src/worker/ in tsconfig.app.json + typecheck script; src/main.tsx (start the worker client; e2e-mode-only test hook) |
 | Must not change | CI workflows, lint configuration, docs/ |
 | Dependencies | IU-001 (hard) |
 | Fixed decisions | idb (ISC) as the only IndexedDB wrapper (ADR-002); One method file per area under src/worker/rpc/methods/ and one handler per io kind under src/worker/services/io/<kind>/, both discovered by import.meta.glob: later packages never edit a central registry; Error codes of §9.5; Lock name recall-db-writer (§11.4) |
@@ -381,16 +391,17 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step 
 | Open items | None |
 
 #### IU-004 PWA shell: manifest, service worker, CSP, offline
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step P0.2 · Parallel-safe with: IU-002, IU-005
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P0 · EP-01 · Size M · Step P0.2 · Parallel-safe with: IU-002, IU-005
 
 | Field | Content |
 |---|---|
 | Objective | The app is installable, starts offline after the first visit, serves deep links offline, enforces the CSP of §12.3 through a meta tag, and signals new versions to the page without reloading on its own. |
-| Traceability | FR-111, FR-112, FR-113, NFR-SEC-002, NFR-PRIV-001, NFR-AVAIL-001, §9.4, §11.5, §12.3, §13.2, IOS-11, D-21, TC-070 |
+| Traceability | FR-111, FR-112, FR-113, NFR-SEC-002, NFR-PRIV-001, NFR-AVAIL-001, §13.3 Lighthouse installable check (if it fits without new infrastructure), §9.4, §11.5, §12.3, §13.2, IOS-11, D-21, TC-070 |
 | Test-first sequence | 1. TC-115 (unit) Built manifest: name, short_name, start_url './', scope './', display standalone, icons 192/512 + maskable, file_handlers as §9.4 — red: no manifest in the build · 2. TC-116 (unit) Built index.html: CSP meta equal to §12.3, viewport-fit=cover, apple-touch-icon and apple-mobile-web-app tags; 404.html is byte-identical to index.html — red: tags and 404.html missing · 3. TC-070 (e2e) TC-070 (shell part): after the first load, the app shell and a deep link (/learning/stats) load with the network offline — red: no service worker · 4. TC-117 (e2e) Update: when a second build is deployed, the page receives an update-available event; nothing reloads until applyUpdate() is called, which activates the new worker and reloads — red: no update handling · 5. TC-118 (e2e) An inline script and an inline event handler injected into the page do not run and raise securitypolicyviolation — red: CSP not set · 6. TC-119 (e2e) During the first load and an offline restart no request leaves the origin — red: request log check missing |
 | Acceptance criteria | **AC-IU-004-1** (FR-111, §9.4) → TC-115, TC-116: Given the production build, when the manifest and index.html are inspected, then all manifest members of §9.4 and the Apple tags are present and Lighthouse reports the app as installable.<br>**AC-IU-004-2** (FR-112, TC-070, §13.2) → TC-070, TC-116: Given the app was loaded once, when the network goes offline and the user reloads or opens /learning/stats directly, then the app shell renders with the right route.<br>**AC-IU-004-3** (FR-113) → TC-117: Given a newer build is published while the app is open, when the service worker finds it, then the page gets update-available and keeps running; only applyUpdate() activates and reloads.<br>**AC-IU-004-4** (NFR-SEC-002, §12.3) → TC-118: Given the CSP meta tag is active, when an inline script or event-handler attribute is injected, then it does not run and a CSP violation is reported.<br>**AC-IU-004-5** (NFR-PRIV-001) → TC-119: Given a first load followed by an offline restart, when all requests are recorded, then every request targets the app origin. |
 | Implementation steps | public/manifest.webmanifest and placeholder icons ('Recall' placeholder name, OQ-002).<br>index.html head: CSP meta (§12.3), viewport, Apple tags; post-build step copies index.html to 404.html.<br>src/sw/: precache of hashed assets, network-first index.html with cache fallback, navigation fallback for deep links, routes split into src/sw/routes/*.ts so IU-037 can add the media route without touching the core.<br>src/ui/pwa/register.ts: registration with scope /learning/, update detection, applyUpdate(); exposes events only (the banner UI is IU-033). |
 | Write set | `public/manifest.webmanifest`, `public/icons/`, `index.html`, `vite.config.ts`, `src/sw/sw.ts`, `src/sw/routes/precache.ts`, `src/ui/pwa/`, `scripts/postbuild.mjs`, `tests/e2e/pwa/`, `tests/unit/build-output/` |
+| Shared files (§3.7) | package.json / package-lock.json (service-worker tooling, postbuild step); new tsconfig.sw.json (WebWorker lib) + exclude src/sw/ in tsconfig.app.json + typecheck script; src/main.tsx (register the service worker) |
 | Must not change | src/worker/, src/ui/state/, CI workflows |
 | Dependencies | IU-001 (hard) |
 | Fixed decisions | CSP text of §12.3 delivered as a meta tag (§13.2); Network-first for index.html, cache-first for hashed assets (§11.5); No automatic reload (FR-113) |
@@ -399,7 +410,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step 
 | Open items | None |
 
 #### IU-005 App frame: navigation, routing, i18n, theme tokens
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step P0.2 · Parallel-safe with: IU-002, IU-004
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P0 · EP-01 · Size M · Step P0.2 · Parallel-safe with: IU-002, IU-004
 
 | Field | Content |
 |---|---|
@@ -409,6 +420,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step 
 | Acceptance criteria | **AC-IU-005-1** (§10.1, ADR-010 rule 9) → TC-120: Given the app is open, when the user follows a link, uses back/forward, or opens any §10.1 path directly, then the route signal and the rendered view match the URL; unknown paths show the not-found view.<br>**AC-IU-005-2** (FR-121, NFR-L10N-001) → TC-121: Given a device language of de-AT, en-GB or fr, when the app starts, then the UI is in German, English and English respectively, and plural messages are correct.<br>**AC-IU-005-3** (FR-121) → TC-122: Given a message key missing from one locale, when CI runs the coverage check, then CI fails naming the key and locale.<br>**AC-IU-005-4** (NFR-COMP-003, §10.7) → TC-123: Given viewports of 320, 800 and 1280 px, when the frame renders, then navigation is a bottom bar below 640 px and a left rail from 1024 px, and all items are reachable by keyboard.<br>**AC-IU-005-5** (NFR-A11Y-001, NFR-A11Y-003, §10.8) → TC-124, TC-125: Given light, dark and reduced-motion preferences, when the frame renders, then axe reports no AA violations, dark tokens apply in dark mode and transitions are off with reduced motion. |
 | Implementation steps | src/ui/state/routeStore.ts (History API sync, base path aware).<br>src/ui/routes.ts: route table → lazy views; one folder per view under src/ui/views/<view>/ with a placeholder; later packages replace only their own folder.<br>src/ui/i18n/: locale detection, ICU formatter, message files per area per locale (src/ui/i18n/<locale>/<area>.json, discovered by glob).<br>src/ui/styles/: tokens (CSS custom properties), light/dark, safe-area insets, 44 px touch targets.<br>src/ui/components/nav/ and src/ui/app/Frame.tsx; App.tsx mounts the frame. |
 | Write set | `src/ui/state/routeStore.ts`, `src/ui/routes.ts`, `src/ui/views/`, `src/ui/i18n/`, `src/ui/styles/`, `src/ui/components/nav/`, `src/ui/app/Frame.tsx`, `src/ui/app/App.tsx`, `scripts/check-i18n.mjs`, `tests/e2e/frame/` |
+| Shared files (§3.7) | package.json / package-lock.json (i18n library if any, @axe-core/playwright; check-i18n in the check script) |
 | Must not change | index.html, vite.config.ts, src/worker/, src/sw/ |
 | Dependencies | IU-001 (hard) |
 | Fixed decisions | ADR-010 conventions; ICU message format (NFR-L10N-001); Routes of §10.1; One view folder per route; one message file per area and locale |
@@ -417,7 +429,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step 
 | Open items | None |
 
 #### IU-003 Collection schema, record types, ids and migrations
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step P0.3 · Parallel-safe with: IU-033
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P0 · EP-02 · Size M · Step P0.3 · Parallel-safe with: IU-033
 
 | Field | Content |
 |---|---|
@@ -435,7 +447,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step 
 | Open items | None |
 
 #### IU-006 Derived note fields and stock collection content
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step P0.4 · Parallel-safe with: —
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P0 · EP-02 · Size M · Step P0.4 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -453,7 +465,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-02 · Size M · Step 
 | Open items | None |
 
 #### IU-033 UI state foundation: RPC client, toasts, lock and update banners
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step P0.3 · Parallel-safe with: IU-003
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P0 · EP-01 · Size M · Step P0.3 · Parallel-safe with: IU-003
 
 | Field | Content |
 |---|---|
@@ -473,7 +485,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P0 · EP-01 · Size M · Step 
 ### 5.2 P1 Study MVP
 
 #### IU-030 Template engine, cloze, card generation and render service
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-04 · Size L · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-032, IU-035, IU-037
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-04 · Size L · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-032, IU-035, IU-037
 
 | Field | Content |
 |---|---|
@@ -491,7 +503,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-04 · Size L · Step 
 | Open items | None |
 
 #### IU-037 Media store and service-worker media route
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-06 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-032, IU-035
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-06 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-032, IU-035
 
 | Field | Content |
 |---|---|
@@ -509,7 +521,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-06 · Size M · Step 
 | Open items | None |
 
 #### IU-035 Daily statistics aggregates
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-08 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-032, IU-037
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-08 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-032, IU-037
 
 | Field | Content |
 |---|---|
@@ -527,7 +539,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-08 · Size M · Step 
 | Open items | None |
 
 #### IU-020 Day number, rollover and queue builder
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size L · Step P1.1 · Parallel-safe with: IU-012, IU-021, IU-030, IU-032, IU-035, IU-037
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size L · Step P1.1 · Parallel-safe with: IU-012, IU-021, IU-030, IU-032, IU-035, IU-037
 
 | Field | Content |
 |---|---|
@@ -545,7 +557,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size L · Step 
 | Open items | None |
 
 #### IU-021 SM-2 answer function, fuzz, leech and revlog
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-030, IU-032, IU-035, IU-037
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-030, IU-032, IU-035, IU-037
 
 | Field | Content |
 |---|---|
@@ -563,7 +575,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step 
 | Open items | None |
 
 #### IU-023 FSRS scheduling, memory state and synthetic histories
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-031, IU-040
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size M · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-031, IU-040
 
 | Field | Content |
 |---|---|
@@ -581,7 +593,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step 
 | Open items | None |
 
 #### IU-024 Study session service: start, answer, waiting, leech
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size L · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-015, IU-017
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size L · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-015, IU-017
 
 | Field | Content |
 |---|---|
@@ -599,7 +611,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size L · Step 
 | Open items | None |
 
 #### IU-025 Card actions and undo
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step P1.4 · Parallel-safe with: IU-034
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size M · Step P1.4 · Parallel-safe with: IU-034
 
 | Field | Content |
 |---|---|
@@ -617,7 +629,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step 
 | Open items | None |
 
 #### IU-010 CSV/TSV import and TSV export (worker)
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size L · Step P1.2 · Parallel-safe with: IU-016, IU-023, IU-031, IU-040
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-03 · Size L · Step P1.2 · Parallel-safe with: IU-016, IU-023, IU-031, IU-040
 
 | Field | Content |
 |---|---|
@@ -635,7 +647,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size L · Step 
 | Open items | None |
 
 #### IU-012 Backup writer and backup format v1
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size M · Step P1.1 · Parallel-safe with: IU-020, IU-021, IU-030, IU-032, IU-035, IU-037
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-03 · Size M · Step P1.1 · Parallel-safe with: IU-020, IU-021, IU-030, IU-032, IU-035, IU-037
 
 | Field | Content |
 |---|---|
@@ -653,7 +665,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size M · Step 
 | Open items | None |
 
 #### IU-016 Backup validation and atomic restore
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size L · Step P1.2 · Parallel-safe with: IU-010, IU-023, IU-031, IU-040
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-03 · Size L · Step P1.2 · Parallel-safe with: IU-010, IU-023, IU-031, IU-040
 
 | Field | Content |
 |---|---|
@@ -671,7 +683,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size L · Step 
 | Open items | None |
 
 #### IU-014 Automatic backups and retention
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-09 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-015, IU-017, IU-024
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-09 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-015, IU-017, IU-024
 
 | Field | Content |
 |---|---|
@@ -689,7 +701,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-09 · Size M · Step 
 | Open items | None |
 
 #### IU-015 Test data generators DS-02 and DS-06
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-017, IU-024
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-017, IU-024
 
 | Field | Content |
 |---|---|
@@ -707,7 +719,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size M · Step 
 | Open items | None |
 
 #### IU-034 Search engine: parser, index planner, streaming executor
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-07 · Size L · Step P1.4 · Parallel-safe with: IU-025
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-07 · Size L · Step P1.4 · Parallel-safe with: IU-025
 
 | Field | Content |
 |---|---|
@@ -725,7 +737,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-07 · Size L · Step 
 | Open items | None |
 
 #### IU-040 Deck list, deck overview and deck management
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-023, IU-031
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size M · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-023, IU-031
 
 | Field | Content |
 |---|---|
@@ -743,7 +755,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size M · Step 
 | Open items | None |
 
 #### IU-031 Card view: sanitiser, CSS scoping, Shadow DOM, audio, type-answer
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-04 · Size L · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-023, IU-040
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-04 · Size L · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-023, IU-040
 
 | Field | Content |
 |---|---|
@@ -761,7 +773,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-04 · Size L · Step 
 | Open items | None |
 
 #### IU-013 Import screen: CSV mapping and backup restore
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-014, IU-015, IU-017, IU-024
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-014, IU-015, IU-017, IU-024
 
 | Field | Content |
 |---|---|
@@ -779,7 +791,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size M · Step 
 | Open items | None |
 
 #### IU-017 Export screen and file delivery
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size S · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-015, IU-024
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-03 · Size S · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-015, IU-024
 
 | Field | Content |
 |---|---|
@@ -797,7 +809,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-03 · Size S · Step 
 | Open items | None |
 
 #### IU-032 iOS install guidance, safe areas and About screen
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-01 · Size S · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-035, IU-037
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-01 · Size S · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-035, IU-037
 
 | Field | Content |
 |---|---|
@@ -815,7 +827,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-01 · Size S · Step 
 | Open items | None |
 
 #### IU-022 Review screen and congratulations
-Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size L · Step P1.5 · Parallel-safe with: —
+Status: Ready · Spec v0.10 · Plan v1.1 · Phase P1 · EP-05 · Size L · Step P1.5 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -835,7 +847,7 @@ Status: Ready · Spec v0.10 · Plan v1.0 · Phase P1 · EP-05 · Size L · Step 
 ### 5.3 P2 Authoring (compact, refined in plan v1.1)
 
 #### IU-041 Notes service: add, update, delete, tags, duplicates
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size M · Step P2.1 · Parallel-safe with: IU-045
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-06 · Size M · Step P2.1 · Parallel-safe with: IU-045
 
 | Field | Content |
 |---|---|
@@ -852,7 +864,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size M · Step 
 | Open items | None |
 
 #### IU-042 Add/Edit note screen, field editor, media and preview
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size L · Step P2.2 · Parallel-safe with: IU-043
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-06 · Size L · Step P2.2 · Parallel-safe with: IU-043
 
 | Field | Content |
 |---|---|
@@ -869,7 +881,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size L · Step 
 | Open items | None |
 
 #### IU-043 Note type service: fields, templates, CSS
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size M · Step P2.2 · Parallel-safe with: IU-042
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-06 · Size M · Step P2.2 · Parallel-safe with: IU-042
 
 | Field | Content |
 |---|---|
@@ -886,7 +898,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size M · Step 
 | Open items | None |
 
 #### IU-044 Note types and template editor screens
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size M · Step P2.3 · Parallel-safe with: IU-046
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-06 · Size M · Step P2.3 · Parallel-safe with: IU-046
 
 | Field | Content |
 |---|---|
@@ -903,7 +915,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-06 · Size M · Step 
 | Open items | None |
 
 #### IU-045 Deck options: presets service and screen
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-05 · Size M · Step P2.1 · Parallel-safe with: IU-041
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-05 · Size M · Step P2.1 · Parallel-safe with: IU-041
 
 | Field | Content |
 |---|---|
@@ -920,7 +932,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-05 · Size M · Step 
 | Open items | None |
 
 #### IU-046 Browser: search, list and bulk actions
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-07 · Size L · Step P2.3 · Parallel-safe with: IU-044
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-07 · Size L · Step P2.3 · Parallel-safe with: IU-044
 
 | Field | Content |
 |---|---|
@@ -937,7 +949,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-07 · Size L · Step 
 | Open items | None |
 
 #### IU-047 Browser extras: card info, find and replace, reset and reposition
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-07 · Size M · Step P2.4 · Parallel-safe with: —
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P2 · EP-07 · Size M · Step P2.4 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -956,7 +968,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P2 · EP-07 · Size M · Step 
 ### 5.4 P3 Release 1 (compact, refined in plan v1.1)
 
 #### IU-048 Statistics service and screen
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-08 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-049, IU-052
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P3 · EP-08 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-049, IU-052
 
 | Field | Content |
 |---|---|
@@ -973,7 +985,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-08 · Size M · Step 
 | Open items | None |
 
 #### IU-049 Backups screen, check collection and storage display
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-052
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-052
 
 | Field | Content |
 |---|---|
@@ -990,7 +1002,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size M · Step 
 | Open items | None |
 
 #### IU-052 Settings screen and wipe
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-049
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-049
 
 | Field | Content |
 |---|---|
@@ -1007,7 +1019,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size M · Step 
 | Open items | None |
 
 #### IU-038 MathJax rendering
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-04 · Size S · Step P3.1 · Parallel-safe with: IU-039, IU-048, IU-049, IU-052
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P3 · EP-04 · Size S · Step P3.1 · Parallel-safe with: IU-039, IU-048, IU-049, IU-052
 
 | Field | Content |
 |---|---|
@@ -1024,7 +1036,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-04 · Size S · Step 
 | Open items | None |
 
 #### IU-039 FSRS parameter optimiser
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-05 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-048, IU-049, IU-052
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P3 · EP-05 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-048, IU-049, IU-052
 
 | Field | Content |
 |---|---|
@@ -1041,12 +1053,12 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-05 · Size M · Step 
 | Open items | None |
 
 #### IU-050 Release 1 verification: journeys, performance, privacy, accessibility
-Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size L · Step P3.2 · Parallel-safe with: —
+Status: Draft · Spec v0.10 · Plan v1.1 · Phase P3 · EP-09 · Size L · Step P3.2 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
 | Objective | The release-1 build passes the E2E journeys of all workflows, the performance budgets on DS-06, the privacy and accessibility checks, the bundle budget and the coverage thresholds. |
-| Traceability | WF-01, WF-02, WF-03, WF-05, WF-06, WF-07, NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-005, NFR-PERF-006, NFR-PERF-007, NFR-PRIV-001, NFR-A11Y-001, NFR-MAINT-001, TC-080, TC-081, TC-082, TC-093, SC-1, SC-2, SC-3 |
+| Traceability | WF-01, WF-02, WF-03, WF-05, WF-06, WF-07, NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-005, NFR-PERF-006, NFR-PERF-007, NFR-PRIV-001, NFR-A11Y-001, NFR-MAINT-001, §13.3 Lighthouse performance budget, TC-080, TC-081, TC-082, TC-093, SC-1, SC-2, SC-3 |
 | Test-first sequence | 1. TC-080 (nfr) TC-080…TC-082: performance budgets on DS-06 in CI engines; owner's iPhone run via the bench page recorded — red: budgets not measured · 2. TC-093 (e2e) TC-093: no request leaves the origin during a full study session with DS-03 decks containing remote images — red: privacy test missing · 3. TC-241 (e2e) Journey suite WF-01…WF-07 on three engines — red: suite missing · 4. TC-242 (e2e) axe on every screen in both languages and themes; manual screen-reader pass documented — red: a11y suite missing |
 | Acceptance criteria | **AC-IU-050-1** (NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-007, TC-080) → TC-080: Given DS-06, when the performance suite runs, then every budget is met in CI and the iPhone figures are recorded.<br>**AC-IU-050-2** (NFR-PRIV-001, TC-093) → TC-093: Given a full study session, when requests are recorded, then all stay on the origin.<br>**AC-IU-050-3** (SC-1, SC-2, SC-3) → TC-241: Given the release candidate, when the journey suite runs, then all journeys pass on three engines.<br>**AC-IU-050-4** (NFR-A11Y-001, NFR-PERF-005, NFR-MAINT-001) → TC-242: Given the release candidate, when axe, bundle and coverage checks run, then no AA violations, initial JS ≤ 250 kB gzip, coverage thresholds met. |
 | Write set | `tests/e2e/journeys/`, `tests/perf/`, `docs/perf/release-1.md` |
@@ -1058,7 +1070,7 @@ Status: Draft · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size L · Step 
 | Open items | None |
 
 #### IU-051 Release 1 readiness: real devices, name, tag deploy
-Status: Blocked · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
+Status: Blocked · Spec v0.10 · Plan v1.1 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -1077,7 +1089,7 @@ Status: Blocked · Spec v0.10 · Plan v1.0 · Phase P3 · EP-09 · Size S · Ste
 ### 5.5 After release 1
 
 #### IU-036 Stroke-order component {{strokes:…}}
-Status: Blocked · Spec v0.10 · Plan v1.0 · Phase later · EP-04 · Size L · Step later.1 · Parallel-safe with: —
+Status: Blocked · Spec v0.10 · Plan v1.1 · Phase later · EP-04 · Size L · Step later.1 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -1369,7 +1381,7 @@ Existing spec tests (TC-001…TC-100) are used under their own ids in the packag
 ## 9. Plan review report
 
 ```
-PLAN REVIEW — plan v1.0 / spec v0.10
+PLAN REVIEW — plan v1.1 / spec v0.10 (unchanged since v1.0)
 Critical: 0
 Major: 1 — P2/P3 packages are compact (by decision); they need full detail (steps, more negative cases) before they start → plan v1.1 after P1
 Minor: 3 — L-sized packages (IU-010, IU-016, IU-020, IU-024, IU-030, IU-031, IU-034, IU-022, IU-042, IU-046, IU-050) may need two sessions;
@@ -1386,6 +1398,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | Plan | Spec | Date | Change | Affected IUs | Reason |
 |---|---|---|---|---|---|
 | 1.0 | 0.10 | 2026-12-16 | First plan: 42 packages, P0/P1 full detail, P2/P3 compact | all | Owner request |
+| 1.1 | 0.10 | 2026-12-16 | IU-001 done (PR #2, deployed; TC-106 green). Shared-files rule §3.7 and `sharedFiles` for IU-002, IU-004, IU-005; prompts in `docs/prompts/` (§3.8); Lighthouse owners named (IU-004 installability, IU-050 performance budget); version pins of IU-001 recorded in §2.2 | IU-001, IU-002, IU-004, IU-005, IU-050 | Parallel start of P0.2; IU-001 report |
 
 ---
 
@@ -1426,6 +1439,8 @@ npm ci · npm run check (lint, typecheck, test, build, i18n, licences) · npm ru
 ```
 
 ## Appendix B — Agent prompt for IU-001 (first package)
+
+This is the pattern for every package prompt. The prompts actually used are in `docs/prompts/` (IU-001, IU-002, IU-004, IU-005 so far).
 
 ```markdown
 # Task IU-001 — Toolchain, CI and test harness
