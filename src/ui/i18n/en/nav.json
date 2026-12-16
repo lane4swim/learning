@@ -9,5 +9,6 @@
   "import": "Import",
   "export": "Export",
   "backups": "Backups",
-  "settings": "Settings"
+  "settings": "Settings",
+  "help": "Help"
 }

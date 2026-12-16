@@ -13,6 +13,7 @@
   "export": "Export",
   "settings": "Settings",
   "backups": "Backups",
+  "help": "Help",
   "notFound": "Page not found",
   "notFoundText": "There is no screen at this address.",
   "backToDecks": "Back to the decks"

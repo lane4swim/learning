@@ -17,6 +17,7 @@ export type RouteName =
   | 'export'
   | 'settings'
   | 'backups'
+  | 'help'
   | 'not-found';
 
 export interface Route {
@@ -33,7 +34,10 @@ export interface RouteTarget {
   query?: Record<string, string>;
 }
 
-/** Path patterns below the base; ":name" segments are params. `notetypes` has a list and a detail form. */
+/**
+ * Path patterns below the base; ":name" segments are params. `notetypes` has a list and a detail
+ * form, and `help` is an addition to §10.1 (owner decision 2026-12-16, pending a spec update).
+ */
 export const ROUTE_PATTERNS: ReadonlyArray<readonly [RouteTarget['name'], string]> = [
   ['decks', ''],
   ['deck', 'deck/:id'],
@@ -49,6 +53,7 @@ export const ROUTE_PATTERNS: ReadonlyArray<readonly [RouteTarget['name'], string
   ['export', 'export'],
   ['settings', 'settings'],
   ['backups', 'backups'],
+  ['help', 'help'],
 ];
 
 function normaliseBase(base: string): string {

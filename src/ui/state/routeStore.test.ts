@@ -20,6 +20,7 @@ describe('TC-120 parsePath (§10.1 routes under /learning/)', () => {
     ['/learning/export', 'export', {}],
     ['/learning/settings', 'settings', {}],
     ['/learning/backups', 'backups', {}],
+    ['/learning/help', 'help', {}],
   ])('%s → %s', (path, name, params) => {
     expect(parsePath(path, '', BASE)).toMatchObject({ name, params });
   });

@@ -23,6 +23,7 @@ export const VIEWS: Readonly<Record<RouteName, () => ViewModule>> = {
   export: () => import('./views/export'),
   settings: () => import('./views/settings'),
   backups: () => import('./views/backups'),
+  help: () => import('./views/help'),
   'not-found': () => import('./views/not-found'),
 };
 
@@ -41,5 +42,6 @@ export const TITLES: Readonly<Record<RouteName, string>> = {
   export: 'views.export',
   settings: 'views.settings',
   backups: 'views.backups',
+  help: 'views.help',
   'not-found': 'views.notFound',
 };
