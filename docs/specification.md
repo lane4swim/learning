@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.7 |
+| **Version** | 0.8 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-18). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-20). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -29,6 +29,7 @@
 | 0.5 | 2026-12-16 | D-13: Signals-first UI state convention confirmed | ADR-010, §7.13 | Product owner confirmation |
 | 0.6 | 2026-12-16 | D-14…D-16: Anki package import/export deferred (EP-11), CSV/TSV kept; new JSON backup format; storage moved from SQLite/OPFS to IndexedDB. Chapter 8 rewritten; Anki format reference moved to Appendix F; search and statistics redesigned for IndexedDB (ADR-012); table formatting fixed in FR-097, NFR-MAINT and NFR-A11Y | D-03, C-02, C-08, BO-01, BO-02, BO-06, FR-001, FR-004, FR-005, FR-009, FR-010…FR-024, FR-034, FR-043, FR-065, FR-085, FR-112, FR-114, FR-117, FR-118, FR-132…FR-134, US-002, US-013, US-016, US-017, UC-001, UC-003, WF-02, WF-03, WF-05, WF-07, NFR-PERF-003…006, NFR-MAINT-001/003, NFR-COMP-002/005, IOS-02, §7, ADR-002, ADR-005, ADR-009, ADR-011, ADR-012, §8, §9, BR-060…BR-071, §11.3, §11.7, §12, §13, §14, §15, §16, Appendix F | Product owner decision after the storage-format comparison |
 | 0.7 | 2026-12-16 | D-17: deck-scoped export/merge (FR-134) not in release 1. D-18: EP-11 (Anki packages) scheduled after release 1, no date yet | FR-134, OQ-017, OQ-018, EP-11, §8.5, API-020, SCR-012, §15.1 | Product owner answers to v0.6 |
+| 0.8 | 2026-12-16 | D-19: SVG allowed as card content with an explicit rule (BR-056); media served with a sandbox CSP and SVG files cleaned when stored (FR-135, FR-136, SEC-008). D-20: stroke-order component as Could for a later release (FR-137) | BR-054, BR-056, FR-135…FR-137, SEC-008, §7.3, §7.6, §9.3, TC-094…TC-097, IU-031, IU-036, RISK-016, OQ-019 | Product owner request |
 
 ---
 
@@ -140,6 +141,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-16 | Storage: IndexedDB instead of SQLite | 2026-12-16 | ADR-002, §8.4, ADR-012 |
 | D-17 | Deck-scoped export/merge (FR-134) is not part of release 1 | 2026-12-16 | FR-134, §8.5, API-020, SCR-012 |
 | D-18 | Anki package import/export (EP-11) is scheduled after release 1; no date yet | 2026-12-16 | EP-11, §15.1, BO-01, BO-02 |
+| D-19 | SVG may be used as card content (inline and as media); media files are served so that they can never run as a page, and SVG files are cleaned when stored | 2026-12-16 | BR-056, FR-135, FR-136, SEC-008 |
+| D-20 | Stroke-by-stroke animation and practice for non-Latin scripts: Could, for a later release | 2026-12-16 | FR-137, IU-036 |
 
 ---
 
@@ -286,6 +289,8 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-053 | Media names are normalised as in Anki (NFC Unicode, reserved characters removed, length capped); identical content reuses the same file (checksum). | M | — |
 | FR-054 | "Check media": list unused and missing media, delete unused files. | S | — |
 | FR-055 | "Empty cards": list and delete cards whose front renders empty. | S | — |
+| FR-135 | The service worker shall serve every `/media/<name>` response with `Content-Security-Policy: sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; media-src 'self'`, `X-Content-Type-Options: nosniff` and a MIME type derived from the file extension (allowlist; anything else as `application/octet-stream`). A media file opened directly as a page (e.g. through a link in a card) therefore cannot run scripts or reach app data `[CONFIRMED D-19]`. | M | TC-094. |
+| FR-136 | SVG media files shall be cleaned when they are stored (FR-052, CSV import, backup restore) with the SVG rule of BR-056; the stored file is the cleaned one, and the import report lists files that were changed. | M | TC-096. |
 
 ### 3.7 M6 Card Rendering
 | ID | Requirement | Pri | Acceptance criteria |
@@ -302,6 +307,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-065 | Legacy LaTeX `[latex]`/`[$]` shows pre-generated images from the media folder when present; otherwise the source. | Deferred (EP-11) | — |
 | FR-066 | `{{tts lang:Field}}` via the Web Speech API. | C | — |
 | FR-067 | Card preview (front/back) in the editor and template editor. | M | — |
+| FR-137 | Stroke order: a template filter `{{strokes:Field}}` that the card view replaces with an app component. For each character in the field it shows the strokes in order from SVG stroke data, with next/previous stroke, replay and speed controls; a later mode lets the learner draw each stroke and get feedback. Runs as app code, not card script (D-07). Stroke data comes from media files supplied by the user or from an optional downloadable data pack (OQ-019) `[CONFIRMED D-20]`. | C (later release) | TC-097. |
 
 ### 3.8 M7 Study Session
 | ID | Requirement | Pri | Acceptance criteria |
@@ -668,7 +674,7 @@ flowchart TB
 | Backup and text import/export | JSON backup format (§8.5) via streaming ZIP and JSON Lines; CSV/TSV parser and writer (§8.6) | Worker only |
 | Repository layer | All IndexedDB access: stores, indexes, transactions, migrations (§8.4.3, §8.9) | `src/worker/store/` (NFR-MAINT-003); the Anki mapping of EP-11 will sit next to it |
 | Card view | Sanitise rendered HTML (BR-054), attach it to a Shadow DOM with the scoped note type CSS, provide type-answer input, audio buttons, MathJax | ADR-006, §12 |
-| Service worker | Precache the shell, serve `/media/<name>` from the IndexedDB `media` store with `Range` support, update flow | Workbox or hand-written (developer discretion) |
+| Service worker | Precache the shell, serve `/media/<name>` from the IndexedDB `media` store with `Range` support and the security headers of FR-135, update flow | Workbox or hand-written (developer discretion) |
 
 ### 7.4 Communication
 Main ↔ Worker: `postMessage` with a typed RPC envelope `{id, method, params}` → `{id, result | error}`. The card view is part of the app document, so it needs no messaging. Service worker ↔ pages: `postMessage` for update notifications.
@@ -686,6 +692,7 @@ Media: `<img>`/`<audio>` in the card view request `/media/x.jpg` → the service
 | Web Crypto (`crypto.subtle`) | SHA-1 (media), SHA-256 (backup checksums) | Built-in | — |
 | ts-fsrs | FSRS scheduling reference | MIT | Own implementation per the FSRS spec |
 | DOMPurify | Sanitise card HTML (BR-054), editor content and deck descriptions | Apache-2.0/MPL-2.0 | — |
+| Hanzi Writer (candidate for FR-137, later) | Stroke animation and writing practice | MIT | Own component on KanjiVG / Make Me a Hanzi data |
 | MathJax 3 | Math rendering | Apache | KaTeX (does not support all MathJax syntax) |
 All dependencies must have AGPL-3.0-compatible licences (checked in CI, §13.3).
 
@@ -990,7 +997,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 `RenderedCard`: `{cardId, side: 'front' | 'back', html, css, bodyClasses[], audio: string[], typeAnswer?: {expected?: string, comparison?: string}, nextIntervals?: [again, hard, good, easy] (labels)}`.
 
 ### 9.3 Card view contract
-Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes `css` (BR-055), attaches both to its shadow root with the root classes `card cardN [nightMode night_mode] [mobile]`, replaces `[sound:…]` placeholders with app-controlled play buttons, and inserts the type-answer input where the template placed `{{type:…}}`. Output events (to the review screen): `typed(value)`, `audioPlayed(name)`, `contentRemoved(kinds[])` (for the FR-063 indicator). Key presses bubble to the app normally; while the type-answer input has focus, only Enter is handled by the app.
+Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes `css` (BR-055), attaches both to its shadow root with the root classes `card cardN [nightMode night_mode] [mobile]`, replaces `[sound:…]` placeholders with app-controlled play buttons, and inserts the type-answer input where the template placed `{{type:…}}`, and (later, FR-137) the stroke-order component where it placed `{{strokes:…}}`. Output events (to the review screen): `typed(value)`, `audioPlayed(name)`, `contentRemoved(kinds[])` (for the FR-063 indicator). Key presses bubble to the app normally; while the type-answer input has focus, only Enter is handled by the app.
 
 ### 9.4 PWA platform integration
 `manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "/import", accept: {"application/zip": [".recall"], "text/csv": [".csv"], "text/tab-separated-values": [".tsv"], "text/plain": [".txt"]}}]` (Chromium-only, FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
@@ -1157,8 +1164,9 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 - **BR-051 Card generation (cloze).** One card per distinct N in `{{cN::…}}` across all fields referenced by `{{cloze:Field}}` (N ≥ 1, `ord` = N−1). Notes with no cloze → error "no cloze found" (an add is refused; an edit warns).
 - **BR-052 Sort field.** `sfld` = the HTML-stripped value of field `sortf`; numeric strings are stored as numbers (Anki behaviour) `[ASSUMPTION]`.
 - **BR-053 HTML stripping** (for `sfld`, `csum`, search "nc"): remove tags, decode entities, replace media references with their file names, trim.
-- **BR-054 Card sanitisation** (D-07, ADR-006). Before display, the rendered card HTML passes an allowlist sanitiser (DOMPurify, fixed configuration under test). It removes: `script`, `iframe`, `frame`, `object`, `embed`, `applet`, `form`, `base`, `meta`, `link`, `template`, SVG `foreignObject`/`animate`/`set`/`script`, all `on*` attributes, `srcdoc`, and URLs with schemes other than relative names, `data:` (images/fonts only) and `blob:`. It keeps formatting, tables, lists, `img`, `audio`, `video`, `ruby`, `details`, `style` elements and `style`/`class` attributes. Relative media names are rewritten to `/media/<encoded name>`; `http(s)` URLs are replaced by a placeholder (NFR-PRIV-002). The sanitiser returns the kinds of removed content (for FR-063). The stored data is never modified.
+- **BR-054 Card sanitisation** (D-07, ADR-006). Before display, the rendered card HTML passes an allowlist sanitiser (DOMPurify, fixed configuration under test). It removes: `script`, `iframe`, `frame`, `object`, `embed`, `applet`, `form`, `base`, `meta`, `link`, `template`, SVG elements per BR-056, all `on*` attributes, `srcdoc`, and URLs with schemes other than relative names, `data:` (images/fonts only) and `blob:`. It keeps formatting, tables, lists, `img`, `audio`, `video`, `ruby`, `details`, `style` elements and `style`/`class` attributes. Relative media names are rewritten to `/media/<encoded name>`; `http(s)` URLs are replaced by a placeholder (NFR-PRIV-002). The sanitiser returns the kinds of removed content (for FR-063). The stored data is never modified.
 - **BR-055 Card CSS scoping.** The note type CSS (and `<style>` elements in the card) are rewritten before they are attached to the shadow root: selectors `html`, `body` and `:root` → the card root element (which carries `card`, `cardN`, `nightMode`, …); `.card` stays valid; `@import` rules are removed; relative `url(...)` → `/media/…`; remote `url(...)` removed; `@font-face` rules are moved to a document-level stylesheet with media URLs. The card root has `contain: layout paint` and `isolation: isolate`, so fixed or absolutely positioned content and z-index cannot cover the app UI.
+- **BR-056 SVG content** (D-19). *Inline SVG* in fields and templates is kept by the sanitiser with: the elements `svg`, `g`, `defs`, `symbol`, `use`, `path`, `line`, `polyline`, `polygon`, `rect`, `circle`, `ellipse`, `text`, `tspan`, `title`, `desc`, `clipPath`, `mask`, `linearGradient`, `radialGradient`, `stop`, `marker`, `pattern`, `style`; presentation attributes (`d`, `fill`, `stroke*`, `transform`, `viewBox`, `opacity`, `class`, `style`, `id`, …); CSS animations and transitions (e.g. `stroke-dasharray`/`stroke-dashoffset` with `animation-delay` per stroke for stroke-by-stroke playback). Removed: `script`, `foreignObject`, SMIL (`animate`, `animateMotion`, `animateTransform`, `set`), event handlers, and any `href`/`xlink:href` that is not a fragment reference within the same card (`#id`); `image` elements only with a relative media name. Ids inside inline SVG are scoped by the shadow root. *SVG media files* (`<img src="x.svg">`) are cleaned with the same rule when stored (FR-136); browsers do not run scripts in SVG loaded as an image, and CSS animations in it still play.
 
 #### 11.2.6 Display order options (v3), subset for R1
 | Option | Values in R1 | Default |
@@ -1211,6 +1219,7 @@ On startup the active database is opened. On failure (`UnknownError`, `InvalidSt
 |---|---|---|---|---|
 | Collection data, app UI | Script execution or UI spoofing by malicious deck content | `<script>`, `on*` handlers, `javascript:` URLs, CSS overlays in templates or fields of a shared deck | Scripts never run (D-07): allowlist sanitiser (BR-054), CSP without `'unsafe-inline'` scripts as a second layer, CSS scoping and containment (BR-055) | SEC-001, SEC-003 **Mandatory** |
 | User privacy | Tracking via remote images or fonts in cards | `<img src="https://tracker">`, CSS `url()` | Remote URLs removed (BR-054/055) and blocked by the CSP (NFR-PRIV-002) | SEC-004 **Mandatory** |
+| App data | Script execution through a media file opened as a page | A card links to `x.svg` or `x.html` in media; the user opens it | Media served with a sandbox CSP and `nosniff` (FR-135); SVG files cleaned when stored (FR-136, BR-056) | SEC-008 **Mandatory** |
 | App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the card view); deck descriptions sanitised with DOMPurify | SEC-002 **Mandatory** |
 | Device | DoS / resource exhaustion by crafted files | ZIP bombs, huge JSON lines or CSV rows, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation, `PRAGMA` limits; maximum line length 16 MB, abort on a mismatch between the declared and the actual size (BR-065) | SEC-005 **Mandatory** |
 | Device | Path traversal / key injection via media names | `../../x` or control characters in backup entry names | Entry names validated (BR-065); media names normalised (FR-053); media are keyed by name in IndexedDB, never used as paths | SEC-006 **Mandatory** |
@@ -1322,6 +1331,10 @@ flowchart LR
 | TC-091 | ZIP bomb / traversal entry names in backups rejected | SEC-005, SEC-006 | Security |
 | TC-092 | Card CSS fidelity and containment: `body`/`html` selectors, `.card`, night mode, `@font-face`, `position: fixed` overlay stays inside the card area; screenshots of DS-03 decks compared with approved visual baselines | FR-062, BR-055, ADR-006 | E2E (visual) |
 | TC-093 | No network request leaves the origin during a full study session with DS-03 decks that contain remote images | NFR-PRIV-001/002 | E2E |
+| TC-094 | A card links to an SVG and an HTML media file containing scripts; opening them shows no script execution, no access to IndexedDB, and the response headers of FR-135 | FR-135, SEC-008 | Security |
+| TC-095 | Inline SVG with a CSS stroke animation renders and animates; `script`, `foreignObject`, SMIL and external `href` are removed | BR-056 | E2E (visual) |
+| TC-096 | An SVG with scripts and event handlers added via the editor, CSV import and backup restore is stored cleaned and reported | FR-136 | Integration |
+| TC-097 | Stroke-order component: correct stroke sequence, next/previous/replay, keyboard and touch *(later release)* | FR-137 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
 
 ---
@@ -1335,7 +1348,7 @@ flowchart LR
 | P1 Study MVP (internal) | Import cards from CSV, study them, back up and restore | EP-03, EP-04, EP-05 | TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063 green |
 | P2 Authoring | Add/edit, note types, browser | EP-06, EP-07 | US-003, US-008…US-010 accepted |
 | P3 Release 1 | Stats, backups, polish, a11y, perf | EP-08, EP-09 | All Must TCs green on C-04 browsers |
-| R2 / later | Anki package import/export (EP-11), image occlusion | EP-11 | `[DEFERRED D-14]`; after release 1, no date yet (D-18) |
+| R2 / later | Anki package import/export (EP-11), stroke order (FR-137), image occlusion | EP-11 | `[DEFERRED D-14]`; after release 1, no date yet (D-18) |
 Timelines are not estimated: team size and availability are unknown (OQ-014).
 
 ### 15.2 Epics
@@ -1371,11 +1384,12 @@ flowchart LR
 | IU-022 | Study screen, review screen using the card view, undo | FR-068…FR-080, FR-077 | TC-071, E2E study | IU-021, IU-030 | Ready |
 | IU-023 | FSRS: scheduling, memory state, compute from revlog | FR-084…FR-086, BR-037…BR-039 | TC-028…TC-031, TC-041 | IU-021 | Ready |
 | IU-030 | Template engine + cloze + filters + type-answer | FR-056…FR-059, BR-050, BR-051 | TC-050, TC-060…TC-063 | IU-003 | Ready |
-| IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store (IndexedDB Blobs) + SW media route with `Range` support | FR-059…FR-063, FR-061, SEC-001…SEC-006, IOS-07 | TC-090, TC-092, TC-093, TC-075 | IU-002, IU-030 | Ready |
+| IU-031 | Card view: sanitiser (BR-054), CSS scoping (BR-055), Shadow DOM, audio buttons, type-answer input; media store (IndexedDB Blobs) + SW media route with `Range` support | FR-059…FR-063, FR-061, FR-135, FR-136, BR-056, SEC-001…SEC-006, IOS-07 | TC-090, TC-092…TC-096, TC-075 | IU-002, IU-030 | Ready |
 | IU-032 | iOS platform support: install guidance, safe areas, share-sheet export, picker without extension filter, About screen with licence and source link | FR-127…FR-131 | TC-073, TC-074 | IU-001, IU-012 | Ready |
 | IU-033 | UI state foundation: store modules of §7.13 with unit tests, RPC client injection, route store, toast store | ADR-010 | Store unit tests | IU-001, IU-002 | Ready |
 | IU-034 | Search engine: parser, index planner, streaming executor, total count (spike on DS-06 and a real iPhone first) | FR-096, FR-097, FR-102, BR-070 | TC-054, TC-100 | IU-003 | Ready |
 | IU-035 | Daily aggregates: update in the answer transaction, undo inverse, rebuild from revlog | FR-105…FR-108, BR-071 | TC-055 | IU-021 | Ready |
+| IU-036 | Stroke-order component `{{strokes:…}}` *(later release)* | FR-137 | TC-097 | IU-031 | Not ready: OQ-019 |
 | IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
 
 ### 15.5 Definition of Ready / Done
@@ -1406,6 +1420,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | RISK-013 | WebKit IndexedDB quirks (transaction auto-commit, past bugs) cause lost or partial writes | M | H | Repository rules §8.4.3; integration tests on WebKit and real devices; backups in a separate database; atomic restore (BR-066) |
 | RISK-014 | Existing Anki users cannot bring their review history in release 1 | H | M | Accepted (D-14). Notes move via Anki's plain-text export → CSV/TSV import; EP-11 planned (OQ-017) |
 | RISK-015 | A later app version cannot restore old backups | L | H | `formatVersion` policy with migrations; fixtures per version (TC-051, NFR-COMP-005) |
+| RISK-016 | Stroke data packs are large (several MB) and carry licence duties (KanjiVG: CC BY-SA 3.0; Make Me a Hanzi: Arphic Public License / LGPL) | M | L | Optional download instead of the offline bundle; attribution on the About screen (FR-127); decide in OQ-019 |
 
 ### 16.2 Assumptions
 | ID | Assumption | Validation |
@@ -1445,6 +1460,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-016 | Public source repository for FR-127 | FR-127, §13 | — | Answered: github.com/lane4swim/learning (D-10) |
 | OQ-017 | When should Anki package import/export (EP-11) be scheduled? | EP-11 | — | Answered: after release 1, no date yet (D-18) |
 | OQ-018 | Is the deck-scoped export/merge (FR-134) needed in release 1? | FR-134 | — | Answered: no (D-17) |
+| OQ-019 | For FR-137 (later): which scripts (Japanese kanji/kana, Chinese hanzi, Korean, others), and should stroke data ship as an optional download or only come from user media? | FR-137, RISK-016 | Low | Only IU-036 |
 
 ### 16.4 Implementation blockers
 No open item blocks an implementation unit. AS-009 now only concerns EP-11 (deferred).
@@ -1476,6 +1492,7 @@ No open item blocks an implementation unit. AS-009 now only concerns EP-11 (defe
 | Rollover | The hour at which a new scheduler day starts |
 | usn | Anki's update sequence number for sync; not stored by Recall |
 | Revlog | Review log; one row per answer |
+| Stroke order | The order and direction in which the strokes of a character are written; shown stroke by stroke (FR-137) |
 | Backup file | A `.recall` ZIP with JSON and JSON Lines entries and media (§8.5) |
 | JSON Lines | A text format with one JSON object per line, which can be read as a stream |
 
