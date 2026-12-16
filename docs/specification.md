@@ -3,11 +3,11 @@
 
 | | |
 |---|---|
-| **Version** | 0.8 |
+| **Version** | 0.9 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-16 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
-| **Approvers** | Product owner [OPEN OQ-001] |
+| **Approvers** | Product owner `[CONFIRMED D-28]` |
 
 ### Document conventions
 
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-20). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-29). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -30,13 +30,14 @@
 | 0.6 | 2026-12-16 | D-14…D-16: Anki package import/export deferred (EP-11), CSV/TSV kept; new JSON backup format; storage moved from SQLite/OPFS to IndexedDB. Chapter 8 rewritten; Anki format reference moved to Appendix F; search and statistics redesigned for IndexedDB (ADR-012); table formatting fixed in FR-097, NFR-MAINT and NFR-A11Y | D-03, C-02, C-08, BO-01, BO-02, BO-06, FR-001, FR-004, FR-005, FR-009, FR-010…FR-024, FR-034, FR-043, FR-065, FR-085, FR-112, FR-114, FR-117, FR-118, FR-132…FR-134, US-002, US-013, US-016, US-017, UC-001, UC-003, WF-02, WF-03, WF-05, WF-07, NFR-PERF-003…006, NFR-MAINT-001/003, NFR-COMP-002/005, IOS-02, §7, ADR-002, ADR-005, ADR-009, ADR-011, ADR-012, §8, §9, BR-060…BR-071, §11.3, §11.7, §12, §13, §14, §15, §16, Appendix F | Product owner decision after the storage-format comparison |
 | 0.7 | 2026-12-16 | D-17: deck-scoped export/merge (FR-134) not in release 1. D-18: EP-11 (Anki packages) scheduled after release 1, no date yet | FR-134, OQ-017, OQ-018, EP-11, §8.5, API-020, SCR-012, §15.1 | Product owner answers to v0.6 |
 | 0.8 | 2026-12-16 | D-19: SVG allowed as card content with an explicit rule (BR-056); media served with a sandbox CSP and SVG files cleaned when stored (FR-135, FR-136, SEC-008). D-20: stroke-order component as Could for a later release (FR-137) | BR-054, BR-056, FR-135…FR-137, SEC-008, §7.3, §7.6, §9.3, TC-094…TC-097, IU-031, IU-036, RISK-016, OQ-019 | Product owner request |
+| 0.9 | 2026-12-16 | Answers to the open questions: D-21 GitHub Pages; D-22 reference device iPhone 12-class; D-23 English + German; D-24 AI agents implement, product owner reviews; D-25 no app lock or encryption; D-26 synthetic FSRS test data; D-27 product name decided before release 1; D-28 product owner approves; D-29 stroke order for Japanese, Chinese and Korean with optional data packs | OQ-001, OQ-002, OQ-004, OQ-008, OQ-010, OQ-012…OQ-014, OQ-019, OQ-020, §6.1, §9.4, §12, §13, §15, DS-04, FR-087, FR-121, FR-137, RISK-016, RISK-017 | Product owner answers |
 
 ---
 
 ## 1. Executive Summary
 
 ### 1.1 Project name
-**Recall** (working title, `[OPEN OQ-002]`).
+**Recall** (working title, `[OPEN OQ-002]`, to be decided before release 1, D-27).
 
 ### 1.2 Project description
 Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile, including iPhone and iPad `[CONFIRMED D-04]`. Its data model and its scheduling follow Anki's concepts (notes, note types, cards, review log, SM-2 and FSRS). Data is stored in the browser's IndexedDB `[CONFIRMED D-16]` and can be backed up to an open JSON backup format `[CONFIRMED D-15]`. Notes can be exchanged with other tools, including Anki, as CSV/TSV text. Importing and exporting Anki packages (`.apkg`, `.colpkg`) is planned for a later release `[DEFERRED D-14]`.
@@ -117,7 +118,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 - SC-1 (BO-06): The backup suite TC-049, TC-051…TC-053 passes. (BO-01/BO-02 criteria move to EP-11.)
 - SC-2 (BO-04): The scheduler scenario tests TC-020…TC-031 (derived from §11) pass at 100 %.
 - SC-3 (BO-03): The E2E offline suite TC-070…TC-072 passes in all browsers in C-04.
-- SC-4 (BO-05): The performance tests TC-080…TC-082 meet NFR-PERF-001…003 on the reference device (OQ-008).
+- SC-4 (BO-05): The performance tests TC-080…TC-082 meet NFR-PERF-001…007 on an iPhone 12-class device with iOS 17+ (D-22).
 - SC-5 (D-04): The iOS real-device checklist TC-073…TC-075 passes on the reference iPhone and iPad.
 
 ### 1.13 Confirmed decisions
@@ -143,6 +144,15 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-18 | Anki package import/export (EP-11) is scheduled after release 1; no date yet | 2026-12-16 | EP-11, §15.1, BO-01, BO-02 |
 | D-19 | SVG may be used as card content (inline and as media); media files are served so that they can never run as a page, and SVG files are cleaned when stored | 2026-12-16 | BR-056, FR-135, FR-136, SEC-008 |
 | D-20 | Stroke-by-stroke animation and practice for non-Latin scripts: Could, for a later release | 2026-12-16 | FR-137, IU-036 |
+| D-21 | Hosting: GitHub Pages, deployed from the public repository | 2026-12-16 | §9.4, §13 |
+| D-22 | Reference device for the performance targets: an iPhone 12-class device on iOS 17+ | 2026-12-16 | §6.1, SC-4, TC-080…TC-082 |
+| D-23 | Release 1 UI languages: English and German | 2026-12-16 | FR-121, NFR-L10N-001 |
+| D-24 | Implementation by AI coding agents (one work package per session); the product owner reviews and merges | 2026-12-16 | §15 |
+| D-25 | No app lock and no encryption at rest; the device lock protects the data | 2026-12-16 | §12.1, §12.4 |
+| D-26 | FSRS tests use synthetic review histories generated from known parameters | 2026-12-16 | DS-04, FR-087, TC-028…TC-031 |
+| D-27 | Product name: decided before release 1; "Recall" stays the placeholder | 2026-12-16 | OQ-002 |
+| D-28 | The product owner approves the specification and releases | 2026-12-16 | Title page |
+| D-29 | Stroke order (later release) covers Japanese (kanji, kana), Chinese (hanzi) and Korean (hangul); stroke data comes as optional per-language packs downloaded from the app's own host and cached for offline use | 2026-12-16 | FR-137, RISK-016, OQ-020 |
 
 ---
 
@@ -307,7 +317,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-065 | Legacy LaTeX `[latex]`/`[$]` shows pre-generated images from the media folder when present; otherwise the source. | Deferred (EP-11) | — |
 | FR-066 | `{{tts lang:Field}}` via the Web Speech API. | C | — |
 | FR-067 | Card preview (front/back) in the editor and template editor. | M | — |
-| FR-137 | Stroke order: a template filter `{{strokes:Field}}` that the card view replaces with an app component. For each character in the field it shows the strokes in order from SVG stroke data, with next/previous stroke, replay and speed controls; a later mode lets the learner draw each stroke and get feedback. Runs as app code, not card script (D-07). Stroke data comes from media files supplied by the user or from an optional downloadable data pack (OQ-019) `[CONFIRMED D-20]`. | C (later release) | TC-097. |
+| FR-137 | Stroke order: a template filter `{{strokes:Field}}` that the card view replaces with an app component. For each character in the field it shows the strokes in order from SVG stroke data, with next/previous stroke, replay and speed controls; a later mode lets the learner draw each stroke and get feedback. Runs as app code, not card script (D-07). Scripts: Japanese (kanji, kana), Chinese (hanzi), Korean (hangul). Stroke data comes from optional per-language data packs that the user downloads once from the app's own host (static files next to the app, no third-party server) and that are stored offline in IndexedDB; user-supplied SVG media also work `[CONFIRMED D-20, D-29]`. | C (later release) | TC-097. |
 
 ### 3.8 M7 Study Session
 | ID | Requirement | Pri | Acceptance criteria |
@@ -335,7 +345,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-084 | Implement FSRS (FSRS-6 with 21 parameters, ADR-007; FSRS-4.5/5 parameter sets accepted) as an alternative, switched on collection-wide (Anki semantics), with desired retention per preset. | M | TC-028…TC-031. |
 | FR-085 | Store the FSRS memory state (stability, difficulty, desired retention, last review) in the card record (`fsrs`, §8.4); it is part of backups. | M | TC-041. |
 | FR-086 | When FSRS is switched on, compute the memory state for existing cards from their revlog. | M | — |
-| FR-087 | Optimise FSRS parameters from the user's revlog locally (Worker). | S | On DS-04, the optimised parameters have a lower log loss than the default parameters `[ASSUMPTION AS-007]`. |
+| FR-087 | Optimise FSRS parameters from the user's revlog locally (Worker). | S | On DS-04 (synthetic histories with known parameters), the optimised parameters have a lower log loss than the default parameters `[ASSUMPTION AS-007]`. |
 | FR-088 | Interval fuzz as in Anki (deterministic seed from card id and reps). | M | TC-026. |
 | FR-089 | Day boundary: "next day starts at" hour (default 4), local timezone (BR-010). | M | TC-034. |
 | FR-090 | Daily limits per deck and its ancestors (v3 rules, BR-021). | M | TC-032. |
@@ -390,7 +400,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
 | FR-120 | Theme: light, dark, system; night mode applies `nightMode` classes to cards. | M | — |
-| FR-121 | UI language: English in R1; i18n-ready strings (OQ-010). | M (i18n-ready) | — |
+| FR-121 | UI language: English and German in release 1, chosen from the device language with an override in Settings; all strings i18n-ready `[CONFIRMED D-23]`. | M | Every screen fully translated in both languages (string coverage check in CI). |
 | FR-122 | Collection options: next day starts at, learn ahead limit, timebox, show interval on buttons, show remaining count, FSRS on/off. | M | — |
 | FR-123 | Keyboard shortcut reference (`?`). | S | — |
 | FR-124 | Wipe all local data, after typed confirmation. | M | — |
@@ -540,7 +550,7 @@ The service worker detects a new version → caches it → shows "Update availab
 
 ## 6. Non-Functional Requirements
 
-All values are `[PROPOSED]` and require confirmation (OQ-008 defines the reference device).
+All values are `[PROPOSED]` and require confirmation. **Reference device** for every "p95" below: an iPhone 12-class device on iOS 17+, installed home-screen app `[CONFIRMED D-22]`.
 
 ### 6.1 Performance
 | ID | Requirement | Criterion |
@@ -597,7 +607,7 @@ All values are `[PROPOSED]` and require confirmation (OQ-008 defines the referen
 | NFR-A11Y-003 | User preferences | Respects `prefers-reduced-motion` and `prefers-color-scheme` |
 
 ### 6.9 Localisation
-NFR-L10N-001: All UI strings are externalised (ICU message format); R1 ships English; date and number formats follow the locale.
+NFR-L10N-001: All UI strings are externalised (ICU message format); release 1 ships **English and German** `[CONFIRMED D-23]`; the UI language follows the device setting with a manual override; date and number formats follow the locale. Card content is never translated.
 
 ---
 
@@ -1000,7 +1010,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes `css` (BR-055), attaches both to its shadow root with the root classes `card cardN [nightMode night_mode] [mobile]`, replaces `[sound:…]` placeholders with app-controlled play buttons, and inserts the type-answer input where the template placed `{{type:…}}`, and (later, FR-137) the stroke-order component where it placed `{{strokes:…}}`. Output events (to the review screen): `typed(value)`, `audioPlayed(name)`, `contentRemoved(kinds[])` (for the FR-063 indicator). Key presses bubble to the app normally; while the type-answer input has focus, only Enter is handled by the app.
 
 ### 9.4 PWA platform integration
-`manifest.webmanifest`: `name`, `short_name`, `start_url: "/"`, `scope: "/"`, `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "/import", accept: {"application/zip": [".recall"], "text/csv": [".csv"], "text/tab-separated-values": [".tsv"], "text/plain": [".txt"]}}]` (Chromium-only, FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
+`manifest.webmanifest`: `name`, `short_name`, `start_url: "./"`, `scope: "./"` (relative, because GitHub Pages serves the app under `/learning/`, D-21), `display: "standalone"`, icons 192/512 + maskable, `file_handlers: [{action: "./import", accept: {"application/zip": [".recall"], "text/csv": [".csv"], "text/tab-separated-values": [".tsv"], "text/plain": [".txt"]}}]` (Chromium-only, FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
 
 ### 9.5 Error codes
 | Code | Meaning | UI behaviour |
@@ -1225,7 +1235,7 @@ On startup the active database is opened. On failure (`UnknownError`, `InvalidSt
 | Device | Path traversal / key injection via media names | `../../x` or control characters in backup entry names | Entry names validated (BR-065); media names normalised (FR-053); media are keyed by name in IndexedDB, never used as paths | SEC-006 **Mandatory** |
 | App delivery | Supply chain / CDN compromise | Modified JS | Strict CSP, SRI where applicable, pinned dependencies with a lockfile, `npm audit` in CI, no runtime third-party origins | SEC-007 **Mandatory** |
 | Data | Loss | Eviction, corruption | FR-007, FR-117 (backups in a separate database), FR-118 reminders, BR-066 atomic restore, NFR-AVAIL-003 | **Mandatory** |
-| Data at rest | Disclosure on a shared device | Another person uses the browser profile | Out of scope in R1. Optional passphrase lock is Could (OQ-012) | **Recommended** |
+| Data at rest | Disclosure on a shared device | Another person uses the unlocked device | Accepted: no app lock or encryption (D-25); the device lock (Face ID / passcode) is the protection | — |
 
 ### 12.2 Authentication and authorization
 None: personal single-user app without accounts (D-08); the device and browser profile are the security boundary. ROLE-learner has full rights.
@@ -1234,7 +1244,7 @@ None: personal single-user app without accounts (D-08); the device and browser p
 `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' blob: data:; connect-src 'self'; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'`. Delivered as an HTTP header where the host allows it, otherwise as a `<meta http-equiv>` tag in `index.html`. `style-src 'unsafe-inline'` is needed for card CSS and is acceptable because no script can run. `connect-src 'self'` is limited to loading the app's own files (NFR-PRIV-001).
 
 ### 12.4 Secrets, encryption, audit
-No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/browser. Audit trail: the revlog is the domain audit; app errors are logged locally in a ring buffer (no remote logging).
+No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/browser `[CONFIRMED D-25]`. Audit trail: the revlog is the domain audit; app errors are logged locally in a ring buffer (no remote logging).
 
 ---
 
@@ -1244,14 +1254,14 @@ No secrets in R1. HTTPS is required (PWA). At-rest encryption is left to the OS/
 | Env | Purpose | Hosting |
 |---|---|---|
 | dev | Local Vite dev server (HTTPS for service-worker testing) | Developer machine |
-| preview | Per-branch preview build | Static host preview deployments `[OPEN OQ-004]` |
-| prod | Public app | Static host/CDN `[OPEN OQ-004]` |
+| preview | Review builds | No per-branch previews on GitHub Pages: CI uploads the built site as an artifact for every pull request; the reviewer runs it with `vite preview` (HTTPS) or on a device via the local network |
+| prod | Public app | GitHub Pages: `https://lane4swim.github.io/learning/` `[CONFIRMED D-21]` |
 
 ### 13.2 Hosting requirements
-HTTPS; correct MIME types (`application/manifest+json`); long cache for hashed assets and `no-cache` for `index.html` and `sw.js`. No cross-origin isolation headers (COOP/COEP) are needed. The host serves only static files and stores no user data (D-06). The deployed commit must exist in the public repository github.com/lane4swim/learning (FR-127, D-10).
+GitHub Pages `[CONFIRMED D-21]`: HTTPS by default; the site is a project page under `/learning/`, so the Vite `base`, the manifest `start_url`/`scope`, the service-worker scope and all asset URLs are relative to that path. GitHub Pages cannot set custom HTTP headers: the CSP is delivered as a `<meta http-equiv>` tag (§12.3), and caching (`max-age=600` on every file) is handled by the service worker, which precaches hashed assets and checks `sw.js` for updates on every start. Deep links on a first visit are served by a `404.html` that is a copy of `index.html`. No cross-origin isolation headers (COOP/COEP) are needed. The host serves only static files (incl. the optional stroke-data packs, D-29) and stores no user data (D-06). The deployed commit must exist in the public repository github.com/lane4swim/learning (FR-127, D-10).
 
 ### 13.3 CI/CD
-Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and backup fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
+Stages: install (lockfile) → lint + type-check → unit tests (Node) → specification scenario tests (scheduler, template, search) and backup fixture tests → build → E2E (Playwright: Chromium, Firefox, WebKit) → Lighthouse PWA/perf budget → licence check (all dependencies AGPL-compatible, ADR-008) → deploy to GitHub Pages with the official Pages actions (prod on a tag only; the build commit is embedded for FR-127). Before each release: the real-device iOS checklist TC-073…TC-075. Quality gates: all tests green, coverage thresholds (NFR-MAINT-001), bundle budget (NFR-PERF-005).
 
 ### 13.4 Logging, monitoring, backup, rollback
 No server-side monitoring in R1 (no analytics, NFR-PRIV-001). Rollback = redeploy the previous static build. Clients update through the SW flow. Data migrations are forward-only, so a client-side downgrade is guarded: an older app version refuses to open a DB with a newer `appSchemaVersion` and shows "Please reload to update".
@@ -1285,7 +1295,7 @@ flowchart LR
 | DS-01 | Format fixtures | One backup per released `formatVersion`; CSV/TSV samples incl. Anki "Notes in Plain Text" exports with all `#` headers |
 | DS-02 | Medium realistic collection | 5k notes, 3 presets, subdecks, mixed states, 50k revlog (generated, stored as a backup) |
 | DS-03 | Content corpus | Note types and notes with real-world HTML/CSS, cloze, media and scripts, hand-made or converted from public decks with compatible licences; stored as backups |
-| DS-04 | FSRS history | Anonymised revlog of ≥ 10k reviews (synthetic or donated, OQ-013) |
+| DS-04 | FSRS histories | Synthetic review logs (≥ 10k reviews per profile, several profiles) generated by a simulator from known FSRS parameters, committed with the generator script and seed `[CONFIRMED D-26]` |
 | DS-05 | Malicious | ZIP bomb, path-traversal entry names, oversized JSON lines, tampered checksums, script/tracker templates |
 | DS-06 | Large collection | 100k notes / 200k cards / 2M revlog for performance tests (generated) |
 
@@ -1349,7 +1359,7 @@ flowchart LR
 | P2 Authoring | Add/edit, note types, browser | EP-06, EP-07 | US-003, US-008…US-010 accepted |
 | P3 Release 1 | Stats, backups, polish, a11y, perf | EP-08, EP-09 | All Must TCs green on C-04 browsers |
 | R2 / later | Anki package import/export (EP-11), stroke order (FR-137), image occlusion | EP-11 | `[DEFERRED D-14]`; after release 1, no date yet (D-18) |
-Timelines are not estimated: team size and availability are unknown (OQ-014).
+**Implementation model** `[CONFIRMED D-24]`: AI coding agents (Claude Code) implement one work package (IU) per session on its own branch and open a pull request; the product owner reviews and merges. Each IU therefore gets an implementation prompt (pattern in §15.6), generated against the current spec version. No target date was set, so timelines are not estimated.
 
 ### 15.2 Epics
 EP-01 Platform & PWA shell · EP-02 Storage & data model (IndexedDB) · EP-03 CSV/TSV & JSON backups · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup UI, settings, hardening · EP-10 Sync *(withdrawn, D-06)* · EP-11 Anki package import/export `[DEFERRED D-14]` (FR-010…FR-016, FR-019…FR-021, FR-034, FR-065, BO-01, BO-02; Appendix F).
@@ -1389,11 +1399,11 @@ flowchart LR
 | IU-033 | UI state foundation: store modules of §7.13 with unit tests, RPC client injection, route store, toast store | ADR-010 | Store unit tests | IU-001, IU-002 | Ready |
 | IU-034 | Search engine: parser, index planner, streaming executor, total count (spike on DS-06 and a real iPhone first) | FR-096, FR-097, FR-102, BR-070 | TC-054, TC-100 | IU-003 | Ready |
 | IU-035 | Daily aggregates: update in the answer transaction, undo inverse, rebuild from revlog | FR-105…FR-108, BR-071 | TC-055 | IU-021 | Ready |
-| IU-036 | Stroke-order component `{{strokes:…}}` *(later release)* | FR-137 | TC-097 | IU-031 | Not ready: OQ-019 |
+| IU-036 | Stroke-order component `{{strokes:…}}` *(later release)* | FR-137 | TC-097 | IU-031 | Not ready: OQ-020 (Korean data source); scheduled after release 1 |
 | IU-040…IU-046 | Deck list/options, Add/Edit, note types & template editor, browser & search, stats, backups, settings | M3–M5, M9–M12 | per FR | P1 | Detailed in v0.2 |
 
 ### 15.5 Definition of Ready / Done
-DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; scenario tables and format fixtures are changed only together with the spec; the change log entry is written.
+DoR: objective, boundaries and completion criterion defined; referenced IDs `[CONFIRMED]`; no blocking `[OPEN]`. DoD: listed TCs automated and green; lint/type-check clean; no changes outside the declared modules; scenario tables and format fixtures are changed only together with the spec; the change log entry is written; the work is delivered as one pull request per IU with the implementation report (what was done, tests, deviations, open points) in its description, reviewed and merged by the product owner (D-24).
 
 ### 15.6 Implementation prompt pattern (example IU-021)
 > You implement **IU-021** of "Recall SRS", spec **v0.6** (`docs/specification.md`). Authoritative: §11.2.3 (BR-030…BR-036), §8.4.2 (`Card`, `RevlogEntry` records), Appendix F.2.3 (preset keys), §7.12 (constraints). Build `src/domain/scheduler/sm2.ts` as a pure function `answer(card, rating, ctx) → {card, revlog}` with `ctx = {now, today, preset, collectionConf, fuzzSeed}`. Make TC-020…TC-027 pass using the scenario tables in `tests/scenarios/sched/`. Do not touch the UI or the storage modules. Write the code anew from this specification (D-11, ADR-008); do not try to reproduce Anki behaviour that the BR text does not state. If a scenario contradicts the BR text, **stop and report** the case. Do not change the scenario or the rule.
@@ -1420,7 +1430,8 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | RISK-013 | WebKit IndexedDB quirks (transaction auto-commit, past bugs) cause lost or partial writes | M | H | Repository rules §8.4.3; integration tests on WebKit and real devices; backups in a separate database; atomic restore (BR-066) |
 | RISK-014 | Existing Anki users cannot bring their review history in release 1 | H | M | Accepted (D-14). Notes move via Anki's plain-text export → CSV/TSV import; EP-11 planned (OQ-017) |
 | RISK-015 | A later app version cannot restore old backups | L | H | `formatVersion` policy with migrations; fixtures per version (TC-051, NFR-COMP-005) |
-| RISK-016 | Stroke data packs are large (several MB) and carry licence duties (KanjiVG: CC BY-SA 3.0; Make Me a Hanzi: Arphic Public License / LGPL) | M | L | Optional download instead of the offline bundle; attribution on the About screen (FR-127); decide in OQ-019 |
+| RISK-016 | Stroke data packs are large (several MB each) and carry licence duties (KanjiVG: CC BY-SA 3.0; Make Me a Hanzi: Arphic Public License / LGPL) | M | L | Optional per-language download (D-29), not in the offline app bundle; attribution on the About screen (FR-127); licence review before IU-036 |
+| RISK-017 | No established open stroke-order dataset for Korean hangul with a suitable licence | M | L | OQ-020; fallback: generate hangul stroke data from jamo stroke definitions, or ship Japanese and Chinese first |
 
 ### 16.2 Assumptions
 | ID | Assumption | Validation |
@@ -1442,25 +1453,26 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 ### 16.3 Open questions
 | ID | Question | Impacts | Priority | Blocking |
 |---|---|---|---|---|
-| OQ-001 | Who approves the spec and the releases? | Process | Low | No |
-| OQ-002 | Product name and branding | §1, manifest | Low | No |
+| OQ-001 | Who approves the spec and the releases? | Process | — | Answered: the product owner (D-28) |
+| OQ-002 | Product name and branding | §1, manifest, About | Medium | Before release 1 (D-27); "Recall" is the placeholder |
 | OQ-003 | Licence of Recall | ADR-008, IU-011 | — | Answered: AGPL (D-05) |
-| OQ-004 | Hosting target (GitHub Pages, Cloudflare Pages, Netlify, own server)? | §13 | Medium | Deploy only |
+| OQ-004 | Hosting target | §13 | — | Answered: GitHub Pages (D-21) |
 | OQ-005 | Is sync required? | R2 | — | Answered: no server, no sync (D-06) |
 | OQ-006 | Must iOS Safari be supported in R1? | ADR-009, C-04 | — | Answered: yes (D-04) |
 | OQ-007 | Should template JavaScript be supported? | FR-063 | — | Answered: no (D-07) |
-| OQ-008 | Reference device for the performance NFRs | §6.1 | Medium | TC-080 |
+| OQ-008 | Reference device for the performance NFRs | §6.1 | — | Answered: iPhone 12-class, iOS 17+ (D-22) |
 | OQ-009 | UI framework | ADR-004 | — | Answered: Preact + Signals (D-12) |
-| OQ-010 | Which UI languages are needed beyond English (e.g. German)? | FR-121 | Low | No |
+| OQ-010 | UI languages | FR-121 | — | Answered: English and German (D-23) |
 | OQ-011 | Any analytics or crash reporting? | NFR-PRIV-001 | — | Answered by D-06: none (please object if you want opt-in crash reports) |
-| OQ-012 | Is a passphrase lock or encryption at rest needed? | §12 | Low | No |
-| OQ-013 | Source of FSRS test data (DS-04) | TC-028…TC-031 | Medium | No |
-| OQ-014 | Team: who implements it (developers, AI agents), and in what time frame? | §15 | Medium | Planning |
+| OQ-012 | Passphrase lock or encryption at rest? | §12 | — | Answered: no (D-25) |
+| OQ-013 | Source of FSRS test data | DS-04 | — | Answered: synthetic (D-26) |
+| OQ-014 | Who implements it, and when? | §15 | — | Answered: AI agents, product owner reviews; no target date (D-24) |
 | OQ-015 | Minimum iOS version | C-04, ADR-009 | — | Answered: iOS 17 (D-09) |
 | OQ-016 | Public source repository for FR-127 | FR-127, §13 | — | Answered: github.com/lane4swim/learning (D-10) |
 | OQ-017 | When should Anki package import/export (EP-11) be scheduled? | EP-11 | — | Answered: after release 1, no date yet (D-18) |
 | OQ-018 | Is the deck-scoped export/merge (FR-134) needed in release 1? | FR-134 | — | Answered: no (D-17) |
-| OQ-019 | For FR-137 (later): which scripts (Japanese kanji/kana, Chinese hanzi, Korean, others), and should stroke data ship as an optional download or only come from user media? | FR-137, RISK-016 | Low | Only IU-036 |
+| OQ-019 | Stroke order: which scripts and which data source? | FR-137 | — | Answered: Japanese, Chinese, Korean; optional data packs (D-29) |
+| OQ-020 | Which stroke-order data source (and licence) to use for Korean hangul? | FR-137, RISK-017 | Low | Only IU-036 (after release 1) |
 
 ### 16.4 Implementation blockers
 No open item blocks an implementation unit. AS-009 now only concerns EP-11 (deferred).
@@ -1528,7 +1540,7 @@ ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
 | Major | Search and statistics performance on IndexedDB is unproven on iPhones (RISK-012) | Spikes at the start of IU-034 and IU-035 on DS-06 and a real device |
-| Major | Performance targets lack a reference device (OQ-008) | Decide |
+| Minor | The product name is still a placeholder (OQ-002) | Decide before release 1 (D-27) |
 | Minor | The backup JSON Schemas (§8.5) are referenced but not yet written | Part of IU-012 |
 | Minor | IU-040…IU-046 are only summarised | Detail in v0.2 |
 | Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
