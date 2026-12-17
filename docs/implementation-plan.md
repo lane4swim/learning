@@ -110,11 +110,11 @@ Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against 
 
 ```
 PLAN STATUS — Recall — plan v1.3 (spec v0.12) — 2026-12-18
-Packages: 42 total · Ready 21 · Draft 13 · Blocked 2 · Done 6 (IU-001…IU-006)
+Packages: 42 total · Ready 20 · Draft 13 · Blocked 2 · Done 7 (IU-001…IU-006, IU-033)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: IU-033 (P0 exit) and the P1.1 packages IU-012, IU-020, IU-021, IU-030, IU-032, IU-035, IU-037 in parallel; IU-021 first (critical path). Prompts exist for IU-033 and every P1 package
+Next step: P0 is complete (IU-033 merged, PR #11). The P1.1 packages IU-012, IU-020, IU-021, IU-030, IU-032, IU-035, IU-037 in parallel; IU-021 first (critical path). Prompts exist for every P1 package
 ```
 
 ## 4. Plan overview
@@ -467,7 +467,7 @@ Status: Done (PR #9) · Spec v0.11 · Plan v1.2 · Phase P0 · EP-02 · Size M �
 | Open items | None |
 
 #### IU-033 UI state foundation: RPC client, toasts, lock and update banners
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P0 · EP-01 · Size M · Step P0.3 · Parallel-safe with: IU-003
+Status: Done (PR #11) · Spec v0.12 · Plan v1.3 · Phase P0 · EP-01 · Size M · Step P0.3 · Parallel-safe with: IU-003
 
 | Field | Content |
 |---|---|
