@@ -21,13 +21,15 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "licenses": "node scripts/check-licenses.mjs",
+    "gen:ds04": "node tools/gen-ds04/run.mjs",
     "i18n": "node scripts/check-i18n.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run i18n && npm run build && npm run licenses"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
     "idb": "8.0.4",
-    "preact": "10.29.8"
+    "preact": "10.29.8",
+    "ts-fsrs": "5.4.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -1,0 +1,29 @@
+{
+  "generatorVersion": 1,
+  "profiles": [
+    {
+      "name": "default",
+      "seed": 20261217,
+      "cards": 2700,
+      "reviews": 16635,
+      "lapses": 1140,
+      "checksum": "ab0e1093"
+    },
+    {
+      "name": "forgetful",
+      "seed": 4242,
+      "cards": 3000,
+      "reviews": 18532,
+      "lapses": 1724,
+      "checksum": "a43ac552"
+    },
+    {
+      "name": "strong",
+      "seed": 777,
+      "cards": 3000,
+      "reviews": 14872,
+      "lapses": 863,
+      "checksum": "d22dc98b"
+    }
+  ]
+}
