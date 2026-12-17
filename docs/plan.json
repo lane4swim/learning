@@ -1193,7 +1193,7 @@
     {
       "id": "IU-033",
       "title": "UI state foundation: RPC client, toasts, lock and update banners",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-01",

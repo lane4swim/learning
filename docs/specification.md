@@ -1409,7 +1409,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-030 | Template engine, cloze, card generation and render service | P1 | FR-056, FR-057, FR-058 | IU-006 | Ready |
 | IU-031 | Card view: sanitiser, CSS scoping, Shadow DOM, audio, type-answer | P1 | FR-059, FR-060, FR-062, FR-063 | IU-030 (contract), IU-037, IU-005 | Ready |
 | IU-032 | iOS install guidance, safe areas and About screen | P1 | FR-127, FR-128, FR-129 | IU-005, IU-004 | Ready |
-| IU-033 | UI state foundation: RPC client, toasts, lock and update banners | P0 | FR-113, FR-116 | IU-002, IU-004, IU-005 | Ready |
+| IU-033 | UI state foundation: RPC client, toasts, lock and update banners | P0 | FR-113, FR-116 | IU-002, IU-004, IU-005 | Done (PR #11) |
 | IU-034 | Search engine: parser, index planner, streaming executor | P1 | FR-096, FR-097, FR-102 | IU-015, IU-020 | Ready |
 | IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Ready |
 | IU-036 | Stroke-order component {{strokes:…}} | later | — | IU-031 | Blocked |
