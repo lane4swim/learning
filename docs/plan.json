@@ -2041,7 +2041,7 @@
     {
       "id": "IU-021",
       "title": "SM-2 answer function, fuzz, leech and revlog",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
