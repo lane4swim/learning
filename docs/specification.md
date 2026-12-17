@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.13 |
+| **Version** | 0.14 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -35,6 +35,7 @@
 | 0.11 | 2026-12-17 | Owner decisions from the P0 packages: D-32 routes `/notetypes` (list) and `/help` (placeholder Help screen SCR-017, last item of More); D-33 navigation between 640 and 1023 px is a compact rail. §15.4: IU-001…IU-005 done. `crt` (creation time, needed by BR-010) added to CollectionConfig (§8.4.2, F.2.1). §14.3 points to the current plan catalogue (TC-125 is now an E2E test). D-34 confirms the interpretations of IU-002…IU-004 (BR-066 cleanup and missing pointer, `mod` in epoch seconds, placeholder theme colours). New OQ-022 (Help content) | D-32, D-33, D-34, BR-066, FR-004, §9.4, §8.4.2, F.2.1, BR-010, §10.1, §10.2, §10.7, SCR-017, §14.3, §15.4, OQ-022, Appendix C | Implementation of IU-002…IU-005 (PRs #4…#7) |
 | 0.12 | 2026-12-18 | The About screen of FR-127 gets a route `/about` (SCR-018, last item of More); §15.4: IU-006 done | §10.1, §10.2, SCR-018, FR-127, §15.4 | Phase 1 prompts: FR-127 had no screen ID or route |
 | 0.13 | 2026-12-18 | D-35 confirms the SM-2 interpretations of IU-021 (fuzz scope and bands, leech threshold 0, maxIvl cap on graduation, early review deferred). D-36: BR-038 same-day and lapse stability corrected to match ts-fsrs, the FSRS reference. §15.4: IU-021 and IU-033 done | D-35, D-36, BR-030…BR-035, BR-038, §15.4 | Implementation of IU-021 (PR #13); IU-023 found BR-038 differing from ts-fsrs |
+| 0.14 | 2026-12-18 | D-37 confirms the FSRS interpretations of IU-023 (parameter keys and lengths, retention fallback, fuzz on all FSRS intervals, history replay and SM-2 derivation); API-022 splits `fsrs.computeStates` (counts) from `fsrs.optimize`. §15.4: IU-023 done | D-37, API-022, BR-038…BR-040, FR-086, §15.4 | Implementation of IU-023 (PR #15) |
 
 ---
 
@@ -164,6 +165,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-34 | Implementation interpretations confirmed: BR-066 cleanup only by the writer, adopt the newest collection when the pointer is missing, skip cleanup when databases cannot be listed; `mod` in epoch seconds; theme colour `#2b4c7e` and background `#ffffff` as placeholders | 2026-12-17 | BR-066, FR-004, §9.4, OQ-002 |
 | D-35 | SM-2 interpretations confirmed (IU-021): fuzz applies only to review answers (BR-031), not to graduation or lapse intervals; fuzz bands are plain percentages of the interval over [2.5, 7), [7, 20] and (20, ∞) d, at least ±1 day; `lapse.leechFails` ≤ 0 turns the leech rule off; graduating intervals (also relearning Easy) are capped at `rev.maxIvl`; early review in filtered decks is deferred with FR-034; a new card answered Hard gets the first-step Hard delay, and with no learning steps every answer graduates | 2026-12-17 | BR-030, BR-031, BR-033, BR-034, BR-035, FR-034 |
 | D-36 | ts-fsrs is the FSRS reference where BR-038 and ts-fsrs differ: a same-day success (G ≥ 2) never lowers stability, and a lapse is bounded by S / e^(w17·w18). BR-038 corrected to match. ts-fsrs 5.4.2 (FSRS-6.0) is pinned | 2026-12-17 | BR-038, ADR-007, TC-028…TC-031, IU-023 |
+| D-37 | FSRS interpretations confirmed (IU-023): parameters come from `fsrsParams6` (21 values), else `fsrsParams5` (19), else `fsrsWeights` (17 or 19); an empty array falls through, any other invalid array falls back to the defaults with a warning (BR-040); a desired retention outside 0.70–0.99 falls back to 0.9 with a warning (not clamped); BR-034 fuzz applies to every FSRS day interval, the three review intervals are capped and fuzzed in sequence so Hard < Good < Easy; a card graduating from new gets `initialFactor`, otherwise the last SM-2 ease is kept; relearning graduates with the FSRS interval of the current state; history replay starts after the last reset entry (ease 0, ivl 0) and needs a learning entry first, else the state is derived from SM-2 fields with retention 0.9 (skipped for new cards and ivl 0); `fsrs.computeStates` writes derived states without a `mod` stamp | 2026-12-18 | BR-034, BR-038, BR-039, BR-040, FR-086, API-022, IU-023 |
 
 ---
 
@@ -1012,7 +1014,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-019 | `import.run` | `{file, options}` → progress* → `ImportReport` | FR-017, FR-018, FR-022, FR-133 |
 | API-020 | `export.run` | `{kind: 'backup' \| 'tsv', scope, options}` → progress* → `{blob, fileName}` | FR-023, FR-132 |
 | API-021 | `stats.get` | `{deckId?, range}` → `Stats` | FR-105…FR-110 |
-| API-022 | `fsrs.optimize/computeStates` | `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
+| API-022 | `fsrs.computeStates` / `fsrs.optimize` | computeStates: `{presetId?}` → progress* → `{cards, fromHistory, fromSm2, none}` (D-37); optimize: `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
 | API-023 | `backup.create/list/restore/download` | … | FR-117, FR-118 |
 | API-024 | `settings.get/set` | … | FR-120…FR-125 |
 | API-025 | `card.info` | `{cardId}` → `{card, revlog[], memoryState, retrievability}` | FR-101 |
@@ -1406,7 +1408,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-020 | Day number, rollover and queue builder | P1 | FR-089, FR-090, FR-093 | IU-006 | Ready |
 | IU-021 | SM-2 answer function, fuzz, leech and revlog | P1 | FR-083, FR-088 | IU-006 | Done (PR #13) |
 | IU-022 | Review screen and congratulations | P1 | FR-069, FR-072, FR-079 | IU-024, IU-025, IU-031, IU-040, IU-013 | Ready |
-| IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Ready |
+| IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Done (PR #15) |
 | IU-024 | Study session service: start, answer, waiting, leech | P1 | FR-068, FR-070, FR-071, FR-073, FR-081 | IU-020, IU-023, IU-030, IU-035 | Ready |
 | IU-025 | Card actions and undo | P1 | FR-074, FR-075, FR-077 | IU-024 | Ready |
 | IU-030 | Template engine, cloze, card generation and render service | P1 | FR-056, FR-057, FR-058 | IU-006 | Ready |
