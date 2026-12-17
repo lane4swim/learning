@@ -12,13 +12,13 @@ This plan turns the specification into **work packages (IUs)** that AI coding ag
 ## 2. Input and readiness gate
 
 ### 2.1 Input
-Specification v0.11 (status: draft, approved decisions D-01…D-33). 42 packages, 170 acceptance criteria, 83 Must requirements.
+Specification v0.11 (status: draft, approved decisions D-01…D-34). 42 packages, 170 acceptance criteria, 83 Must requirements.
 
 ### 2.2 Gate
 
 | Check | Result | Consequence |
 |---|---|---|
-| Spec version and status identified | v0.11, decisions D-01…D-33 confirmed by the owner | — |
+| Spec version and status identified | v0.11, decisions D-01…D-34 confirmed by the owner | — |
 | Tech stack and test tooling confirmed | Yes: D-12 (Preact + Signals), D-13 (ADR-010), D-16 (IndexedDB), D-30 (npm, Node 24 LTS, TypeScript strict, Vite, ESLint + Prettier, Vitest, Playwright). Pinned in IU-001: TypeScript 6.0, Preact 10, ESLint 9, because typescript-eslint, @testing-library/preact and eslint-plugin-jsx-a11y do not support the newer majors yet | Gate commands are concrete (§3.3) |
 | No unresolved Critical findings in the spec quality report | None (Appendix C) | Plan is not provisional |
 | Every Must-FR has acceptance criteria | Most FRs have compact ACs; 37 Must-FRs had none or "—" | The package ACs here refine them; adopted into the spec through the test catalogue (§6.2) |
