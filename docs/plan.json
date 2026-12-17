@@ -2222,7 +2222,7 @@
     {
       "id": "IU-023",
       "title": "FSRS scheduling, memory state and synthetic histories",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
