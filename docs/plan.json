@@ -1,8 +1,8 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.2",
-  "specVersion": "0.11",
-  "date": "2026-12-17",
+  "planVersion": "1.3",
+  "specVersion": "0.12",
+  "date": "2026-12-18",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -1028,7 +1028,7 @@
     {
       "id": "IU-006",
       "title": "Derived note fields and stock collection content",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-02",
@@ -1185,7 +1185,10 @@
         "Default preset values follow Anki defaults where §8.7 and Appendix F.2.3 are silent; list each chosen value in the report"
       ],
       "completionCriterion": "DoD-default; scenario tables committed under tests/scenarios/model/.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "tsconfig.worker.json (include tests/scenarios; added during IU-006)"
+      ]
     },
     {
       "id": "IU-033",
@@ -1206,7 +1209,8 @@
         "§7.13",
         "§9.5",
         "TC-072",
-        "WF-06"
+        "WF-06",
+        "FR-002"
       ],
       "tests": [
         {
@@ -1315,7 +1319,8 @@
         "src/ui/state/rpcClient.ts, asyncStatus.ts, toastStore.ts, lockStore.ts, updateStore.ts.",
         "src/ui/app/RpcContext.tsx (injection, test double).",
         "Banner and toast components; takeover view.",
-        "Follow-ups of IU-002/IU-003 (plan v1.2): startup migration progress shown before the app frame; a takeover in a tab that started read-only makes it a full writer (covered by TC-072: the tab can write after takeover)."
+        "Follow-ups of IU-002/IU-003 (plan v1.2): startup migration progress shown before the app frame; a takeover in a tab that started read-only makes it a full writer (covered by TC-072: the tab can write after takeover).",
+        "After the worker reports ready, call collection.open once (FR-002), so a new profile gets the stock collection before any view needs it."
       ],
       "writeSet": [
         "src/ui/state/rpcClient.ts",
@@ -1328,7 +1333,9 @@
         "src/ui/components/banner/",
         "src/ui/views/takeover/",
         "src/ui/app/App.tsx",
-        "tests/e2e/lock.spec.ts"
+        "tests/e2e/lock.spec.ts",
+        "src/ui/i18n/en/app.json",
+        "src/ui/i18n/de/app.json"
       ],
       "mustNotChange": [
         "src/worker/ apart from the shared file src/worker/main.ts",
@@ -1360,7 +1367,8 @@
       "openItems": [],
       "sharedFiles": [
         "src/shared/rpc.ts (a startup-progress worker event)",
-        "src/worker/main.ts (forward migration progress from prepareCollection; after a successful takeover in a tab that started read-only, resolve the active database and prepare the collection as writer)"
+        "src/worker/main.ts (forward migration progress from prepareCollection; after a successful takeover in a tab that started read-only, resolve the active database and prepare the collection as writer)",
+        "src/main.tsx (hand the worker client and the PWA controller to the stores; keep the e2e hooks)"
       ]
     },
     {
@@ -1689,9 +1697,9 @@
         }
       ],
       "implementationSteps": [
-        "src/domain/media/: name normalisation, MIME allowlist, SVG cleaner (DOMPurify SVG profile per BR-056).",
+        "src/domain/media/: name normalisation, MIME allowlist, SVG cleaner (own allowlist sanitiser per BR-056, no DOM).",
         "src/worker/services/media.ts + rpc/methods/media.ts (API-009, URL resolution).",
-        "src/sw/routes/media.ts: opens the active database via the recall-meta pointer read-only, serves bytes with headers and Range.",
+        "src/sw/routes/media.ts: reads media through src/worker/store/media-read.ts (pointer → active database, read-only, never creates or upgrades a database), serves bytes with headers and Range.",
         "src/ui/media/resolve.ts: SW route or blob URL fallback."
       ],
       "writeSet": [
@@ -1700,7 +1708,8 @@
         "src/worker/rpc/methods/media.ts",
         "src/sw/routes/media.ts",
         "src/ui/media/",
-        "tests/e2e/media/"
+        "tests/e2e/media/",
+        "src/worker/store/media-read.ts"
       ],
       "mustNotChange": [
         "src/sw/sw.ts core (add the route file only)",
@@ -1719,7 +1728,7 @@
       "fixedDecisions": [
         "Media URL path /learning/media/<encoded name> (spec v0.10 makes §9.3/BR-054 base-relative)",
         "Headers of FR-135",
-        "DOMPurify for SVG cleaning"
+        "SVG files are cleaned in the worker by an allowlist sanitiser in src/domain/media (pure string/XML code, BR-056 rule): workers have no DOM, so DOMPurify (which needs one) stays for card HTML in the page (IU-031)"
       ],
       "developerDiscretion": [
         "Chunking strategy for Range reads from Blobs"
@@ -1834,7 +1843,10 @@
         "Property-test library (fast-check or own generator)"
       ],
       "completionCriterion": "DoD-default; ≥ 90 % coverage of src/domain/stats.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (fast-check, dev only, if chosen)"
+      ]
     },
     {
       "id": "IU-020",
@@ -2364,7 +2376,11 @@
         "Simulator design for DS-04, documented in tools/gen-ds04/README.md"
       ],
       "completionCriterion": "DoD-default; ≥ 90 % coverage of src/domain/scheduler/fsrs.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (ts-fsrs; generator script)",
+        "tsconfig.node.json (include tools/gen-ds04/)"
+      ]
     },
     {
       "id": "IU-024",
@@ -2878,7 +2894,10 @@
         "Preview size (10 rows, §WF-07) layout of inspect result"
       ],
       "completionCriterion": "DoD-default; ≥ 90 % coverage of src/domain/csv.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (papaparse, only if chosen instead of an own parser)"
+      ]
     },
     {
       "id": "IU-012",
@@ -3029,7 +3048,11 @@
         "Chunk sizes"
       ],
       "completionCriterion": "DoD-default; ≥ 90 % coverage of src/domain/backup.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (fflate; a dev-only JSON Schema validator; tsx if the generator runs from the command line)",
+        "tsconfig.node.json (include tools/gen-backup-fixture/)"
+      ]
     },
     {
       "id": "IU-016",
@@ -3193,7 +3216,8 @@
       "implementationSteps": [
         "src/domain/backup/validate.ts (BR-065 incl. limits of SEC-005/006, schema validation).",
         "src/worker/services/io/backup/restore.ts: inspect + run into recall-<timestamp>, chunked writes, SVG cleaning via IU-037, derive fields via IU-006, aggregates via IU-035, integrity check, pointer switch, pre-restore backup hook (no-op until IU-014).",
-        "DS-05 backup files in tests/fixtures/malicious/backup/."
+        "DS-05 backup files in tests/fixtures/malicious/backup/.",
+        "src/worker/store/restore.ts: create the target database, delete the previous one after the pointer switch (BR-066); the worker then sets services.activeDatabase and drops the shared connection (closeCollectionDb, IU-006)."
       ],
       "writeSet": [
         "src/domain/backup/validate.ts",
@@ -3201,7 +3225,8 @@
         "src/worker/services/io/backup/handler.ts",
         "tests/fixtures/malicious/backup/",
         "tests/integration/restore/",
-        "tests/e2e/restore.spec.ts"
+        "tests/e2e/restore.spec.ts",
+        "src/worker/store/restore.ts"
       ],
       "mustNotChange": [
         "src/worker/services/io/backup/writer.ts output format",
@@ -3229,7 +3254,10 @@
         "Integrity-check implementation (shared with FR-009 later)"
       ],
       "completionCriterion": "DoD-default; TC-053 green on three engines.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (only for a JSON Schema validator that needs no eval at runtime, see §12.3)"
+      ]
     },
     {
       "id": "IU-014",
@@ -3350,13 +3378,15 @@
       ],
       "implementationSteps": [
         "src/worker/services/autoBackup.ts (triggers, retention), registers the pre-restore and pre-upgrade hooks.",
-        "src/worker/rpc/methods/backup.ts (API-023)."
+        "src/worker/rpc/methods/backup.ts (API-023).",
+        "src/worker/store/backups.ts: all access to the recall-backups database (§8.4.1)."
       ],
       "writeSet": [
         "src/worker/services/autoBackup.ts",
         "src/worker/rpc/methods/backup.ts",
         "src/domain/backup/retention.ts",
-        "tests/integration/autobackup/"
+        "tests/integration/autobackup/",
+        "src/worker/store/backups.ts"
       ],
       "mustNotChange": [
         "src/worker/services/io/backup/"
@@ -3459,7 +3489,11 @@
         "Distribution of states and texts"
       ],
       "completionCriterion": "DoD-default; generator commands documented in tools/gen-collections/README.md.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json (generator scripts)",
+        "tsconfig.node.json (include tools/gen-collections/)"
+      ]
     },
     {
       "id": "IU-034",
@@ -3605,7 +3639,8 @@
         "Spike (time-boxed, half the package at most).",
         "src/domain/search/ parser, AST, planner, evaluator.",
         "src/worker/services/search.ts + rpc/methods/search.ts (API-016).",
-        "tests/perf/search.bench.spec.ts and a bench route only in preview builds."
+        "tests/perf/search.bench.spec.ts and a bench route only in preview builds.",
+        "src/worker/store/repo/cursor.ts: resumable cursor reads over indexes (non-unique keys continue by primary key), used by the streaming executor."
       ],
       "writeSet": [
         "src/domain/search/",
@@ -3613,7 +3648,8 @@
         "src/worker/rpc/methods/search.ts",
         "tests/scenarios/search/",
         "tests/perf/search/",
-        "docs/perf/search-spike.md"
+        "docs/perf/search-spike.md",
+        "src/worker/store/repo/cursor.ts"
       ],
       "mustNotChange": [
         "src/worker/store/schema.ts (index changes need a spec change)"
@@ -3637,7 +3673,11 @@
         "Bench page details"
       ],
       "completionCriterion": "DoD-default; ≥ 90 % coverage of src/domain/search; spike report committed.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "playwright.config.ts (a perf project for tests/perf/, excluded from the default run)",
+        "package.json (a script for the perf run)"
+      ]
     },
     {
       "id": "IU-040",
@@ -3788,7 +3828,10 @@
         "Visual design within the tokens"
       ],
       "completionCriterion": "DoD-default; E2E green on three engines; strings in en and de.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (dompurify for the deck description, if IU-031 has not added it yet)"
+      ]
     },
     {
       "id": "IU-031",
@@ -3989,7 +4032,10 @@
         "Implementation of CSS rewriting (parser or tokenizer)"
       ],
       "completionCriterion": "DoD-default; visual baselines approved by the owner in the pull request; if fidelity fails on DS-03, stop and report (ADR-006 fallback is a spec decision).",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (dompurify)"
+      ]
     },
     {
       "id": "IU-013",
@@ -4275,7 +4321,8 @@
         "RISK-009",
         "D-05",
         "D-10",
-        "TC-073"
+        "TC-073",
+        "SCR-018"
       ],
       "tests": [
         {
@@ -4370,7 +4417,13 @@
         "Banner wording within the i18n files"
       ],
       "completionCriterion": "DoD-default; real-device check is TC-073 in IU-051.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "src/ui/state/routeStore.ts (add the about route, spec v0.12)",
+        "src/ui/routes.ts (VIEWS and TITLES entry for about)",
+        "src/ui/components/nav/Nav.tsx (About as the last More item)",
+        "src/ui/i18n/<locale>/views.json and nav.json (title and label of About)"
+      ]
     },
     {
       "id": "IU-022",
