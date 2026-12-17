@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.11 |
+| **Version** | 0.12 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
-| **Date** | 2026-12-17 |
+| **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
 | **Approvers** | Product owner `[CONFIRMED D-28]` |
 
@@ -33,6 +33,7 @@
 | 0.9 | 2026-12-16 | Answers to the open questions: D-21 GitHub Pages; D-22 reference device iPhone 12-class; D-23 English + German; D-24 AI agents implement, product owner reviews; D-25 no app lock or encryption; D-26 synthetic FSRS test data; D-27 product name decided before release 1; D-28 product owner approves; D-29 stroke order for Japanese, Chinese and Korean with optional data packs | OQ-001, OQ-002, OQ-004, OQ-008, OQ-010, OQ-012…OQ-014, OQ-019, OQ-020, §6.1, §9.4, §12, §13, §15, DS-04, FR-087, FR-121, FR-137, RISK-016, RISK-017 | Product owner answers |
 | 0.10 | 2026-12-16 | Implementation plan v1.0 created (`docs/implementation-plan.md`, `docs/plan.json`): D-30 toolchain, D-31 deploy on every merge to main until release 1; §15 aligned with the plan (packages split and renumbered, IU-040 moved to P1); test cases TC-101…TC-243 adopted; error code CANCELLED; media URLs relative to the app base; young/mature boundary in BR-071; SQLite-era leftovers removed (§10.6, §12.1); new OQ-021 | D-30, D-31, ADR-003, §9.3, §9.5, §10.6, §12.1, §13, §14, §15, §16, BR-054, BR-055, BR-071, FR-135, Appendix C | Implementation planning |
 | 0.11 | 2026-12-17 | Owner decisions from the P0 packages: D-32 routes `/notetypes` (list) and `/help` (placeholder Help screen SCR-017, last item of More); D-33 navigation between 640 and 1023 px is a compact rail. §15.4: IU-001…IU-005 done. `crt` (creation time, needed by BR-010) added to CollectionConfig (§8.4.2, F.2.1). §14.3 points to the current plan catalogue (TC-125 is now an E2E test). D-34 confirms the interpretations of IU-002…IU-004 (BR-066 cleanup and missing pointer, `mod` in epoch seconds, placeholder theme colours). New OQ-022 (Help content) | D-32, D-33, D-34, BR-066, FR-004, §9.4, §8.4.2, F.2.1, BR-010, §10.1, §10.2, §10.7, SCR-017, §14.3, §15.4, OQ-022, Appendix C | Implementation of IU-002…IU-005 (PRs #4…#7) |
+| 0.12 | 2026-12-18 | The About screen of FR-127 gets a route `/about` (SCR-018, last item of More); §15.4: IU-006 done | §10.1, §10.2, SCR-018, FR-127, §15.4 | Phase 1 prompts: FR-127 had no screen ID or route |
 
 ---
 
@@ -1040,7 +1041,7 @@ Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes
 ## 10. User Interface and User Experience
 
 ### 10.1 Information architecture and navigation
-Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Add** · **Browse** · **Stats** · **More** (Note types, Import/Export, Backups, Settings, Help). Routing is client-side with URL paths (`/`, `/deck/:id`, `/study/:id`, `/add`, `/edit/:noteId`, `/browse?q=`, `/notetypes`, `/notetypes/:id`, `/options/:presetId`, `/stats`, `/import`, `/export`, `/settings`, `/backups`, `/help`; D-32). Unknown paths show a not-found view. Deep links work offline (the SW serves `index.html` for navigation requests).
+Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Add** · **Browse** · **Stats** · **More** (Note types, Import/Export, Backups, Settings, Help, About). Routing is client-side with URL paths (`/`, `/deck/:id`, `/study/:id`, `/add`, `/edit/:noteId`, `/browse?q=`, `/notetypes`, `/notetypes/:id`, `/options/:presetId`, `/stats`, `/import`, `/export`, `/settings`, `/backups`, `/help`, `/about`; D-32). Unknown paths show a not-found view. Deep links work offline (the SW serves `index.html` for navigation requests).
 
 ### 10.2 Screen inventory
 | ID | Screen | Purpose | FR |
@@ -1062,6 +1063,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | SCR-015 | Congratulations | Done for today; next due | FR-079 |
 | SCR-016 | Card info | History, state, memory state | FR-101 |
 | SCR-017 | Help | Usage help; a placeholder until OQ-022 is answered (D-32) | — |
+| SCR-018 | About | Licence, copyright and attribution notices, third-party licences, source link of the running build | FR-127 |
 
 ### 10.3 Key screen specification — SCR-004 Review
 | Aspect | Specification |
@@ -1389,7 +1391,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-003 | Collection schema, record types, ids and migrations | P0 | FR-001, FR-004, FR-006, FR-114 | IU-002 | Done (PR #5) |
 | IU-004 | PWA shell: manifest, service worker, CSP, offline | P0 | FR-111, FR-112, FR-113 | IU-001 | Done (PR #6) |
 | IU-005 | App frame: navigation, routing, i18n, theme tokens | P0 | FR-121 | IU-001 | Done (PR #7) |
-| IU-006 | Derived note fields and stock collection content | P0 | FR-002 | IU-003 | Ready |
+| IU-006 | Derived note fields and stock collection content | P0 | FR-002 | IU-003 | Done (PR #9) |
 | IU-010 | CSV/TSV import and TSV export (worker) | P1 | FR-022, FR-017, FR-018 | IU-030, IU-002 | Ready |
 | IU-011 | Anki package import/export | later | FR-010…FR-016, FR-019…FR-021 | — | Deferred (EP-11) |
 | IU-012 | Backup writer and backup format v1 | P1 | FR-132 | IU-006 | Ready |
