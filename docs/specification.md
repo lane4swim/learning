@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.10 |
+| **Version** | 0.11 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
-| **Date** | 2026-12-16 |
+| **Date** | 2026-12-17 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
 | **Approvers** | Product owner `[CONFIRMED D-28]` |
 
@@ -16,7 +16,7 @@
 - **Keywords:** "shall" means mandatory, "should" means recommended, "may" means optional.
 - **IDs** are stable and never reused. An item that is removed is marked *(withdrawn)*.
 - **"Anki"** in this document refers to the open-source Anki desktop application (ankitects/anki) and its data formats. Recall is an independent product that is *compatible* with Anki, not affiliated with it (see RISK-006).
-- **Confirmed decisions** are listed in §1.13 (D-01…D-31). Everything else is proposed or assumed until the product owner confirms it.
+- **Confirmed decisions** are listed in §1.13 (D-01…D-33). Everything else is proposed or assumed until the product owner confirms it.
 
 ## Change log
 
@@ -32,6 +32,7 @@
 | 0.8 | 2026-12-16 | D-19: SVG allowed as card content with an explicit rule (BR-056); media served with a sandbox CSP and SVG files cleaned when stored (FR-135, FR-136, SEC-008). D-20: stroke-order component as Could for a later release (FR-137) | BR-054, BR-056, FR-135…FR-137, SEC-008, §7.3, §7.6, §9.3, TC-094…TC-097, IU-031, IU-036, RISK-016, OQ-019 | Product owner request |
 | 0.9 | 2026-12-16 | Answers to the open questions: D-21 GitHub Pages; D-22 reference device iPhone 12-class; D-23 English + German; D-24 AI agents implement, product owner reviews; D-25 no app lock or encryption; D-26 synthetic FSRS test data; D-27 product name decided before release 1; D-28 product owner approves; D-29 stroke order for Japanese, Chinese and Korean with optional data packs | OQ-001, OQ-002, OQ-004, OQ-008, OQ-010, OQ-012…OQ-014, OQ-019, OQ-020, §6.1, §9.4, §12, §13, §15, DS-04, FR-087, FR-121, FR-137, RISK-016, RISK-017 | Product owner answers |
 | 0.10 | 2026-12-16 | Implementation plan v1.0 created (`docs/implementation-plan.md`, `docs/plan.json`): D-30 toolchain, D-31 deploy on every merge to main until release 1; §15 aligned with the plan (packages split and renumbered, IU-040 moved to P1); test cases TC-101…TC-243 adopted; error code CANCELLED; media URLs relative to the app base; young/mature boundary in BR-071; SQLite-era leftovers removed (§10.6, §12.1); new OQ-021 | D-30, D-31, ADR-003, §9.3, §9.5, §10.6, §12.1, §13, §14, §15, §16, BR-054, BR-055, BR-071, FR-135, Appendix C | Implementation planning |
+| 0.11 | 2026-12-17 | Owner decisions from the P0 packages: D-32 routes `/notetypes` (list) and `/help` (placeholder Help screen SCR-017, last item of More); D-33 navigation between 640 and 1023 px is a compact rail. §15.4: IU-001…IU-005 done. §14.3 points to the current plan catalogue (TC-125 is now an E2E test). New OQ-022 (Help content) | D-32, D-33, §10.1, §10.2, §10.7, SCR-017, §14.3, §15.4, OQ-022, Appendix C | Implementation of IU-002…IU-005 (PRs #4…#7) |
 
 ---
 
@@ -156,6 +157,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-29 | Stroke order (later release) covers Japanese (kanji, kana), Chinese (hanzi) and Korean (hangul); stroke data comes as optional per-language packs downloaded from the app's own host and cached for offline use | 2026-12-16 | FR-137, RISK-016, OQ-020 |
 | D-30 | Toolchain: npm, Node 24 LTS, TypeScript strict, Vite, ESLint + Prettier, Vitest, Playwright (Chromium, Firefox, WebKit) | 2026-12-16 | ADR-003, §13.3, §14.1 |
 | D-31 | During development every merge to main deploys to GitHub Pages; from release 1 on, only release tags deploy | 2026-12-16 | §13.1, §13.3, IU-051 |
+| D-32 | Routes `/notetypes` (note type list, SCR-006) and `/notetypes/:id`; a Help screen at `/help` (SCR-017), first as a placeholder, as the last item of More | 2026-12-16 | §10.1, §10.2, OQ-022 |
+| D-33 | Navigation from 640 to 1023 px is a compact rail (icon above label); from 1024 px the full rail (icon beside label); below 640 px the bottom bar | 2026-12-16 | §10.1, §10.7 |
 
 ---
 
@@ -1034,7 +1037,7 @@ Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes
 ## 10. User Interface and User Experience
 
 ### 10.1 Information architecture and navigation
-Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Add** · **Browse** · **Stats** · **More** (Note types, Import/Export, Backups, Settings, Help). Routing is client-side with URL paths (`/`, `/deck/:id`, `/study/:id`, `/add`, `/edit/:noteId`, `/browse?q=`, `/notetypes/:id`, `/options/:presetId`, `/stats`, `/import`, `/export`, `/settings`, `/backups`). Deep links work offline (the SW serves `index.html` for navigation requests).
+Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Add** · **Browse** · **Stats** · **More** (Note types, Import/Export, Backups, Settings, Help). Routing is client-side with URL paths (`/`, `/deck/:id`, `/study/:id`, `/add`, `/edit/:noteId`, `/browse?q=`, `/notetypes`, `/notetypes/:id`, `/options/:presetId`, `/stats`, `/import`, `/export`, `/settings`, `/backups`, `/help`; D-32). Unknown paths show a not-found view. Deep links work offline (the SW serves `index.html` for navigation requests).
 
 ### 10.2 Screen inventory
 | ID | Screen | Purpose | FR |
@@ -1055,6 +1058,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | SCR-014 | Backups | List, create, restore, download | FR-117, FR-118 |
 | SCR-015 | Congratulations | Done for today; next due | FR-079 |
 | SCR-016 | Card info | History, state, memory state | FR-101 |
+| SCR-017 | Help | Usage help; a placeholder until OQ-022 is answered (D-32) | — |
 
 ### 10.3 Key screen specification — SCR-004 Review
 | Aspect | Specification |
@@ -1078,7 +1082,7 @@ Deck tree item, count badges, field editor (contenteditable + HTML source toggle
 Empty collection → welcome card with "Import cards (CSV/TSV)", "Restore a backup" and "Create a deck". Empty deck → "No cards — add notes". Browser with no results → syntax hints. Storage not persistent → info banner (dismissible). IndexedDB unavailable → persistent red banner (§7.10, OQ-021).
 
 ### 10.7 Responsive behaviour
-< 640 px: single column, bottom navigation, browser shows list → detail as separate views. ≥ 1024 px: browser three-pane (sidebar, table, editor).
+< 640 px: single column, bottom navigation, browser shows list → detail as separate views. 640–1023 px: compact navigation rail (icon above label, D-33). ≥ 1024 px: full navigation rail (icon beside label); browser three-pane (sidebar, table, editor).
 
 ### 10.8 Theming
 Light/dark via CSS custom properties; cards get `nightMode night_mode` classes in dark mode, as Anki does, so deck authors' night-mode CSS works.
@@ -1350,7 +1354,7 @@ flowchart LR
 | TC-096 | An SVG with scripts and event handlers added via the editor, CSV import and backup restore is stored cleaned and reported | FR-136 | Integration |
 | TC-097 | Stroke-order component: correct stroke sequence, next/previous/replay, keyboard and touch *(later release)* | FR-137 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
-| TC-101…TC-243 | Package tests of the implementation plan v1.0 (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases) | per package | per package |
+| TC-101…TC-243 | Package tests of the implementation plan (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases; titles and levels as in the current plan version, e.g. TC-125 is E2E since plan v1.2) | per package | per package |
 
 ---
 
@@ -1377,11 +1381,11 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 ### 15.4 Implementation units (summary)
 | IU | Title | Phase | Primary FRs | Depends on | Status |
 |---|---|---|---|---|---|
-| IU-001 | Toolchain, CI and test harness | P0 | — | — | Ready |
-| IU-002 | DB worker, RPC and writer lock | P0 | FR-003, FR-007, FR-116 | IU-001 | Ready |
-| IU-003 | Collection schema, record types, ids and migrations | P0 | FR-001, FR-004, FR-006, FR-114 | IU-002 | Ready |
-| IU-004 | PWA shell: manifest, service worker, CSP, offline | P0 | FR-111, FR-112, FR-113 | IU-001 | Ready |
-| IU-005 | App frame: navigation, routing, i18n, theme tokens | P0 | FR-121 | IU-001 | Ready |
+| IU-001 | Toolchain, CI and test harness | P0 | — | — | Done (PR #2) |
+| IU-002 | DB worker, RPC and writer lock | P0 | FR-003, FR-007, FR-116 | IU-001 | Done (PR #4) |
+| IU-003 | Collection schema, record types, ids and migrations | P0 | FR-001, FR-004, FR-006, FR-114 | IU-002 | Done (PR #5) |
+| IU-004 | PWA shell: manifest, service worker, CSP, offline | P0 | FR-111, FR-112, FR-113 | IU-001 | Done (PR #6) |
+| IU-005 | App frame: navigation, routing, i18n, theme tokens | P0 | FR-121 | IU-001 | Done (PR #7) |
 | IU-006 | Derived note fields and stock collection content | P0 | FR-002 | IU-003 | Ready |
 | IU-010 | CSV/TSV import and TSV export (worker) | P1 | FR-022, FR-017, FR-018 | IU-030, IU-002 | Ready |
 | IU-011 | Anki package import/export | later | FR-010…FR-016, FR-019…FR-021 | — | Deferred (EP-11) |
@@ -1495,6 +1499,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-019 | Stroke order: which scripts and which data source? | FR-137 | — | Answered: Japanese, Chinese, Korean; optional data packs (D-29) |
 | OQ-020 | Which stroke-order data source (and licence) to use for Korean hangul? | FR-137, RISK-017 | Low | Only IU-036 (after release 1) |
 | OQ-021 | When IndexedDB is unavailable (some private-browsing modes), keep the in-memory fallback of §7.10, or show only the red banner and offer a backup? | §7.10, §10.6 | Low | No (no package implements the fallback until answered) |
+| OQ-022 | What should the Help screen (SCR-017, D-32) contain, and which package writes it? | §10.2, SCR-017 | Low | No (the placeholder ships until answered) |
 
 ### 16.4 Implementation blockers
 Blocked units: IU-051 (release readiness) by OQ-002 (product name) and IU-036 (stroke order, after release 1) by OQ-020. No other open item blocks an implementation unit. AS-009 only concerns EP-11 (deferred).
@@ -1557,7 +1562,7 @@ SRS spaced repetition system · PWA progressive web app · SPA single-page app �
 ## Appendix B — ADR log
 ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-010, ADR-011, ADR-012. Withdrawn: ADR-005, ADR-009 (v0.6).
 
-## Appendix C — Quality report (v0.10)
+## Appendix C — Quality report (v0.11)
 | Severity | Finding | Resolution |
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
@@ -1569,6 +1574,8 @@ ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-
 | Minor | The fidelity of the Shadow DOM renderer against real decks is unproven | Spike with DS-03 during IU-031 (TC-092); fall back to option A of ADR-006 if needed |
 | Minor | Screen specs exist only for SCR-004 in full form | Add SCR-001/002/005/008 in v0.2 |
 | Improvement | Add a wireframe set for the mobile layouts | v0.2 |
+
+**Verdict (v0.11):** P0 packages IU-001…IU-005 are implemented and deployed; no new finding. The owner decisions taken during implementation are recorded as D-32 and D-33.
 
 **Verdict (v0.10):** implementation plan v1.0 exists; P0 and P1 are ready to start. Earlier verdict (v0.6): with Anki packages deferred, no Critical finding remains and no open question blocks an implementation unit. The specification can be implemented in phase order (P0 → P1). The biggest technical risk is search/statistics performance on IndexedDB, which IU-034/IU-035 test first.
 

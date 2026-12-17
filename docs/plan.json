@@ -1,8 +1,8 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.1",
-  "specVersion": "0.10",
-  "date": "2026-12-16",
+  "planVersion": "1.2",
+  "specVersion": "0.11",
+  "date": "2026-12-17",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -286,7 +286,7 @@
     {
       "id": "IU-002",
       "title": "DB worker, RPC and writer lock",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-02",
@@ -507,7 +507,7 @@
     {
       "id": "IU-004",
       "title": "PWA shell: manifest, service worker, CSP, offline",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-01",
@@ -522,7 +522,6 @@
         "NFR-SEC-002",
         "NFR-PRIV-001",
         "NFR-AVAIL-001",
-        "§13.3 Lighthouse installable check (if it fits without new infrastructure)",
         "§9.4",
         "§11.5",
         "§12.3",
@@ -574,7 +573,7 @@
           "id": "AC-IU-004-1",
           "given": "the production build",
           "when": "the manifest and index.html are inspected",
-          "then": "all manifest members of §9.4 and the Apple tags are present and Lighthouse reports the app as installable",
+          "then": "all manifest members of §9.4 and the Apple tags are present (the Lighthouse installable check moved to IU-050 in plan v1.2)",
           "tests": [
             "TC-115",
             "TC-116"
@@ -685,7 +684,7 @@
     {
       "id": "IU-005",
       "title": "App frame: navigation, routing, i18n, theme tokens",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-01",
@@ -740,7 +739,7 @@
         },
         {
           "id": "TC-125",
-          "level": "component",
+          "level": "e2e",
           "title": "prefers-color-scheme dark applies the dark tokens; prefers-reduced-motion disables transitions",
           "redReason": "no tokens"
         }
@@ -863,7 +862,7 @@
     {
       "id": "IU-003",
       "title": "Collection schema, record types, ids and migrations",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P0",
       "epic": "EP-02",
@@ -1021,7 +1020,10 @@
         "Repository API shape inside src/worker/store/repo/"
       ],
       "completionCriterion": "DoD-default; TC-001 green.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "src/worker/main.ts (the writer runs the migration runner after the active database is resolved and before `ready`; owner decision 2026-12-16, recorded in plan v1.2)"
+      ]
     },
     {
       "id": "IU-006",
@@ -1048,7 +1050,7 @@
         {
           "id": "TC-130",
           "level": "integration",
-          "title": "collection.open on an empty profile creates config, settings, the Default deck, the default preset and the five stock note types with fields, templates and CSS of §8.7; a second open creates nothing",
+          "title": "collection.open on an empty profile creates config, settings, the collection id, the Default deck, the default preset and the five stock note types with fields, templates and CSS of §8.7; a second open creates nothing",
           "redReason": "collection service missing"
         },
         {
@@ -1151,14 +1153,17 @@
       "implementationSteps": [
         "src/domain/model/derive.ts (strip, csum, sfld, searchText, guid).",
         "src/domain/model/stock.ts (§8.7 note types, default deck/preset/config).",
-        "src/worker/services/collection.ts + rpc/methods/collection.ts (API-001)."
+        "src/worker/services/collection.ts + rpc/methods/collection.ts (API-001), including the shared helper that opens and caches the connection to the active collection database for later services."
       ],
       "writeSet": [
         "src/domain/model/derive.ts",
+        "src/domain/model/derive.test.ts",
         "src/domain/model/stock.ts",
+        "src/domain/model/stock.test.ts",
         "src/worker/services/collection.ts",
         "src/worker/rpc/methods/collection.ts",
-        "tests/scenarios/model/"
+        "tests/scenarios/model/",
+        "tests/integration/collection/"
       ],
       "mustNotChange": [
         "src/domain/model/types.ts (extend only via a spec change)",
@@ -1173,7 +1178,8 @@
       "fixedDecisions": [
         "§8.7 stock note types and default CSS",
         "BR-052/053/061 rules",
-        "Web Crypto for SHA-1"
+        "Web Crypto for SHA-1, called in the worker and passed into src/domain like time and randomness (§7.12)",
+        "Derived fields are computed before the command transaction opens (§8.4.3 rule 2)"
       ],
       "developerDiscretion": [
         "Default preset values follow Anki defaults where §8.7 and Appendix F.2.3 are silent; list each chosen value in the report"
@@ -1308,7 +1314,8 @@
       "implementationSteps": [
         "src/ui/state/rpcClient.ts, asyncStatus.ts, toastStore.ts, lockStore.ts, updateStore.ts.",
         "src/ui/app/RpcContext.tsx (injection, test double).",
-        "Banner and toast components; takeover view."
+        "Banner and toast components; takeover view.",
+        "Follow-ups of IU-002/IU-003 (plan v1.2): startup migration progress shown before the app frame; a takeover in a tab that started read-only makes it a full writer (covered by TC-072: the tab can write after takeover)."
       ],
       "writeSet": [
         "src/ui/state/rpcClient.ts",
@@ -1324,7 +1331,7 @@
         "tests/e2e/lock.spec.ts"
       ],
       "mustNotChange": [
-        "src/worker/",
+        "src/worker/ apart from the shared file src/worker/main.ts",
         "src/ui/pwa/register.ts public API"
       ],
       "dependsOn": [
@@ -1350,7 +1357,11 @@
         "Diagnostics content (no user data beyond counts)"
       ],
       "completionCriterion": "DoD-default; TC-072 green on three engines.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "src/shared/rpc.ts (a startup-progress worker event)",
+        "src/worker/main.ts (forward migration progress from prepareCollection; after a successful takeover in a tab that started read-only, resolve the active database and prepare the collection as writer)"
+      ]
     },
     {
       "id": "IU-030",
@@ -5791,7 +5802,8 @@
         "NFR-PRIV-001",
         "NFR-A11Y-001",
         "NFR-MAINT-001",
-        "§13.3 Lighthouse performance budget",
+        "FR-111",
+        "§13.3 Lighthouse performance budget and installable check (moved from IU-004 in plan v1.2)",
         "TC-080",
         "TC-081",
         "TC-082",
@@ -5822,7 +5834,7 @@
         {
           "id": "TC-242",
           "level": "e2e",
-          "title": "axe on every screen in both languages and themes; manual screen-reader pass documented",
+          "title": "axe on every screen in both languages and themes; Lighthouse reports the app as installable; manual screen-reader pass documented",
           "redReason": "a11y suite missing"
         }
       ],
@@ -5873,12 +5885,13 @@
         {
           "id": "AC-IU-050-4",
           "given": "the release candidate",
-          "when": "axe, bundle and coverage checks run",
-          "then": "no AA violations, initial JS ≤ 250 kB gzip, coverage thresholds met",
+          "when": "axe, Lighthouse, bundle and coverage checks run",
+          "then": "no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip, coverage thresholds met",
           "tests": [
             "TC-242"
           ],
           "refs": [
+            "FR-111",
             "NFR-A11Y-001",
             "NFR-PERF-005",
             "NFR-MAINT-001"
