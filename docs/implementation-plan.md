@@ -110,11 +110,11 @@ Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against 
 
 ```
 PLAN STATUS — Recall — plan v1.3 (spec v0.12) — 2026-12-18
-Packages: 42 total · Ready 20 · Draft 13 · Blocked 2 · Done 7 (IU-001…IU-006, IU-033)
+Packages: 42 total · Ready 19 · Draft 13 · Blocked 2 · Done 8 (IU-001…IU-006, IU-021, IU-033)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: P0 is complete (IU-033 merged, PR #11). The P1.1 packages IU-012, IU-020, IU-021, IU-030, IU-032, IU-035, IU-037 in parallel; IU-021 first (critical path). Prompts exist for every P1 package
+Next step: IU-023 (critical path, after IU-021) and the P1.1 packages IU-012, IU-020, IU-030, IU-032, IU-035, IU-037 in parallel. Prompts exist for every P1 package. Spec v0.13 adds D-35 (SM-2 interpretations of IU-021)
 ```
 
 ## 4. Plan overview
@@ -561,7 +561,7 @@ Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size L · Step 
 | Open items | None |
 
 #### IU-021 SM-2 answer function, fuzz, leech and revlog
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-030, IU-032, IU-035, IU-037
+Status: Done (PR #13) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-030, IU-032, IU-035, IU-037
 
 | Field | Content |
 |---|---|

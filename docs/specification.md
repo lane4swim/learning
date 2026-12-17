@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.12 |
+| **Version** | 0.13 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -34,6 +34,7 @@
 | 0.10 | 2026-12-16 | Implementation plan v1.0 created (`docs/implementation-plan.md`, `docs/plan.json`): D-30 toolchain, D-31 deploy on every merge to main until release 1; §15 aligned with the plan (packages split and renumbered, IU-040 moved to P1); test cases TC-101…TC-243 adopted; error code CANCELLED; media URLs relative to the app base; young/mature boundary in BR-071; SQLite-era leftovers removed (§10.6, §12.1); new OQ-021 | D-30, D-31, ADR-003, §9.3, §9.5, §10.6, §12.1, §13, §14, §15, §16, BR-054, BR-055, BR-071, FR-135, Appendix C | Implementation planning |
 | 0.11 | 2026-12-17 | Owner decisions from the P0 packages: D-32 routes `/notetypes` (list) and `/help` (placeholder Help screen SCR-017, last item of More); D-33 navigation between 640 and 1023 px is a compact rail. §15.4: IU-001…IU-005 done. `crt` (creation time, needed by BR-010) added to CollectionConfig (§8.4.2, F.2.1). §14.3 points to the current plan catalogue (TC-125 is now an E2E test). D-34 confirms the interpretations of IU-002…IU-004 (BR-066 cleanup and missing pointer, `mod` in epoch seconds, placeholder theme colours). New OQ-022 (Help content) | D-32, D-33, D-34, BR-066, FR-004, §9.4, §8.4.2, F.2.1, BR-010, §10.1, §10.2, §10.7, SCR-017, §14.3, §15.4, OQ-022, Appendix C | Implementation of IU-002…IU-005 (PRs #4…#7) |
 | 0.12 | 2026-12-18 | The About screen of FR-127 gets a route `/about` (SCR-018, last item of More); §15.4: IU-006 done | §10.1, §10.2, SCR-018, FR-127, §15.4 | Phase 1 prompts: FR-127 had no screen ID or route |
+| 0.13 | 2026-12-18 | D-35 confirms the SM-2 interpretations of IU-021 (fuzz scope and bands, leech threshold 0, maxIvl cap on graduation, early review deferred). §15.4: IU-021 and IU-033 done | D-35, BR-030…BR-035, §15.4 | Implementation of IU-021 (PR #13) |
 
 ---
 
@@ -161,6 +162,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-32 | Routes `/notetypes` (note type list, SCR-006) and `/notetypes/:id`; a Help screen at `/help` (SCR-017), first as a placeholder, as the last item of More | 2026-12-16 | §10.1, §10.2, OQ-022 |
 | D-33 | Navigation from 640 to 1023 px is a compact rail (icon above label); from 1024 px the full rail (icon beside label); below 640 px the bottom bar | 2026-12-16 | §10.1, §10.7 |
 | D-34 | Implementation interpretations confirmed: BR-066 cleanup only by the writer, adopt the newest collection when the pointer is missing, skip cleanup when databases cannot be listed; `mod` in epoch seconds; theme colour `#2b4c7e` and background `#ffffff` as placeholders | 2026-12-17 | BR-066, FR-004, §9.4, OQ-002 |
+| D-35 | SM-2 interpretations confirmed (IU-021): fuzz applies only to review answers (BR-031), not to graduation or lapse intervals; fuzz bands are plain percentages of the interval over [2.5, 7), [7, 20] and (20, ∞) d, at least ±1 day; `lapse.leechFails` ≤ 0 turns the leech rule off; graduating intervals (also relearning Easy) are capped at `rev.maxIvl`; early review in filtered decks is deferred with FR-034; a new card answered Hard gets the first-step Hard delay, and with no learning steps every answer graduates | 2026-12-17 | BR-030, BR-031, BR-033, BR-034, BR-035, FR-034 |
 
 ---
 
@@ -1401,7 +1403,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-016 | Backup validation and atomic restore | P1 | FR-133, FR-017, FR-018 | IU-012, IU-035, IU-037 | Ready |
 | IU-017 | Export screen and file delivery | P1 | FR-130, FR-132 | IU-012, IU-010, IU-033 | Ready |
 | IU-020 | Day number, rollover and queue builder | P1 | FR-089, FR-090, FR-093 | IU-006 | Ready |
-| IU-021 | SM-2 answer function, fuzz, leech and revlog | P1 | FR-083, FR-088 | IU-006 | Ready |
+| IU-021 | SM-2 answer function, fuzz, leech and revlog | P1 | FR-083, FR-088 | IU-006 | Done (PR #13) |
 | IU-022 | Review screen and congratulations | P1 | FR-069, FR-072, FR-079 | IU-024, IU-025, IU-031, IU-040, IU-013 | Ready |
 | IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Ready |
 | IU-024 | Study session service: start, answer, waiting, leech | P1 | FR-068, FR-070, FR-071, FR-073, FR-081 | IU-020, IU-023, IU-030, IU-035 | Ready |
