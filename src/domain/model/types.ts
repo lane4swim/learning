@@ -17,6 +17,8 @@ export type DayCount = [day: number, count: number];
 
 /** F.2.1 `col.conf` (selection); stored in `meta` under key `config`. */
 export interface CollectionConfig extends WithExtra {
+  /** Creation time, epoch seconds, at the rollover hour of the creation day (BR-010; spec v0.11 §8.4.2, F.2.1). */
+  crt: number;
   curDeck: number;
   activeDecks: number[];
   curModel: number;

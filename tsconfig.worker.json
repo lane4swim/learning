@@ -4,5 +4,5 @@
     "lib": ["ES2023", "WebWorker"],
     "types": ["vite/client"]
   },
-  "include": ["src/worker", "src/shared", "tests/integration"]
+  "include": ["src/worker", "src/shared", "tests/integration", "tests/scenarios"]
 }
