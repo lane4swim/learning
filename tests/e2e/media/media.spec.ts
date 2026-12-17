@@ -1,7 +1,10 @@
 // TC-094 (FR-135, SEC-008) and TC-145 (IOS-07): the service-worker media route. Runs against the
 // GitHub-Pages-like server of tests/e2e/pwa/ so the service worker is active, and seeds media
 // through window.__recall (only in `--mode e2e` builds). Plan IU-037.
-import { expect, test, type Page } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { DIST, waitForOfflineReady } from '../pwa/helpers';
 import { startPagesServer, type PagesServer } from '../pwa/pages-server';
 
@@ -15,6 +18,21 @@ const HOSTILE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" onload="console.log
 const HOSTILE_HTML = `<!doctype html><title>x</title>
 <script>console.log('RAN html-script'); document.title = 'RAN'; indexedDB.open('recall-meta');</script>
 <img src="nope" onerror="console.log('RAN html-onerror')">`;
+
+// A persistent profile, as an installed app has: WebKit refuses Blobs in IndexedDB in ephemeral
+// (private-browsing-like) contexts, which Playwright uses by default.
+const test = base.extend<{ context: BrowserContext; page: Page }>({
+  context: async ({ playwright, browserName, launchOptions }, use) => {
+    const dir = mkdtempSync(join(tmpdir(), 'recall-media-profile-'));
+    const context = await playwright[browserName].launchPersistentContext(dir, launchOptions);
+    await use(context);
+    await context.close();
+    rmSync(dir, { recursive: true, force: true });
+  },
+  page: async ({ context }, use) => {
+    await use(context.pages()[0] ?? (await context.newPage()));
+  },
+});
 
 let site: PagesServer;
 test.beforeAll(async () => {
