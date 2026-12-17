@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:recall:backup-format:v1:revlog",
+  "title": "One line of revlog.jsonl (backup format v1, spec §8.5)",
+  "description": "Unknown fields are allowed (BR-063).",
+  "type": "object",
+  "required": [
+    "id",
+    "cid",
+    "ease",
+    "ivl",
+    "lastIvl",
+    "factor",
+    "time",
+    "type"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "cid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "ease": {
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "ivl": {
+      "type": "integer"
+    },
+    "lastIvl": {
+      "type": "integer"
+    },
+    "factor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "time": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "type": {
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  }
+}

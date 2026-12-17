@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:recall:backup-format:v1:card",
+  "title": "One line of cards.jsonl (backup format v1, spec §8.5)",
+  "description": "Unknown fields are allowed (BR-063).",
+  "type": "object",
+  "required": [
+    "id",
+    "nid",
+    "did",
+    "ord",
+    "mod",
+    "type",
+    "queue",
+    "due",
+    "ivl",
+    "factor",
+    "reps",
+    "lapses",
+    "left",
+    "odue",
+    "odid",
+    "flags"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "nid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "did": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "ord": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mod": {
+      "type": "integer"
+    },
+    "type": {
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "queue": {
+      "enum": [
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "due": {
+      "type": "integer"
+    },
+    "ivl": {
+      "type": "integer"
+    },
+    "factor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lapses": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "left": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "odue": {
+      "type": "integer"
+    },
+    "odid": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "flags": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fsrs": {
+      "type": "object",
+      "required": [
+        "s",
+        "d"
+      ],
+      "properties": {
+        "s": {
+          "type": "number"
+        },
+        "d": {
+          "type": "number"
+        },
+        "dr": {
+          "type": "number"
+        },
+        "lrt": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "file": "basic.recall",
+  "formatVersion": 1,
+  "counts": {
+    "notes": 3,
+    "cards": 4,
+    "revlog": 5,
+    "media": 2
+  },
+  "entries": [
+    "collection.json",
+    "notes.jsonl",
+    "cards.jsonl",
+    "revlog.jsonl",
+    "media/berlin.mp3",
+    "media/dog.png",
+    "manifest.json"
+  ],
+  "files": {
+    "collection.json": {
+      "size": 5104,
+      "sha256": "f339b2311c36864df76efcc4df3d8a48bf6468352370ace00a7a215f3453b04d"
+    },
+    "notes.jsonl": {
+      "size": 509,
+      "sha256": "c8f64a09c243cd9fdcdc569a37b8d5bae03da90e9690acb973fdfc2c1b60faf1"
+    },
+    "cards.jsonl": {
+      "size": 776,
+      "sha256": "237266ec3c461c9e088a7b2cd8a9057f3737708717c4cb2416d4c93c9f4b3163"
+    },
+    "revlog.jsonl": {
+      "size": 532,
+      "sha256": "4c7fc27650ce09044dfac4386a3d6a196ec2e151ac0bf99c3d2688c7522d079d"
+    },
+    "media/berlin.mp3": {
+      "size": 64,
+      "sha256": "17ff3615c8f2285b470ee569e15b37503eae49e36882b63ccc1aceb055d7f082"
+    },
+    "media/dog.png": {
+      "size": 70,
+      "sha256": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0"
+    }
+  }
+}
