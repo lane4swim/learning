@@ -45,6 +45,8 @@ export type LockState = 'writer' | 'read-only';
 export type WorkerEvent =
   | { event: 'ready'; lock: LockState; database: string | null }
   | { event: 'lock'; state: LockState }
+  /** Migration progress while the writer prepares the collection, before `ready`. */
+  | { event: 'startup-progress'; migration: Progress }
   | { event: 'startup-failed'; error: ErrorPayload };
 
 export type WorkerToMain = RpcResponse | RpcProgress | WorkerEvent;

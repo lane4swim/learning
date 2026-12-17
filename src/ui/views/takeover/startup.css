@@ -1,0 +1,41 @@
+.startup {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) calc(var(--space-4) + env(safe-area-inset-right))
+    var(--space-6) calc(var(--space-4) + env(safe-area-inset-left));
+}
+
+.startup:focus {
+  outline: none;
+}
+
+.startup h1 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-title);
+}
+
+.startup h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.5rem;
+}
+
+.startup__progress {
+  width: 100%;
+}
+
+.startup__action {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.startup__action:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
