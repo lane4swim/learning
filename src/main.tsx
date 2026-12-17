@@ -1,10 +1,32 @@
 import { render } from 'preact';
 import { App } from './ui/app/App';
 import { registerServiceWorker } from './ui/pwa/register';
+import { lockStore } from './ui/state/lockStore';
+import { createRpcClient, type WorkerHandle } from './ui/state/rpcClient';
+import { toastStore } from './ui/state/toastStore';
+import { updateStore } from './ui/state/updateStore';
 import { createPersistence } from './ui/worker-client/persist';
-import { startWorker } from './ui/worker-client/client';
+import { createWorkerClient } from './ui/worker-client/client';
 
-const worker = startWorker();
+/** Starts the DB worker (a module worker, bundled by Vite); an `error` event counts as a crash. */
+function spawnWorker(): WorkerHandle {
+  const worker = new Worker(new URL('./worker/main.ts', import.meta.url), { type: 'module', name: 'recall-db' });
+  return {
+    client: createWorkerClient(worker),
+    onCrash: (listener) => {
+      const onError = (event: ErrorEvent): void => {
+        listener(event.error ?? event.message);
+      };
+      worker.addEventListener('error', onError);
+      return () => {
+        worker.removeEventListener('error', onError);
+      };
+    },
+  };
+}
+
+const worker = createRpcClient({ spawn: spawnWorker });
+lockStore().connect(worker, { toasts: toastStore() });
 void createPersistence(typeof navigator.storage === 'undefined' ? undefined : navigator.storage).ensure();
 
 // Test hook for the durability E2E test (TC-114). Exists only in builds made with `--mode e2e`;
@@ -31,6 +53,7 @@ const pwa = import.meta.env.PROD
       },
     })
   : undefined;
+updateStore().connect(pwa);
 
 // Test hook for the update E2E test (TC-117), only in builds made with `--mode e2e`.
 if (import.meta.env.MODE === 'e2e' && pwa) {
@@ -43,4 +66,4 @@ if (import.meta.env.MODE === 'e2e' && pwa) {
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
-render(<App />, root);
+render(<App rpc={worker} />, root);
