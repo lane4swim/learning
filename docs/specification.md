@@ -32,7 +32,7 @@
 | 0.8 | 2026-12-16 | D-19: SVG allowed as card content with an explicit rule (BR-056); media served with a sandbox CSP and SVG files cleaned when stored (FR-135, FR-136, SEC-008). D-20: stroke-order component as Could for a later release (FR-137) | BR-054, BR-056, FR-135…FR-137, SEC-008, §7.3, §7.6, §9.3, TC-094…TC-097, IU-031, IU-036, RISK-016, OQ-019 | Product owner request |
 | 0.9 | 2026-12-16 | Answers to the open questions: D-21 GitHub Pages; D-22 reference device iPhone 12-class; D-23 English + German; D-24 AI agents implement, product owner reviews; D-25 no app lock or encryption; D-26 synthetic FSRS test data; D-27 product name decided before release 1; D-28 product owner approves; D-29 stroke order for Japanese, Chinese and Korean with optional data packs | OQ-001, OQ-002, OQ-004, OQ-008, OQ-010, OQ-012…OQ-014, OQ-019, OQ-020, §6.1, §9.4, §12, §13, §15, DS-04, FR-087, FR-121, FR-137, RISK-016, RISK-017 | Product owner answers |
 | 0.10 | 2026-12-16 | Implementation plan v1.0 created (`docs/implementation-plan.md`, `docs/plan.json`): D-30 toolchain, D-31 deploy on every merge to main until release 1; §15 aligned with the plan (packages split and renumbered, IU-040 moved to P1); test cases TC-101…TC-243 adopted; error code CANCELLED; media URLs relative to the app base; young/mature boundary in BR-071; SQLite-era leftovers removed (§10.6, §12.1); new OQ-021 | D-30, D-31, ADR-003, §9.3, §9.5, §10.6, §12.1, §13, §14, §15, §16, BR-054, BR-055, BR-071, FR-135, Appendix C | Implementation planning |
-| 0.11 | 2026-12-17 | Owner decisions from the P0 packages: D-32 routes `/notetypes` (list) and `/help` (placeholder Help screen SCR-017, last item of More); D-33 navigation between 640 and 1023 px is a compact rail. §15.4: IU-001…IU-005 done. §14.3 points to the current plan catalogue (TC-125 is now an E2E test). New OQ-022 (Help content) | D-32, D-33, §10.1, §10.2, §10.7, SCR-017, §14.3, §15.4, OQ-022, Appendix C | Implementation of IU-002…IU-005 (PRs #4…#7) |
+| 0.11 | 2026-12-17 | Owner decisions from the P0 packages: D-32 routes `/notetypes` (list) and `/help` (placeholder Help screen SCR-017, last item of More); D-33 navigation between 640 and 1023 px is a compact rail. §15.4: IU-001…IU-005 done. `crt` (creation time, needed by BR-010) added to CollectionConfig (§8.4.2, F.2.1). §14.3 points to the current plan catalogue (TC-125 is now an E2E test). New OQ-022 (Help content) | D-32, D-33, §8.4.2, F.2.1, BR-010, §10.1, §10.2, §10.7, SCR-017, §14.3, §15.4, OQ-022, Appendix C | Implementation of IU-002…IU-005 (PRs #4…#7) |
 
 ---
 
@@ -873,7 +873,9 @@ Database **`recall-meta`**: store `pointer`, record `{key: 'active', db: 'recall
 ```ts
 // Collection config, decks, presets and note types use the JSON shapes of
 // Appendix F.2 (Anki schema 11) as Recall's own format, without usn fields.
-type CollectionConfig = AnkiColConf;       // F.2.1, e.g. rollover, nextPos, fsrs, collapseTime
+type CollectionConfig = AnkiColConf & {   // F.2.1, e.g. rollover, nextPos, fsrs, collapseTime
+  crt: number;                             // creation time (Anki `col.crt`, F.1), used by BR-010
+};
 type Deck = AnkiDeck;                      // F.2.2 (+ nameKey)
 type Preset = AnkiDeckConfig;              // F.2.3, e.g. new.delays, rev.maxIvl, desiredRetention
 type Notetype = AnkiNotetype;              // F.2.4: flds[], tmpls[], css, type 0|1
@@ -1662,6 +1664,7 @@ Rule BR-063: every JSON object is read into a typed model **plus** an `extra` ma
 #### F.2.1 `col.conf` (selection)
 | Key | Type | Default | Meaning |
 |---|---|---|---|
+| `crt` | int | creation | Creation time, epoch seconds, at the rollover hour of the creation day (Anki stores it in the `col.crt` column, F.1; Recall keeps it in the config record, BR-010) |
 | `curDeck` | int | 1 | Current deck |
 | `activeDecks` | int[] | [1] | Legacy |
 | `curModel` | int | stock Basic id | Note type preselected in Add |

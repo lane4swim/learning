@@ -1166,7 +1166,7 @@
         "tests/integration/collection/"
       ],
       "mustNotChange": [
-        "src/domain/model/types.ts (extend only via a spec change)",
+        "src/domain/model/types.ts apart from adding `crt` to CollectionConfig (spec v0.11, §8.4.2)",
         "src/worker/store/"
       ],
       "dependsOn": [
