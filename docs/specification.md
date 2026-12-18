@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.18 |
+| **Version** | 0.19 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -40,6 +40,7 @@
 | 0.16 | 2026-12-18 | D-39 confirms the deck interpretations of IU-040 (keeping the Default deck, deletion scope, name rules, empty collection, API additions, TC-192 without DS-02, the sanitised deck description as the one innerHTML exception outside the card view). D-40 records the owner decisions on the IU-012, IU-032 and IU-037 reviews (streaming SHA-256 for backups, Private Browsing media banner, install banner on the deck list, landscape navigation fix, copyright line). API-003/004 extended; §7.6: SHA-256 no longer via Web Crypto. §15.4: IU-040 done | D-39, D-40, API-003, API-004, §7, FR-026, FR-032, FR-127, FR-128, FR-132, §10.5, §10.6, §15.4 | Implementation of IU-040 (PR #25); review decisions on PRs #20…#22 (follow-up PR #24) |
 | 0.17 | 2026-12-18 | D-41 records the card view decisions and interpretations of IU-031 (CSP reports while a card is parsed, minimum card height, autoplay inside the gesture, indicator kinds, remote links, type-answer input, DS-03 as JSON note types, screenshot baselines in Chromium only). D-42 confirms the text import/export interpretations of IU-010; API-020 names the export kind `text`. §15.4: IU-010, IU-016, IU-024 and IU-031 done | D-41, D-42, API-020, FR-022, FR-059, FR-060, FR-062, FR-063, BR-054, BR-055, BR-060, BR-062, TC-090, TC-092, §15.4 | Implementation of IU-024, IU-016, IU-010 and IU-031 (PRs #27…#30); owner decisions on PR #30 |
 | 0.18 | 2026-12-18 | D-43 confirms the review screen interpretations of IU-022: Alt+1…7 sets flags as a fallback for Ctrl+1…7 (§10.3), undo rebuilds the session, no queue underline while the API does not report the queue, autoplay on, typed answer only on Enter, note scope through `cid:` search, busy commands dropped, read-only through the frame banner, card info link, Escape order, TC-005 kill. D-44 records the owner decisions from the reviews of IU-013, IU-014, IU-025 and IU-034 (`notetypes.list`, dispatcher after-call hook, the export screen reports saved backups, `undo.peek`, the search total by a second `limit: 0` call, the no-match budget). D-45…D-50 confirm the interpretations of IU-025, IU-015, IU-017, IU-014, IU-013 and IU-034; §8.4.1 adds the backup kinds `pre-bulk` and `pre-upgrade` and the `state` store. API-011, API-014, API-016 and API-023 follow. §15.4: IU-013, IU-014, IU-015, IU-017, IU-022, IU-025 and IU-034 done; phase P1 complete | D-43…D-50, §8.4.1, §10.3, API-011, API-013, API-014, API-016, API-023, FR-076, FR-077, FR-079, FR-118, §15.4 | Implementation of IU-025, IU-015, IU-017, IU-014, IU-013, IU-034 and IU-022 (PRs #33…#38, #40); export reminder fix (PR #39) |
+| 0.19 | 2026-12-18 | Owner decisions for the P2 plan: D-51 the field editor runs in a closed shadow root and field HTML passes a DOMPurify rich-text profile on load and on save (§10.4, §12 SEC-002); D-52 FR-051 tags are stored as `string[]` (§8.4); D-53 card info (SCR-016) is a dialog of the Browser, opened by `browse?q=cid:N&info=1`. API-005, API-008, API-017 and API-025 name the methods and parameters of plan v1.4. Test cases TC-244 (field editor isolation) and TC-245 (card info dialog) adopted. §15.4: IU-041…IU-047 Ready | D-51, D-52, D-53, FR-051, §10.4, §12, SCR-016, API-005, API-008, API-017, API-025, §14.3, §15.4 | Plan v1.4 (P2 packages refined) |
 
 ---
 
@@ -183,6 +184,9 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-48 | Automatic backup interpretations confirmed (IU-014): backup kinds add `pre-bulk` and `pre-upgrade` (§8.4.1); `recall-backups` gets a second store `state` (`since`, `lastSaved`, `lastError`), which survives a restore; retention keeps the 20 newest plus the newest of each day and of each week, for every kind including manual backups; a failing backup never fails its trigger, so a restore whose pre-restore backup failed still runs; the pre-upgrade backup reads the database at its old version; `backup.download` and the export screen (`backup.markSaved`, D-44) count as saved for the FR-118 reminder | 2026-12-18 | §8.4.1, FR-117, FR-118, API-023, IU-014 |
 | D-49 | Import screen interpretations confirmed (IU-013): the SCR-011 link to the imported cards opens Browse with `added:1` ("Show the cards added today"), exact links would need note ids in the text import report; after a restore, views reload from the new database when they mount, and a later app-level store that caches collection data must reload after an `import.run` of kind `backup`; import errors are shown inline (role alert) with the §9.5 messages, not as toasts | 2026-12-18 | SCR-010, SCR-011, FR-017, FR-018, FR-133, §9.5, IU-013 |
 | D-50 | Search interpretations confirmed (IU-034): `search.run` defaults `{mode: cards, sort: created ascending, offset 0, limit 200}`, limit 0…200; syntax errors are VALIDATION with `details {field: 'query', syntax, position}`; the created order is note id, then template ord; notes mode matches a note when the note or any of its cards matches, card columns use the lowest matching ord. Semantics follow Anki: `is:new` = type 0, `is:learn` = queue 1 or 3, `is:review` = type 2 or 3, `is:due` = queue 2/3 due ≤ today or queue 1 due ≤ now + collapseTime; `prop:due` on queues 2/3 relative to today, `prop:ease` = factor/1000 without new cards; `deck:` matches `did` or `odid` with subdecks; `tag:` is case-insensitive with children; `card:N` = ord N−1, `card:<name>` matches template names and every card of a cloze note type of that name; field search matches the whole HTML-stripped field; `added:N` and `rated:N` count from the start of the scheduler day N−1 days ago. The search bench page is served by the dev server only (no bench route in builds) | 2026-12-18 | API-016, FR-096, FR-097, FR-102, TC-054, IU-034 |
+| D-51 | Field editor isolation: the rich-text field editor (§10.4, IU-042, also the Browser's editor pane) keeps its contenteditable area in a closed shadow root, like the card view, so page and card CSS cannot reach it; field HTML passes a DOMPurify rich-text profile (formatting, lists, links, local images; no scripts, event handlers, `javascript:` or remote URLs, iframes, forms or style elements) before it enters the editor and again before it is saved. This is the second exception to "no innerHTML with collection data outside the card view" (§12 SEC-002), after the deck description (D-39) | 2026-12-18 | §10.4, §12, SEC-002, FR-046, IU-042, IU-046 |
+| D-52 | Tags are stored as `string[]` in note records (§8.4, multiEntry index); the space-separated form with leading and trailing space is Anki's own format (Appendix F) and applies only to exchange with Anki. FR-051 is corrected | 2026-12-18 | FR-051, §8.4, IU-041 |
+| D-53 | Card info (SCR-016) is a dialog of the Browser, opened from the selection or by `browse?q=cid:N&info=1` (the review screen's Card info link and `I` key); it has no route of its own | 2026-12-18 | SCR-016, §10.1, FR-101, IU-047 |
 
 ---
 
@@ -324,7 +328,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-048 | Duplicate check on the first field (`csum` + exact compare within the same note type); a warning, not a block. | M | Warning shown for duplicates. |
 | FR-049 | Edit an existing note from the browser and during review; on save, regenerate cards for templates that became non-empty (no deletion of now-empty cards; Anki's "Empty Cards" is a separate tool FR-055). | M | — |
 | FR-050 | Delete notes (and all their cards), with undo (FR-077). | M | — |
-| FR-051 | Tags: add/remove/rename, hierarchical tags `a::b`; tag autocomplete. Tags stored space-separated with leading/trailing space (§8.4). | M | — |
+| FR-051 | Tags: add/remove/rename, hierarchical tags `a::b`; tag autocomplete. Tags are stored as `string[]` (§8.4, D-52); the space-separated form is Anki's exchange format only. | M | — |
 | FR-052 | Add media to fields by paste, drop, file picker, camera (mobile) and audio recording. Files are stored under a unique name; references are `<img src="name">` / `[sound:name]`. | M (image file/paste), S (audio record, camera) | — |
 | FR-053 | Media names are normalised as in Anki (NFC Unicode, reserved characters removed, length capped); identical content reuses the same file (checksum). | M | — |
 | FR-054 | "Check media": list unused and missing media, delete unused files. | S | — |
@@ -1014,10 +1018,10 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-002 | `collection.check` | `{}` → `CheckReport` | FR-009 |
 | API-003 | `decks.tree`, `decks.overview` | `{now?}` → `DeckNode[]` (id, name, label, dyn, collapsed, cards, children, counts {new, learn, review}); overview `{id, now?}` → `{id, name, desc, dyn, presetId, cards, counts}` (D-39) | FR-025, FR-033 |
 | API-004 | `decks.create/rename/delete/reparent/setCollapsed/deleteInfo` | … → `Deck`; `deleteInfo {id}` → the cards a deletion removes, shown before confirming (D-39); `reparent` is a rename of the path | FR-026, FR-027, FR-028 |
-| API-005 | `presets.list/get/save/clone/delete/assign` | … | FR-029, FR-030 |
+| API-005 | `presets.list/get/save/clone/delete/assign/setFsrs` | `assign` `{presetId, deckIds[]}`; `setFsrs` `{enabled}` switches the collection-wide FSRS flag (`config.fsrs`); `save` validates per BR-040 and returns field errors as VALIDATION details | FR-029, FR-030 |
 | API-006 | `notetypes.list/get/save/clone/delete` | … ; `save` returns `{schemaChanged, cardsAdded}` | FR-035…FR-043 |
 | API-007 | `notes.add` | `{notetypeId, deckId, fields[], tags[]}` → `{noteId, cardIds[], duplicate: bool}` | FR-045, FR-048 |
-| API-008 | `notes.update/delete/get` | … | FR-049, FR-050 |
+| API-008 | `notes.update/delete/get/tags/renameTag` | `update` `{noteId, fields[], tags[]}` → `{cardIds[], cardsAdded, warnings[]}`; `delete` `{noteIds[]}`; `get` `{noteId}` → `{note, cardIds[]}`; `tags` `{prefix?, limit?}` → distinct tags for autocomplete; `renameTag` `{from, to}` renames a tag and its children | FR-049, FR-050 |
 | API-009 | `media.add` | `{name, bytes}` → `{storedName}` | FR-052, FR-053 |
 | API-010 | `media.check/deleteUnused` | … | FR-054 |
 | API-011 | `study.start` | `{deckId}` → `{sessionId, counts, card: RenderedCard \| null, waitUntil?}`; `study.next` `{sessionId}` → as API-012 | FR-068 |
@@ -1026,7 +1030,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-014 | `undo` / `undo.peek` | `{}` → `{label, restoredCard?}` or null on an empty stack; `undo.peek` → `{label}` or null (D-44) | FR-077 |
 | API-015 | `render.card` | `{cardId \| {noteDraft, ord}, side}` → `RenderedCard {html, css, classes, audio[], typeAnswer?}` | FR-056…FR-067 |
 | API-016 | `search.run` | `{query, mode: cards \| notes, sort, offset, limit≤200}` → `{total \| null, rows[]}`; with `total: null` the same query with `limit: 0` returns the total once counted (D-44) | FR-096, FR-097 |
-| API-017 | `browse.bulk` | `{ids[], action, args}` → `{affected}` | FR-099, FR-094 |
+| API-017 | `browse.bulk` | `{ids[] \| {query, mode}, mode, action, args}` → `{affected}`; actions are registered per file; delete runs a pre-bulk backup first | FR-099, FR-094 |
 | API-018 | `import.inspect` | `{file: File}` → `{kind: 'backup' \| 'text', manifest?, preview?, detectedHeaders?, counts, warnings[]}` | FR-022, FR-133 |
 | API-019 | `import.run` | `{file, options}` → progress* → `ImportReport` | FR-017, FR-018, FR-022, FR-133 |
 | API-020 | `export.run` | `{kind: 'backup' \| 'text', scope, options}` → progress* → `{blob, fileName}` | FR-023, FR-132 |
@@ -1034,7 +1038,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-022 | `fsrs.computeStates` / `fsrs.optimize` | computeStates: `{presetId?}` → progress* → `{cards, fromHistory, fromSm2, none}` (D-37); optimize: `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
 | API-023 | `backup.create/list/restore/download/status/markSaved` | … ; `markSaved` records a backup delivered by the export screen (D-44) | FR-117, FR-118 |
 | API-024 | `settings.get/set` | … | FR-120…FR-125 |
-| API-025 | `card.info` | `{cardId}` → `{card, revlog[], memoryState, retrievability}` | FR-101 |
+| API-025 | `card.info` | `{cardId}` → `{card, note, revlog[], memoryState, retrievability}` (revlog newest first; memoryState and retrievability null without FSRS state) | FR-101 |
 
 `RenderedCard`: `{cardId, side: 'front' | 'back', html, css, bodyClasses[], audio: string[], typeAnswer?: {expected?: string, comparison?: string}, nextIntervals?: [again, hard, good, easy] (labels)}`.
 
@@ -1083,7 +1087,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | SCR-013 | Settings | Appearance, review, editor, storage, danger zone | FR-120…FR-125, FR-007, FR-008 |
 | SCR-014 | Backups | List, create, restore, download | FR-117, FR-118 |
 | SCR-015 | Congratulations | Done for today; next due | FR-079 |
-| SCR-016 | Card info | History, state, memory state | FR-101 |
+| SCR-016 | Card info | History, state, memory state; a dialog of the Browser, no route (D-53) | FR-101 |
 | SCR-017 | Help | Usage help; a placeholder until OQ-022 is answered (D-32) | — |
 | SCR-018 | About | Licence, copyright and attribution notices, third-party licences, source link of the running build | FR-127 |
 
@@ -1098,7 +1102,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | A11y | The rating buttons are a labelled group; after reveal, focus moves to "Good"; the card view is a region labelled "Card"; counts are announced politely. |
 
 ### 10.4 Shared components
-Deck tree item, count badges, field editor (contenteditable + HTML source toggle, sanitised on save except inside templates), tag input with autocomplete, search bar with syntax help, virtual table, confirm dialog (with typed confirmation for destructive operations), toast, progress dialog (cancellable), card view (also used for previews).
+Deck tree item, count badges, field editor (contenteditable in a closed shadow root + HTML source toggle, sanitised on load and on save with the rich-text profile of D-51; templates are edited as plain text), tag input with autocomplete, search bar with syntax help, virtual table, confirm dialog (with typed confirmation for destructive operations), toast, progress dialog (cancellable), card view (also used for previews).
 
 ### 10.5 Forms and validation
 - Deck names: non-empty, no leading/trailing spaces around `::`, unique (case-insensitive) → VALIDATION.
@@ -1265,7 +1269,7 @@ On startup the active database is opened. On failure (`UnknownError`, `InvalidSt
 | Collection data, app UI | Script execution or UI spoofing by malicious deck content | `<script>`, `on*` handlers, `javascript:` URLs, CSS overlays in templates or fields of a shared deck | Scripts never run (D-07): allowlist sanitiser (BR-054), CSP without `'unsafe-inline'` scripts as a second layer, CSS scoping and containment (BR-055) | SEC-001, SEC-003 **Mandatory** |
 | User privacy | Tracking via remote images or fonts in cards | `<img src="https://tracker">`, CSS `url()` | Remote URLs removed (BR-054/055) and blocked by the CSP (NFR-PRIV-002) | SEC-004 **Mandatory** |
 | App data | Script execution through a media file opened as a page | A card links to `x.svg` or `x.html` in media; the user opens it | Media served with a sandbox CSP and `nosniff` (FR-135); SVG files cleaned when stored (FR-136, BR-056) | SEC-008 **Mandatory** |
-| App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the card view); deck descriptions sanitised with DOMPurify | SEC-002 **Mandatory** |
+| App integrity | XSS in app UI via deck names, tags, field previews | Rendering untrusted strings | The UI renders text only (no `innerHTML` with collection data outside the card view); deck descriptions sanitised with DOMPurify (D-39); the field editor sanitises with a DOMPurify rich-text profile inside a closed shadow root (D-51) | SEC-002 **Mandatory** |
 | Device | DoS / resource exhaustion by crafted files | ZIP bombs, huge JSON lines or CSV rows, deep nesting | Decompressed-size limit (configurable, default 4 GB or the quota), entry-count limit, streaming, Worker isolation; maximum line length 16 MB, abort on a mismatch between the declared and the actual size (BR-065) | SEC-005 **Mandatory** |
 | Device | Path traversal / key injection via media names | `../../x` or control characters in backup entry names | Entry names validated (BR-065); media names normalised (FR-053); media are keyed by name in IndexedDB, never used as paths | SEC-006 **Mandatory** |
 | App delivery | Supply chain / CDN compromise | Modified JS | Strict CSP, SRI where applicable, pinned dependencies with a lockfile, `npm audit` in CI, no runtime third-party origins | SEC-007 **Mandatory** |
@@ -1381,7 +1385,7 @@ flowchart LR
 | TC-096 | An SVG with scripts and event handlers added via the editor, CSV import and backup restore is stored cleaned and reported | FR-136 | Integration |
 | TC-097 | Stroke-order component: correct stroke sequence, next/previous/replay, keyboard and touch *(later release)* | FR-137 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
-| TC-101…TC-243 | Package tests of the implementation plan (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases; titles and levels as in the current plan version, e.g. TC-125 is E2E since plan v1.2) | per package | per package |
+| TC-101…TC-245 | Package tests of the implementation plan (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases; titles and levels as in the current plan version, e.g. TC-125 is E2E since plan v1.2) | per package | per package |
 
 ---
 
@@ -1439,13 +1443,13 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-038 | MathJax rendering | P3 | — | IU-031 | Draft |
 | IU-039 | FSRS parameter optimiser | P3 | — | IU-045 | Draft |
 | IU-040 | Deck list, deck overview and deck management | P1 | FR-025, FR-026, FR-033 | IU-020, IU-033 | Done (PR #25) |
-| IU-041 | Notes service: add, update, delete, tags, duplicates | P2 | FR-048, FR-049, FR-050, FR-051 | IU-030, IU-025 | Draft |
-| IU-042 | Add/Edit note screen, field editor, media and preview | P2 | FR-045, FR-046, FR-052, FR-067, FR-078 | IU-041, IU-031, IU-022 | Draft |
-| IU-043 | Note type service: fields, templates, CSS | P2 | FR-035, FR-036, FR-037, FR-039, FR-040 | IU-041 | Draft |
-| IU-044 | Note types and template editor screens | P2 | FR-040 | IU-043, IU-031 | Draft |
-| IU-045 | Deck options: presets service and screen | P2 | FR-029, FR-030 | IU-023, IU-040 | Draft |
-| IU-046 | Browser: search, list and bulk actions | P2 | FR-096, FR-099, FR-102 | IU-034, IU-042, IU-014 | Draft |
-| IU-047 | Browser extras: card info, find and replace, reset and reposition | P2 | — | IU-046 | Draft |
+| IU-041 | Notes service: add, update, delete, tags, duplicates | P2 | FR-048, FR-049, FR-050, FR-051 | IU-030, IU-025 | Ready |
+| IU-042 | Add/Edit note screen, field editor, media and preview | P2 | FR-045, FR-046, FR-052, FR-067, FR-078 | IU-041, IU-031, IU-022 | Ready |
+| IU-043 | Note type service: fields, templates, CSS | P2 | FR-035, FR-036, FR-037, FR-039, FR-040 | IU-041 | Ready |
+| IU-044 | Note types and template editor screens | P2 | FR-040 | IU-043, IU-031 | Ready |
+| IU-045 | Deck options: presets service and screen | P2 | FR-029, FR-030 | IU-023, IU-040 | Ready |
+| IU-046 | Browser: search, list and bulk actions | P2 | FR-096, FR-099, FR-102 | IU-034, IU-042, IU-014 | Ready |
+| IU-047 | Browser extras: card info, find and replace, reset and reposition | P2 | — | IU-046 | Ready |
 | IU-048 | Statistics service and screen | P3 | FR-105, FR-106, FR-110 | IU-035, IU-024, IU-005 | Draft |
 | IU-049 | Backups screen, check collection and storage display | P3 | FR-117, FR-118 | IU-014, IU-017 | Draft |
 | IU-050 | Release 1 verification: journeys, performance, privacy, accessibility | P3 | — | IU-022, IU-032, IU-038, IU-039, IU-044, IU-045, IU-047, IU-048, IU-049, IU-052 | Draft |
