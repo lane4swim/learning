@@ -103,6 +103,9 @@ for (const overlay of ['07-fixed-overlay', 'css-tracker-overlay']) {
 }
 
 test.describe('TC-092 DS-03 screenshots against approved baselines', () => {
+  // Owner decision (spec D-41): screenshots are compared in Chromium only. Firefox and WebKit run
+  // every other TC-092 check above (selectors, night mode, @font-face, overlay containment).
+  test.skip(({ browserName }) => browserName !== 'chromium', 'DS-03 screenshots are compared in Chromium only (D-41)');
   const firstCards = new Map<string, Ds03Card[]>();
   for (const card of corpus) {
     const key = card.id.split('/')[0] ?? card.id;
