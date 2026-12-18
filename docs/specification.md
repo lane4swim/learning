@@ -36,7 +36,7 @@
 | 0.12 | 2026-12-18 | The About screen of FR-127 gets a route `/about` (SCR-018, last item of More); §15.4: IU-006 done | §10.1, §10.2, SCR-018, FR-127, §15.4 | Phase 1 prompts: FR-127 had no screen ID or route |
 | 0.13 | 2026-12-18 | D-35 confirms the SM-2 interpretations of IU-021 (fuzz scope and bands, leech threshold 0, maxIvl cap on graduation, early review deferred). D-36: BR-038 same-day and lapse stability corrected to match ts-fsrs, the FSRS reference. §15.4: IU-021 and IU-033 done | D-35, D-36, BR-030…BR-035, BR-038, §15.4 | Implementation of IU-021 (PR #13); IU-023 found BR-038 differing from ts-fsrs |
 | 0.14 | 2026-12-18 | D-37 confirms the FSRS interpretations of IU-023 (parameter keys and lengths, retention fallback, fuzz on all FSRS intervals, history replay and SM-2 derivation); API-022 splits `fsrs.computeStates` (counts) from `fsrs.optimize`. §15.4: IU-023 done | D-37, API-022, BR-038…BR-040, FR-086, §15.4 | Implementation of IU-023 (PR #15) |
-| 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-020, IU-030, IU-032, IU-035 and IU-037 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17); IU-030, IU-032, IU-035, IU-037 merged (PRs #19, #22, #18, #20) |
+| 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-012, IU-020, IU-030, IU-032, IU-035 and IU-037 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17); IU-012, IU-030, IU-032, IU-035, IU-037 merged (PRs #21, #19, #22, #18, #20) |
 
 ---
 
@@ -1401,7 +1401,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-006 | Derived note fields and stock collection content | P0 | FR-002 | IU-003 | Done (PR #9) |
 | IU-010 | CSV/TSV import and TSV export (worker) | P1 | FR-022, FR-017, FR-018 | IU-030, IU-002 | Ready |
 | IU-011 | Anki package import/export | later | FR-010…FR-016, FR-019…FR-021 | — | Deferred (EP-11) |
-| IU-012 | Backup writer and backup format v1 | P1 | FR-132 | IU-006 | Ready |
+| IU-012 | Backup writer and backup format v1 | P1 | FR-132 | IU-006 | Done (PR #21) |
 | IU-013 | Import screen: CSV mapping and backup restore | P1 | FR-024, FR-131, FR-017, FR-018, FR-022, FR-133 | IU-010, IU-016, IU-033 | Ready |
 | IU-014 | Automatic backups and retention | P1 | FR-117, FR-118 | IU-016 | Ready |
 | IU-015 | Test data generators DS-02 and DS-06 | P1 | — | IU-016 | Ready |

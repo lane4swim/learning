@@ -2902,7 +2902,7 @@
     {
       "id": "IU-012",
       "title": "Backup writer and backup format v1",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
