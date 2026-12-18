@@ -5,8 +5,10 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import { ReadOnlyBanner } from '../components/banner/ReadOnlyBanner';
 import { UpdateBanner } from '../components/banner/UpdateBanner';
+import { InstallBanner } from '../components/installBanner/InstallBanner';
 import { ToastRegion } from '../components/toast/ToastRegion';
 import { lockStore, type LockStore } from '../state/lockStore';
+import { routeStore } from '../state/routeStore';
 import type { RpcClient } from '../state/rpcClient';
 import { toastStore, type ToastStore } from '../state/toastStore';
 import { updateStore, type UpdateStore } from '../state/updateStore';
@@ -40,6 +42,14 @@ function Content({ lock, reload }: { lock: LockStore; reload: () => void }) {
   }
 }
 
+/** §10.9: the install guidance banner (FR-128) belongs to the deck list. */
+function InstallGuidance({ lock }: { lock: LockStore }) {
+  const screen = lock.screen.value;
+  if (screen !== 'frame' && screen !== 'app') return null;
+  if (routeStore().route.value.name !== 'decks') return null;
+  return <InstallBanner />;
+}
+
 export function App({
   rpc,
   stores = { lock: lockStore(), toasts: toastStore(), updates: updateStore() },
@@ -52,6 +62,7 @@ export function App({
       <div class="banners">
         <UpdateBanner store={stores.updates} />
         <ReadOnlyBanner store={stores.lock} />
+        <InstallGuidance lock={stores.lock} />
       </div>
       <Content lock={stores.lock} reload={reload} />
       <ToastRegion store={stores.toasts} />

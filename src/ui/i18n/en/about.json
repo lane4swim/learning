@@ -1,0 +1,19 @@
+{
+  "licenceTitle": "Licence",
+  "copyright": "Copyright © 2026 the Recall contributors.",
+  "licence": "This app is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.",
+  "warranty": "It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the licence for details.",
+  "sourceTitle": "Source code",
+  "sourceText": "The complete source code of exactly this version, including the build scripts, is available on GitHub.",
+  "sourceLink": "Source code of this version",
+  "build": "Build {commit}",
+  "unknownBuild": "unknown",
+  "thanksTitle": "Acknowledgements",
+  "anki": "Recall follows the data model and the scheduling of Anki so that collections can move between both apps. Anki is © Ankitects Pty Ltd and contributors and is licensed under the GNU AGPL, version 3 or later.",
+  "fsrs": "Scheduling with FSRS uses ts-fsrs by the Open Spaced Repetition project.",
+  "thirdPartyTitle": "Third-party licences",
+  "thirdPartyText": "This app includes the following open-source packages.",
+  "installTitle": "Install the app",
+  "installText": "Tap Share, then “Add to Home Screen”. Safari may delete the data of websites that are not installed after 7 days without use; installed, your cards stay on this device.",
+  "installDismiss": "Dismiss"
+}
