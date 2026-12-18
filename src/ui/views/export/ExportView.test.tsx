@@ -169,4 +169,39 @@ describe('TC-206 export screen (SCR-012)', () => {
     expect((await screen.findByRole('status')).textContent).toContain('not saved');
     expect(screen.getByRole('button', { name: 'Save file' })).toBeTruthy();
   });
+
+  it('reports a delivered backup as saved (FR-118 reminder) but not a TSV export or a cancelled save', async () => {
+    const backup = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => {
+      expect(backup.calls).toHaveLength(1);
+    });
+    backup.calls[0]?.resolve(result);
+    await waitFor(() => {
+      expect(backup.calls.map((c) => c.method)).toEqual(['export.run', 'backup.markSaved']);
+    });
+    cleanup();
+
+    const cancelled = setup(vi.fn(() => Promise.resolve('cancelled' as const)));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => {
+      expect(cancelled.calls).toHaveLength(1);
+    });
+    cancelled.calls[0]?.resolve(result);
+    await screen.findByRole('button', { name: 'Save file' });
+    expect(cancelled.calls.map((c) => c.method)).toEqual(['export.run']);
+    cleanup();
+
+    const text = setup();
+    fireEvent.click(screen.getByRole('radio', { name: /Notes as text/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    await waitFor(() => {
+      expect(text.calls).toHaveLength(1);
+    });
+    text.calls[0]?.resolve({ blob: new Blob(['a']), fileName: 'notes.txt' });
+    await waitFor(() => {
+      expect(text.deliver).toHaveBeenCalled();
+    });
+    expect(text.calls.map((c) => c.method)).toEqual(['export.run']);
+  });
 });

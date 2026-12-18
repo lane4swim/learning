@@ -25,7 +25,7 @@ export type ExportPhase =
   | { name: 'running'; progress: Progress | null }
   | { name: 'cancelled' }
   /** The file exists; `outcome` is how it reached the user, or why it did not yet. */
-  | { name: 'done'; file: ExportFile; outcome: DeliveryOutcome | 'needsTap' };
+  | { name: 'done'; file: ExportFile; kind: ExportKind; outcome: DeliveryOutcome | 'needsTap' };
 
 export type Deliver = (blob: Blob, fileName: string) => Promise<DeliveryOutcome>;
 
@@ -63,12 +63,19 @@ export function createExportStore(
   const phase = signal<ExportPhase>({ name: 'idle' });
   let controller: AbortController | null = null;
 
-  async function handOver(file: ExportFile): Promise<void> {
+  /** A backup the user received counts as saved for the backup reminder (FR-118, backup.markSaved). */
+  function noteSaved(kind: ExportKind, outcome: DeliveryOutcome): void {
+    if (kind !== 'backup' || outcome === 'cancelled') return;
+    rpc.call('backup.markSaved').catch(reportError);
+  }
+
+  async function handOver(file: ExportFile, kind: ExportKind): Promise<void> {
     try {
       const outcome = await deliver(file.blob, file.fileName);
-      phase.value = { name: 'done', file, outcome };
+      phase.value = { name: 'done', file, kind, outcome };
+      noteSaved(kind, outcome);
     } catch (error) {
-      phase.value = { name: 'done', file, outcome: 'needsTap' };
+      phase.value = { name: 'done', file, kind, outcome: 'needsTap' };
       if (!isActivationError(error)) reportError(error);
     }
   }
@@ -91,6 +98,7 @@ export function createExportStore(
       const own = new AbortController();
       controller = own;
       phase.value = { name: 'running', progress: null };
+      const { kind } = options.value;
       try {
         const file = await rpc.call<ExportFile>('export.run', exportParams(options.value), {
           signal: own.signal,
@@ -99,7 +107,7 @@ export function createExportStore(
           },
         });
         controller = null;
-        await handOver(file);
+        await handOver(file, kind);
       } catch (error) {
         controller = null;
         if (toRecallError(error).code === 'CANCELLED') {
@@ -115,7 +123,7 @@ export function createExportStore(
     },
     async save() {
       const current = phase.value;
-      if (current.name === 'done') await handOver(current.file);
+      if (current.name === 'done') await handOver(current.file, current.kind);
     },
   };
 }
