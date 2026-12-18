@@ -1,0 +1,147 @@
+/* SCR-004 review (IU-022, §10.3). The answer bar sticks to the bottom, above the bottom
+   navigation and the home indicator (FR-129); touch targets are at least 44 px. */
+.study {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 100%;
+}
+
+.study__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.study__deck {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.study__counts {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.study__menu-list {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.study__menu-list a.deck-menu__item {
+  display: flex;
+  align-items: center;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.study__card {
+  flex: 1;
+  min-height: 12rem;
+}
+
+.study__skeleton {
+  flex: 1;
+  min-height: 12rem;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  animation: study-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes study-pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
+.study__answer {
+  position: sticky;
+  bottom: calc(var(--nav-bar-height) + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0;
+  background: var(--color-bg);
+}
+
+@media (min-width: 640px) {
+  .study__answer {
+    bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.study__show {
+  width: min(100%, 24rem);
+}
+
+.study__ratings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: min(100%, 32rem);
+}
+
+/* The interval sits above the name (§10.3) while the name comes first in the accessible name. */
+.study__rating {
+  flex-direction: column-reverse;
+  gap: 2px;
+  min-width: var(--touch-target);
+  padding: var(--space-1) var(--space-2);
+}
+
+.study__rating:focus-visible,
+.study__show:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.study__rating-label {
+  display: block;
+}
+
+.study__interval {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.study__rating--1 .study__rating-label {
+  color: var(--count-learn);
+}
+
+.study__rating--3 .study__rating-label {
+  color: var(--count-review);
+}
+
+.study__rating--4 .study__rating-label {
+  color: var(--count-new);
+}
+
+.study__waiting,
+.study__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: auto;
+  text-align: center;
+}
+
+.study__waiting p,
+.study__error p {
+  margin: 0;
+}
+
+.study__countdown {
+  font-size: var(--font-size-title);
+  font-variant-numeric: tabular-nums;
+}
