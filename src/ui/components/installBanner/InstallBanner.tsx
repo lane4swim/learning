@@ -42,7 +42,7 @@ function browserEnv(): InstallEnv {
     platform: nav.platform,
     maxTouchPoints: nav.maxTouchPoints,
     standalone: nav.standalone,
-    displayModeStandalone: matchMedia('(display-mode: standalone)').matches,
+    displayModeStandalone: typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches,
     storage: sessionStorage,
   };
 }
