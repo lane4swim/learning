@@ -11,6 +11,7 @@ import type { MethodContext } from '../../../rpc/types';
 import { createReader, createRepo, type Repo } from '../../../store/repo';
 import { BULK_CHUNK, runCommand } from '../../../store/tx';
 import { collectionDb, deriveFields, deviceEnv, newNoteGuid, type CollectionEnv } from '../../collection';
+import { clearUndo } from '../../undo';
 import { deckNameKey, parseDeckName } from '../../decks';
 import { importOptions, isFile, isRecord, type DuplicatePolicy, type TextImportOptions } from './options';
 import { prefixRows, readAllRows, readPrefix, type TextPrefix } from './read';
@@ -19,7 +20,8 @@ import { mediaReferences } from './media';
 export const PREPARE_PHASE = 'import.prepare';
 export const WRITE_PHASE = 'import.write';
 const PREVIEW_ROWS = 10;
-const STORES = ['meta', 'decks', 'notes', 'cards', 'media'];
+// `undo`: an import clears the undo stack (spec §11.3, IU-025).
+const STORES = ['meta', 'decks', 'notes', 'cards', 'media', 'undo'];
 const DEFAULT_PRESET_ID = 1;
 /** Stands for the row's deck in generated cards until the deck exists (inside the transaction). */
 const ROW_DECK = -1;
@@ -530,6 +532,7 @@ export async function importText(
     }
     if (writer.position !== config.nextPos)
       await repo.put('meta', { key: 'config', value: { ...config, nextPos: writer.position } });
+    await clearUndo(repo);
     const names = [...new Set(writer.media)].sort();
     const present = await Promise.all(names.map((name) => repo.count('media', name)));
     return { ...writer.report, missingMedia: names.filter((_, i) => present[i] === 0) };
