@@ -1374,7 +1374,7 @@
     {
       "id": "IU-030",
       "title": "Template engine, cloze, card generation and render service",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-04",
@@ -1570,7 +1570,7 @@
     {
       "id": "IU-037",
       "title": "Media store and service-worker media route",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-06",
@@ -1739,7 +1739,7 @@
     {
       "id": "IU-035",
       "title": "Daily statistics aggregates",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-08",
@@ -1851,7 +1851,7 @@
     {
       "id": "IU-020",
       "title": "Day number, rollover and queue builder",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
@@ -2902,7 +2902,7 @@
     {
       "id": "IU-012",
       "title": "Backup writer and backup format v1",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
@@ -4302,7 +4302,7 @@
     {
       "id": "IU-032",
       "title": "iOS install guidance, safe areas and About screen",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-01",
