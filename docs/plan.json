@@ -3042,7 +3042,7 @@
       "fixedDecisions": [
         "Format of §8.5, formatVersion 1",
         "fflate (MIT) for ZIP (spec §7.6)",
-        "Web Crypto SHA-256"
+        "SHA-256: own streaming implementation instead of Web Crypto (owner decision, spec D-40)"
       ],
       "developerDiscretion": [
         "Chunk sizes"
@@ -3682,7 +3682,7 @@
     {
       "id": "IU-040",
       "title": "Deck list, deck overview and deck management",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",

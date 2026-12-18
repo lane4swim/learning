@@ -110,11 +110,11 @@ Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against 
 
 ```
 PLAN STATUS — Recall — plan v1.3 (spec v0.12) — 2026-12-18
-Packages: 42 total · Ready 12 · Draft 13 · Blocked 2 · Done 15 (IU-001…IU-006, IU-012, IU-020, IU-021, IU-023, IU-030, IU-032, IU-033, IU-035, IU-037)
+Packages: 42 total · Ready 11 · Draft 13 · Blocked 2 · Done 16 (IU-001…IU-006, IU-012, IU-020, IU-021, IU-023, IU-030, IU-032, IU-033, IU-035, IU-037, IU-040)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: IU-024 (critical path; all its prerequisites are done); IU-040 in review (PR #25). Spec v0.15 adds D-38 (queue interpretations of IU-020)
+Next step: IU-024 (critical path), IU-016, IU-031 and IU-010 (all their prerequisites are done). Spec v0.16 adds D-39 (deck interpretations of IU-040) and D-40 (owner decisions from the reviews of IU-012, IU-032 and IU-037)
 ```
 
 ## 4. Plan overview
@@ -666,7 +666,7 @@ Status: Done (PR #21) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M 
 | Shared files (§3.7) | package.json / package-lock.json (fflate; a dev-only JSON Schema validator; tsx if the generator runs from the command line); tsconfig.node.json (include tools/gen-backup-fixture/) |
 | Must not change | src/worker/rpc/methods/io.ts, docs/specification.md |
 | Dependencies | IU-006 (hard) |
-| Fixed decisions | Format of §8.5, formatVersion 1; fflate (MIT) for ZIP (spec §7.6); Web Crypto SHA-256 |
+| Fixed decisions | Format of §8.5, formatVersion 1; fflate (MIT) for ZIP (spec §7.6); SHA-256: own streaming implementation instead of Web Crypto (owner decision, spec D-40) |
 | Developer discretion | Chunk sizes |
 | Completion criterion | DoD-default; ≥ 90 % coverage of src/domain/backup. |
 | Open items | None |
@@ -747,7 +747,7 @@ Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-07 · Size L · Step 
 | Open items | None |
 
 #### IU-040 Deck list, deck overview and deck management
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size M · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-023, IU-031
+Status: Done (PR #25) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size M · Step P1.2 · Parallel-safe with: IU-010, IU-016, IU-023, IU-031
 
 | Field | Content |
 |---|---|
@@ -1447,7 +1447,8 @@ npm ci · npm run check (lint, typecheck, test, build, i18n, licences) · npm ru
 - Register RPC methods in src/worker/rpc/methods/<area>.ts, io handlers in
   src/worker/services/io/<kind>/handler.ts, SW routes in src/sw/routes/, views in
   src/ui/views/<view>/, strings in src/ui/i18n/<locale>/<area>.json. Do not edit central lists.
-- Card content is untrusted: never put collection data into innerHTML outside the card view.
+- Card content is untrusted: never put collection data into innerHTML outside the card view
+  (one exception: the deck description, after DOMPurify, spec D-39).
 - Every UI string exists in en and de.
 - No network requests except to the app's own origin. New dependencies need an
   AGPL-compatible licence and must be named in the PR.
