@@ -12,6 +12,8 @@
   "error.STORAGE_QUOTA": "Nicht genug Speicherplatz. Die letzte Änderung wurde nicht gespeichert.",
   "error.TEMPLATE_ERROR": "Eine Kartenvorlage konnte nicht gelesen werden.",
   "error.VALIDATION": "Bitte prüfe deine Eingabe.",
+  "mediaStorageText": "Dieser Browser lässt die App hier keine Mediendateien speichern, zum Beispiel in einem privaten Fenster. Deine Karten funktionieren weiter, aber Bilder oder Audio hinzuzufügen schlägt fehl. Öffne die App in einem normalen Fenster, um Medien zu nutzen.",
+  "mediaStorageTitle": "Bilder und Audio können nicht gespeichert werden",
   "notifications": "Benachrichtigungen",
   "readOnly": "Die App ist in einem anderen Tab geöffnet. Änderungen sind hier ausgeschaltet.",
   "reload": "Neu laden",

@@ -3,6 +3,7 @@
 // the lock store stays disconnected and the frame renders directly.
 import '../styles/tokens.css';
 import '../styles/base.css';
+import { MediaStorageBanner } from '../components/banner/MediaStorageBanner';
 import { ReadOnlyBanner } from '../components/banner/ReadOnlyBanner';
 import { UpdateBanner } from '../components/banner/UpdateBanner';
 import { ToastRegion } from '../components/toast/ToastRegion';
@@ -52,6 +53,7 @@ export function App({
       <div class="banners">
         <UpdateBanner store={stores.updates} />
         <ReadOnlyBanner store={stores.lock} />
+        {rpc && <MediaStorageBanner rpc={rpc} active={stores.lock.screen.value === 'app'} />}
       </div>
       <Content lock={stores.lock} reload={reload} />
       <ToastRegion store={stores.toasts} />

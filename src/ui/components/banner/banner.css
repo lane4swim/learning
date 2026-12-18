@@ -67,3 +67,8 @@
     margin-left: calc(var(--rail-width) + env(safe-area-inset-left));
   }
 }
+
+.banner__title {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
