@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.15 |
+| **Version** | 0.16 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -37,6 +37,7 @@
 | 0.13 | 2026-12-18 | D-35 confirms the SM-2 interpretations of IU-021 (fuzz scope and bands, leech threshold 0, maxIvl cap on graduation, early review deferred). D-36: BR-038 same-day and lapse stability corrected to match ts-fsrs, the FSRS reference. §15.4: IU-021 and IU-033 done | D-35, D-36, BR-030…BR-035, BR-038, §15.4 | Implementation of IU-021 (PR #13); IU-023 found BR-038 differing from ts-fsrs |
 | 0.14 | 2026-12-18 | D-37 confirms the FSRS interpretations of IU-023 (parameter keys and lengths, retention fallback, fuzz on all FSRS intervals, history replay and SM-2 derivation); API-022 splits `fsrs.computeStates` (counts) from `fsrs.optimize`. §15.4: IU-023 done | D-37, API-022, BR-038…BR-040, FR-086, §15.4 | Implementation of IU-023 (PR #15) |
 | 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-012, IU-020, IU-030, IU-032, IU-035 and IU-037 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17); IU-012, IU-030, IU-032, IU-035, IU-037 merged (PRs #21, #19, #22, #18, #20) |
+| 0.16 | 2026-12-18 | D-39 confirms the deck interpretations of IU-040 (keeping the Default deck, deletion scope, name rules, empty collection, API additions, TC-192 without DS-02, the sanitised deck description as the one innerHTML exception outside the card view). D-40 records the owner decisions on the IU-012, IU-032 and IU-037 reviews (streaming SHA-256 for backups, Private Browsing media banner, install banner on the deck list, landscape navigation fix, copyright line). API-003/004 extended; §7.6: SHA-256 no longer via Web Crypto. §15.4: IU-040 done | D-39, D-40, API-003, API-004, §7, FR-026, FR-032, FR-127, FR-128, FR-132, §10.5, §10.6, §15.4 | Implementation of IU-040 (PR #25); review decisions on PRs #20…#22 (follow-up PR #24) |
 
 ---
 
@@ -168,6 +169,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-36 | ts-fsrs is the FSRS reference where BR-038 and ts-fsrs differ: a same-day success (G ≥ 2) never lowers stability, and a lapse is bounded by S / e^(w17·w18). BR-038 corrected to match. ts-fsrs 5.4.2 (FSRS-6.0) is pinned | 2026-12-17 | BR-038, ADR-007, TC-028…TC-031, IU-023 |
 | D-37 | FSRS interpretations confirmed (IU-023): parameters come from `fsrsParams6` (21 values), else `fsrsParams5` (19), else `fsrsWeights` (17 or 19); an empty array falls through, any other invalid array falls back to the defaults with a warning (BR-040); a desired retention outside 0.70–0.99 falls back to 0.9 with a warning (not clamped); BR-034 fuzz applies to every FSRS day interval, the three review intervals are capped and fuzzed in sequence so Hard < Good < Easy; a card graduating from new gets `initialFactor`, otherwise the last SM-2 ease is kept; relearning graduates with the FSRS interval of the current state; history replay starts after the last reset entry (ease 0, ivl 0) and needs a learning entry first, else the state is derived from SM-2 fields with retention 0.9 (skipped for new cards and ivl 0); `fsrs.computeStates` writes derived states without a `mod` stamp | 2026-12-18 | BR-034, BR-038, BR-039, BR-040, FR-086, API-022, IU-023 |
 | D-38 | Queue interpretations confirmed (IU-020): BR-010 reads `crt` with its stored `creationOffset` (the current offset if absent) and takes its calendar day, as Anki does, while `now` uses the current offset; BR-021 limits apply to every deck from the top-level ancestor down to the card's deck, filtered decks have no limit of their own, and new cards also use up the review limit unless `newCardsIgnoreReviewLimit` is set; BR-022 gathers intraday learning, then interday learning (counted against the review limit), then reviews, then new cards; order options come from the studied (root) deck's preset, bury options from each card's own preset (filtered cards: home deck); with a bury option on, a sibling of a gathered card is left out and uses up no limit, and intraday learning cards are always included; random orders are a deterministic hash of (card or note id, day number), stable within a day, ties broken by id; counts (BR-025) are those of the built queue, learn = intraday cards due ≤ now + collapseTime plus gathered interday cards; `nextCard` shows due learning, then the main queue, then learning within collapseTime, else `waitUntil` = earliest due − collapseTime; relative overdueness is elapsed / ivl, with FSRS retrievability ascending; the rollover day is stored as `lastUnburied` in the config `extra`, both queues −2 and −3 are unburied with a `mod` stamp, counters reset without one; deck-specific limit overrides (F.2.2) are kept but not applied in R1 | 2026-12-18 | BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, IU-020 |
+| D-39 | Deck interpretations confirmed (IU-040): the Default deck (id 1) cannot be removed: deleting it deletes its cards and subdecks and renames it back to "Default" unless that name is taken, and the dialog says so; a deletion deletes cards whose `did` is a deleted normal deck and filtered-deck cards whose home deck (`odid`) is deleted, a deleted filtered deck returns its cards home (`did ← odid`, `due ← odue`, queue restored from the type), notes left without cards are deleted, revlog entries are kept, `curDeck` falls back to 1, and the count shown before confirming comes from the same plan (`decks.deleteInfo`); the confirmation asks for the deck's leaf name; §10.5 names are trimmed and NFC-normalised, empty names, empty levels and spaces next to `::` are VALIDATION (`details {field:'name', reason}`), uniqueness is case-insensitive, `ownSubdeck` and `filteredParent` are further reasons (a filtered deck has no subdecks), missing parents are created; "empty collection" (§10.6) means no cards; card counts use the `cards` index `sched`; TC-192 may use a smaller collection with the features of DS-02 until IU-015 delivers DS-02; the deck description (FR-032) is the one place outside the card view where collection data is set as innerHTML, and only after DOMPurify with text tags and no attributes | 2026-12-18 | FR-026, FR-028, FR-032, §10.5, §10.6, API-003, API-004, TC-192, IU-040 |
+| D-40 | Owner decisions from the reviews of IU-012, IU-032 and IU-037: backup checksums use an own streaming SHA-256 (`src/domain/backup/sha256.ts`, FIPS 180-4, checked against Web Crypto) instead of Web Crypto, which has no incremental digest, so hashing memory stays constant (NFR-PERF-006); where the browser refuses Blobs in IndexedDB (Safari Private Browsing), a probe (`media.storageCheck`) shows a dismissable warning banner, which outranks the install banner; the install banner (FR-128) is mounted on the deck list through `App.tsx`; on short landscape screens (≥ 640 px wide, ≤ 480 px high) the rail is tighter and the More menu is a scrolling panel between the safe-area insets; the About screen names "the Recall contributors" as copyright holder | 2026-12-18 | FR-127, FR-128, FR-129, FR-132, FR-053, NFR-PERF-006, IU-012, IU-032, IU-037 |
 
 ---
 
@@ -714,7 +717,7 @@ Media: `<img>`/`<audio>` in the card view request `media/x.jpg` (relative to the
 | idb | Promise wrapper for IndexedDB (ADR-002) | ISC | Dexie (Apache-2.0), plain IndexedDB API |
 | fflate | Streaming ZIP read/write for backups | MIT | zip.js (BSD) |
 | Papa Parse | Streaming CSV/TSV parsing | MIT | Own parser (developer discretion) |
-| Web Crypto (`crypto.subtle`) | SHA-1 (media), SHA-256 (backup checksums) | Built-in | — |
+| Web Crypto (`crypto.subtle`) | SHA-1 (media); SHA-256 for backups uses an own streaming implementation (D-40) | Built-in | — |
 | ts-fsrs | FSRS scheduling reference | MIT | Own implementation per the FSRS spec |
 | DOMPurify | Sanitise card HTML (BR-054), editor content and deck descriptions | Apache-2.0/MPL-2.0 | — |
 | Hanzi Writer (candidate for FR-137, later) | Stroke animation and writing practice | MIT | Own component on KanjiVG / Make Me a Hanzi data |
@@ -997,8 +1000,8 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 |---|---|---|---|
 | API-001 | `collection.open` | `{}` → `{created: bool, stats}` | FR-001, FR-002 |
 | API-002 | `collection.check` | `{}` → `CheckReport` | FR-009 |
-| API-003 | `decks.tree` | `{now}` → `DeckNode[]` (id, name, children, counts {new, learn, review}) | FR-025 |
-| API-004 | `decks.create/rename/delete/reparent` | … → `Deck` | FR-026, FR-027 |
+| API-003 | `decks.tree`, `decks.overview` | `{now?}` → `DeckNode[]` (id, name, label, dyn, collapsed, cards, children, counts {new, learn, review}); overview `{id, now?}` → `{id, name, desc, dyn, presetId, cards, counts}` (D-39) | FR-025, FR-033 |
+| API-004 | `decks.create/rename/delete/reparent/setCollapsed/deleteInfo` | … → `Deck`; `deleteInfo {id}` → the cards a deletion removes, shown before confirming (D-39); `reparent` is a rename of the path | FR-026, FR-027, FR-028 |
 | API-005 | `presets.list/get/save/clone/delete/assign` | … | FR-029, FR-030 |
 | API-006 | `notetypes.list/get/save/clone/delete` | … ; `save` returns `{schemaChanged, cardsAdded}` | FR-035…FR-043 |
 | API-007 | `notes.add` | `{notetypeId, deckId, fields[], tags[]}` → `{noteId, cardIds[], duplicate: bool}` | FR-045, FR-048 |
@@ -1423,7 +1426,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Done (PR #20) |
 | IU-038 | MathJax rendering | P3 | — | IU-031 | Draft |
 | IU-039 | FSRS parameter optimiser | P3 | — | IU-045 | Draft |
-| IU-040 | Deck list, deck overview and deck management | P1 | FR-025, FR-026, FR-033 | IU-020, IU-033 | Ready |
+| IU-040 | Deck list, deck overview and deck management | P1 | FR-025, FR-026, FR-033 | IU-020, IU-033 | Done (PR #25) |
 | IU-041 | Notes service: add, update, delete, tags, duplicates | P2 | FR-048, FR-049, FR-050, FR-051 | IU-030, IU-025 | Draft |
 | IU-042 | Add/Edit note screen, field editor, media and preview | P2 | FR-045, FR-046, FR-052, FR-067, FR-078 | IU-041, IU-031, IU-022 | Draft |
 | IU-043 | Note type service: fields, templates, CSS | P2 | FR-035, FR-036, FR-037, FR-039, FR-040 | IU-041 | Draft |

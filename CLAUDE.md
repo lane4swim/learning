@@ -28,7 +28,8 @@ npm ci · npm run check (lint, typecheck, test, build, i18n, licences) · npm ru
 - Register RPC methods in src/worker/rpc/methods/<area>.ts, io handlers in
   src/worker/services/io/<kind>/handler.ts, SW routes in src/sw/routes/, views in
   src/ui/views/<view>/, strings in src/ui/i18n/<locale>/<area>.json. Do not edit central lists.
-- Card content is untrusted: never put collection data into innerHTML outside the card view.
+- Card content is untrusted: never put collection data into innerHTML outside the card view
+  (one exception: the deck description, after DOMPurify, spec D-39).
 - Every UI string exists in en and de.
 - No network requests except to the app's own origin. New dependencies need an
   AGPL-compatible licence and must be named in the PR.
