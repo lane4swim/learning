@@ -18,6 +18,7 @@ export type RouteName =
   | 'settings'
   | 'backups'
   | 'help'
+  | 'about'
   | 'not-found';
 
 export interface Route {
@@ -54,6 +55,7 @@ export const ROUTE_PATTERNS: ReadonlyArray<readonly [RouteTarget['name'], string
   ['settings', 'settings'],
   ['backups', 'backups'],
   ['help', 'help'],
+  ['about', 'about'],
 ];
 
 function normaliseBase(base: string): string {

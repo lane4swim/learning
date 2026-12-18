@@ -129,3 +129,34 @@
     font-size: var(--font-size-base);
   }
 }
+
+/* Short landscape screens (iPhone landscape, FR-129): the rail and the More menu must fit
+   between the top and bottom safe-area insets. */
+@media (min-width: 640px) and (max-height: 480px) {
+  .nav {
+    padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+    padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+  }
+
+  .nav__list {
+    gap: var(--space-1);
+  }
+
+  .nav__item {
+    min-height: var(--touch-target);
+  }
+
+  .nav__menu {
+    position: fixed;
+    top: calc(var(--space-2) + env(safe-area-inset-top));
+    bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+    left: calc(var(--rail-width-compact) + env(safe-area-inset-left) + var(--space-2));
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 480px) {
+  .nav__menu {
+    left: calc(var(--rail-width) + env(safe-area-inset-left) + var(--space-2));
+  }
+}

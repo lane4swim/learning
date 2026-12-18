@@ -10,5 +10,6 @@
   "export": "Export",
   "backups": "Backups",
   "settings": "Settings",
-  "help": "Help"
+  "help": "Help",
+  "about": "About"
 }
