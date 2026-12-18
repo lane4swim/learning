@@ -1,0 +1,35 @@
+{
+  "description": "Pipe separator set by header, #html:false, fixed note type, deck and tags headers (Anki's #notetype:, #deck:, #tags:).",
+  "detected": {
+    "encoding": "utf-8",
+    "bom": false,
+    "separator": "|",
+    "columns": 2,
+    "detectedHeaders": {
+      "separator": "|",
+      "html": false,
+      "notetype": "Basic (type in the answer)",
+      "deck": "Pipes::Typed",
+      "tags": ["imported"]
+    },
+    "mapping": { "columns": 2, "fields": [0, 1], "tags": null, "guid": null, "notetype": null, "deck": null },
+    "previewRows": 2
+  },
+  "options": { "duplicates": "skip" },
+  "report": { "rows": 2, "added": 2, "updated": 0, "duplicates": 0, "skipped": 0, "cards": 2, "decksCreated": 2 },
+  "decks": ["Default", "Pipes", "Pipes::Typed"],
+  "notes": [
+    {
+      "notetype": "Basic (type in the answer)",
+      "fields": ["sechs", "six"],
+      "tags": ["imported"],
+      "cards": [{ "ord": 0, "deck": "Pipes::Typed", "due": 1 }]
+    },
+    {
+      "notetype": "Basic (type in the answer)",
+      "fields": ["sieben", "seven"],
+      "tags": ["imported"],
+      "cards": [{ "ord": 0, "deck": "Pipes::Typed", "due": 2 }]
+    }
+  ]
+}

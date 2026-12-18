@@ -1,0 +1,11 @@
+#separator:tab
+#html:true
+#guid column:1
+#notetype column:2
+#deck column:3
+#tags column:6
+aB3$kL9!xQ	Basic	Languages::German	der Hund	the dog	animals german
+c7Hp2#Wm0z	Basic (and reversed card)	Languages::German	die Katze	the <b>cat</b>	animals
+Zq81&nR4tY	Cloze	Science	{{c1::Water}} boils at {{c2::100 °C}}.	at sea level	science physics
+pT5^vB2uLs	Basic	Default	"A ""quoted"" front"	"two
+lines<br>back"	

@@ -1,0 +1,7 @@
+#separator:Pipe
+#html:false
+#notetype:Basic (type in the answer)
+#deck:Pipes::Typed
+#tags:imported
+sechs|six
+sieben|seven
