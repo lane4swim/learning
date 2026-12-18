@@ -14,6 +14,7 @@
     "tests/unit",
     "tests/e2e",
     "tools/gen-ds04",
-    "tools/gen-backup-fixture"
+    "tools/gen-backup-fixture",
+    "tools/gen-collections"
   ]
 }

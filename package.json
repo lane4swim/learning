@@ -23,6 +23,9 @@
     "licenses": "node scripts/check-licenses.mjs",
     "gen:ds04": "node tools/gen-ds04/run.mjs",
     "gen:backup-fixture": "node tools/gen-backup-fixture/run.mjs",
+    "gen:ds02": "node tools/gen-collections/run.mjs ds02",
+    "gen:ds06": "node tools/gen-collections/run.mjs ds06",
+    "test:ds06": "RECALL_DS06=1 vitest run tests/integration/datasets",
     "i18n": "node scripts/check-i18n.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run i18n && npm run build && npm run licenses"
   },

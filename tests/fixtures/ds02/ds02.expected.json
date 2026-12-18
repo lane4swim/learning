@@ -1,0 +1,30 @@
+{
+  "file": "ds02.recall",
+  "generator": "tools/gen-collections",
+  "generatorVersion": 1,
+  "seed": 20261218,
+  "counts": {
+    "notes": 5000,
+    "cards": 7009,
+    "revlog": 50000,
+    "media": 0
+  },
+  "files": {
+    "collection.json": {
+      "size": 8566,
+      "sha256": "9826a8372231bab5afd0364404cd02be35cbdaaf6925e4c82a88d694fb824ccf"
+    },
+    "notes.jsonl": {
+      "size": 813635,
+      "sha256": "6a07de55ff96a95bcbd94067dc754024facedb874ffbd0cdfbaf4b6c094df528"
+    },
+    "cards.jsonl": {
+      "size": 1382674,
+      "sha256": "f6d1dbc4c84815ebbbf90bab3bcc6609837459ad4dec427beb5569063b60fae4"
+    },
+    "revlog.jsonl": {
+      "size": 5358695,
+      "sha256": "16095f53cef7ef94091544d0ec36ee89f33b10361984fb161c40d076e0e36a32"
+    }
+  }
+}
