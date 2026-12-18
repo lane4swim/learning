@@ -1,0 +1,690 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:recall:backup-format:v1:collection",
+  "title": "collection.json (backup format v1, spec §8.5)",
+  "description": "Settings, decks, presets and note types. Unknown fields are allowed everywhere (BR-063).",
+  "type": "object",
+  "required": [
+    "config",
+    "settings",
+    "decks",
+    "presets",
+    "notetypes"
+  ],
+  "properties": {
+    "config": {
+      "$ref": "#/$defs/config"
+    },
+    "settings": {
+      "type": "object",
+      "description": "App preferences (ENT-Settings); fields defined by IU-052."
+    },
+    "decks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/deck"
+      }
+    },
+    "presets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/preset"
+      }
+    },
+    "notetypes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/notetype"
+      }
+    }
+  },
+  "$defs": {
+    "config": {
+      "type": "object",
+      "description": "CollectionConfig (spec §8.4.2, Appendix F.2.1).",
+      "required": [
+        "crt",
+        "curDeck",
+        "activeDecks",
+        "curModel",
+        "nextPos",
+        "sortType",
+        "sortBackwards",
+        "schedVer",
+        "sched2021",
+        "rollover",
+        "collapseTime",
+        "timeLim",
+        "estTimes",
+        "dueCounts",
+        "addToCur",
+        "dayLearnFirst",
+        "newSpread",
+        "fsrs"
+      ],
+      "properties": {
+        "crt": {
+          "type": "integer"
+        },
+        "curDeck": {
+          "type": "integer"
+        },
+        "activeDecks": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "curModel": {
+          "type": "integer"
+        },
+        "nextPos": {
+          "type": "integer"
+        },
+        "sortType": {
+          "type": "string"
+        },
+        "sortBackwards": {
+          "type": "boolean"
+        },
+        "schedVer": {
+          "type": "integer"
+        },
+        "sched2021": {
+          "type": "boolean"
+        },
+        "rollover": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "collapseTime": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeLim": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estTimes": {
+          "type": "boolean"
+        },
+        "dueCounts": {
+          "type": "boolean"
+        },
+        "addToCur": {
+          "type": "boolean"
+        },
+        "dayLearnFirst": {
+          "type": "boolean"
+        },
+        "newSpread": {
+          "type": "integer"
+        },
+        "fsrs": {
+          "type": "boolean"
+        },
+        "creationOffset": {
+          "type": "integer"
+        },
+        "localOffset": {
+          "type": "integer"
+        }
+      }
+    },
+    "deck": {
+      "type": "object",
+      "description": "Deck (Appendix F.2.2): dyn 0 normal, dyn 1 filtered.",
+      "required": [
+        "id",
+        "name",
+        "mod",
+        "dyn"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nameKey": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "mod": {
+          "type": "integer"
+        },
+        "collapsed": {
+          "type": "boolean"
+        },
+        "browserCollapsed": {
+          "type": "boolean"
+        },
+        "newToday": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "revToday": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "lrnToday": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "timeToday": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "dyn": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "conf": {
+          "type": "integer"
+        },
+        "extendNew": {
+          "type": "integer"
+        },
+        "extendRev": {
+          "type": "integer"
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "resched": {
+          "type": "boolean"
+        },
+        "delays": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "dyn": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "terms",
+          "resched"
+        ],
+        "properties": {
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "resched": {
+            "type": "boolean"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "conf"
+        ],
+        "properties": {
+          "conf": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "preset": {
+      "type": "object",
+      "description": "Deck options preset (Appendix F.2.3).",
+      "required": [
+        "id",
+        "name",
+        "mod",
+        "new",
+        "rev",
+        "lapse",
+        "maxTaken",
+        "timer",
+        "autoplay",
+        "replayq",
+        "buryInterdayLearning",
+        "desiredRetention"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "type": "string"
+        },
+        "mod": {
+          "type": "integer"
+        },
+        "new": {
+          "type": "object",
+          "required": [
+            "delays",
+            "ints",
+            "initialFactor",
+            "perDay",
+            "order",
+            "bury"
+          ],
+          "properties": {
+            "delays": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "ints": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "initialFactor": {
+              "type": "integer"
+            },
+            "perDay": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "order": {
+              "type": "integer"
+            },
+            "bury": {
+              "type": "boolean"
+            }
+          }
+        },
+        "rev": {
+          "type": "object",
+          "required": [
+            "perDay",
+            "ease4",
+            "ivlFct",
+            "maxIvl",
+            "hardFactor",
+            "bury"
+          ],
+          "properties": {
+            "perDay": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ease4": {
+              "type": "number"
+            },
+            "ivlFct": {
+              "type": "number"
+            },
+            "maxIvl": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "hardFactor": {
+              "type": "number"
+            },
+            "bury": {
+              "type": "boolean"
+            }
+          }
+        },
+        "lapse": {
+          "type": "object",
+          "required": [
+            "delays",
+            "mult",
+            "minInt",
+            "leechFails",
+            "leechAction"
+          ],
+          "properties": {
+            "delays": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "mult": {
+              "type": "number"
+            },
+            "minInt": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "leechFails": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "leechAction": {
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "maxTaken": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timer": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "autoplay": {
+          "type": "boolean"
+        },
+        "replayq": {
+          "type": "boolean"
+        },
+        "buryInterdayLearning": {
+          "type": "boolean"
+        },
+        "newMix": {
+          "type": "integer"
+        },
+        "interdayLearningMix": {
+          "type": "integer"
+        },
+        "newSortOrder": {
+          "type": "integer"
+        },
+        "newGatherPriority": {
+          "type": "integer"
+        },
+        "reviewOrder": {
+          "type": "integer"
+        },
+        "fsrsParams6": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "fsrsParams5": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "fsrsWeights": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "desiredRetention": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        }
+      }
+    },
+    "notetype": {
+      "type": "object",
+      "description": "Note type (Appendix F.2.4): type 0 standard, 1 cloze.",
+      "required": [
+        "id",
+        "name",
+        "type",
+        "mod",
+        "sortf",
+        "css",
+        "flds",
+        "tmpls"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "mod": {
+          "type": "integer"
+        },
+        "sortf": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "did": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "css": {
+          "type": "string"
+        },
+        "latexPre": {
+          "type": "string"
+        },
+        "latexPost": {
+          "type": "string"
+        },
+        "latexsvg": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "vers": {
+          "type": "array"
+        },
+        "flds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          },
+          "minItems": 1
+        },
+        "tmpls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/template"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "name",
+        "ord",
+        "sticky",
+        "rtl",
+        "font",
+        "size"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ord": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sticky": {
+          "type": "boolean"
+        },
+        "rtl": {
+          "type": "boolean"
+        },
+        "font": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string"
+        },
+        "plainText": {
+          "type": "boolean"
+        },
+        "collapsed": {
+          "type": "boolean"
+        },
+        "excludeFromSearch": {
+          "type": "boolean"
+        }
+      }
+    },
+    "template": {
+      "type": "object",
+      "required": [
+        "name",
+        "ord",
+        "qfmt",
+        "afmt",
+        "bqfmt",
+        "bafmt",
+        "did"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "ord": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "qfmt": {
+          "type": "string"
+        },
+        "afmt": {
+          "type": "string"
+        },
+        "bqfmt": {
+          "type": "string"
+        },
+        "bafmt": {
+          "type": "string"
+        },
+        "did": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bfont": {
+          "type": "string"
+        },
+        "bsize": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}
