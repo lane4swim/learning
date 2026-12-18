@@ -1,1 +1,0 @@
-{"root":["./src/sw/sw.ts","./src/sw/routes/media.ts","./src/sw/routes/precache.ts"],"version":"6.0.3"}
