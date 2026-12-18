@@ -80,9 +80,16 @@ browser screen (IU-046) will feel it.
 - A three-valued evaluation decides most notes from the note alone (free text, tags, fields), so
   cards are read only where a card condition must be checked.
 
+## Owner decisions (2026-12-18)
+
+- The no-match free-text case (every note read, about 2.5 s in Chromium) is accepted as it is;
+  TC-054 does not assert it.
+- The total arrives through a second `search.run` call with `limit: 0` (API-016 "second
+  response"); accepted.
+
 ## Open points for the owner
 
 - iPhone figures: run the bench page as described above and add a table here.
-- If the iPhone misses the budgets by more than 2×, or the no-match free-text case is not
-  acceptable, ADR-012's alternative applies: an in-memory text index in the worker (tens of MB,
-  rebuilt at start). It is `[DEFERRED]` until then.
+- If the iPhone misses the index-backed or typical free-text budgets by more than 2×, ADR-012's
+  alternative applies: an in-memory text index in the worker (tens of MB, rebuilt at start). It
+  is `[DEFERRED]` until then.
