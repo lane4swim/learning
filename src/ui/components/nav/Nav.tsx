@@ -15,7 +15,7 @@ const MAIN: ReadonlyArray<{ name: RouteTarget['name']; label: string; icon: 'dec
   { name: 'stats', label: 'nav.stats', icon: 'stats' },
 ];
 
-/** "More" in §10.1: Note types, Import/Export, Backups, Settings, Help. */
+/** "More" in §10.1: Note types, Import/Export, Backups, Settings, Help, About (SCR-018). */
 const MORE: ReadonlyArray<{ name: RouteTarget['name']; label: string }> = [
   { name: 'notetypes', label: 'nav.noteTypes' },
   { name: 'import', label: 'nav.import' },
@@ -23,6 +23,7 @@ const MORE: ReadonlyArray<{ name: RouteTarget['name']; label: string }> = [
   { name: 'backups', label: 'nav.backups' },
   { name: 'settings', label: 'nav.settings' },
   { name: 'help', label: 'nav.help' },
+  { name: 'about', label: 'nav.about' },
 ];
 
 /** Screens reached from a main item count as that item (e.g. a deck belongs to Decks). */

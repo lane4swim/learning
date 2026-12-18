@@ -16,5 +16,6 @@
   "help": "Help",
   "notFound": "Page not found",
   "notFoundText": "There is no screen at this address.",
-  "backToDecks": "Back to the decks"
+  "backToDecks": "Back to the decks",
+  "about": "About"
 }
