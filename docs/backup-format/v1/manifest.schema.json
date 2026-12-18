@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:recall:backup-format:v1:manifest",
+  "title": "manifest.json (backup format v1, spec §8.5)",
+  "description": "Written last. Unknown fields are allowed (BR-063).",
+  "type": "object",
+  "required": [
+    "format",
+    "formatVersion",
+    "createdAt",
+    "app",
+    "collectionId",
+    "scope",
+    "includesMedia",
+    "counts",
+    "files"
+  ],
+  "properties": {
+    "format": {
+      "const": "recall-backup"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "ISO 8601"
+    },
+    "app": {
+      "type": "object",
+      "required": [
+        "version",
+        "commit"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        }
+      }
+    },
+    "collectionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "enum": [
+        "collection",
+        "deck"
+      ],
+      "description": "'deck' is reserved for FR-134 (not in release 1) and then needs rootDeckId."
+    },
+    "rootDeckId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "includesMedia": {
+      "type": "boolean"
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "notes",
+        "cards",
+        "revlog",
+        "media"
+      ],
+      "properties": {
+        "notes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cards": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revlog": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "media": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "description": "Every entry except manifest.json.",
+      "propertyNames": {
+        "not": {
+          "const": "manifest.json"
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "size",
+          "sha256"
+        ],
+        "properties": {
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "scope": {
+        "const": "deck"
+      }
+    },
+    "required": [
+      "scope"
+    ]
+  },
+  "then": {
+    "required": [
+      "rootDeckId"
+    ],
+    "properties": {
+      "rootDeckId": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      }
+    }
+  }
+}

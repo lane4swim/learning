@@ -13,6 +13,7 @@
     "scripts",
     "tests/unit",
     "tests/e2e",
-    "tools/gen-ds04"
+    "tools/gen-ds04",
+    "tools/gen-backup-fixture"
   ]
 }

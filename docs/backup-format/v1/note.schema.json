@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:recall:backup-format:v1:note",
+  "title": "One line of notes.jsonl (backup format v1, spec §8.5)",
+  "description": "A note without the derived fields sfld, csum and searchText (forbidden here; rebuilt on restore). Unknown fields are allowed (BR-063).",
+  "type": "object",
+  "required": [
+    "id",
+    "guid",
+    "mid",
+    "mod",
+    "tags",
+    "fields"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "guid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "mod": {
+      "type": "integer"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "sfld": false,
+    "csum": false,
+    "searchText": false
+  }
+}
