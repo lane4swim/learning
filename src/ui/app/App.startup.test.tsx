@@ -95,4 +95,19 @@ describe('App startup', () => {
     });
     expect(screen.queryByText('The app restarted its database worker.')).toBeNull();
   });
+
+  it('puts banners after the skip link and the navigation in the tab order', async () => {
+    const { worker } = setup();
+    await becomeWriter(worker);
+    await act(async () => {
+      worker.resolve(worker.lastRequest('media.storageCheck').id, { blobs: false });
+      await flush();
+    });
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(skip, nav)).toBe(true);
+    expect(follows(nav, dismiss)).toBe(true);
+  });
 });

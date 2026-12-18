@@ -13,6 +13,7 @@ import { toastStore, type ToastStore } from '../state/toastStore';
 import { updateStore, type UpdateStore } from '../state/updateStore';
 import { StartupError, StartupScreen, TakeoverScreen } from '../views/takeover/StartupScreens';
 import { Frame } from './Frame';
+import type { ComponentChildren } from 'preact';
 import { RpcProvider } from './RpcContext';
 
 export interface AppStores {
@@ -27,17 +28,33 @@ export interface AppProps {
   reload?: () => void;
 }
 
-function Content({ lock, reload }: { lock: LockStore; reload: () => void }) {
+function Content({ lock, reload, banners }: { lock: LockStore; reload: () => void; banners: ComponentChildren }) {
   switch (lock.screen.value) {
     case 'startup':
-      return <StartupScreen store={lock} />;
+      return (
+        <>
+          {banners}
+          <StartupScreen store={lock} />
+        </>
+      );
     case 'failed':
-      return <StartupError store={lock} reload={reload} />;
+      return (
+        <>
+          {banners}
+          <StartupError store={lock} reload={reload} />
+        </>
+      );
     case 'takeover':
-      return <TakeoverScreen store={lock} />;
+      return (
+        <>
+          {banners}
+          <TakeoverScreen store={lock} />
+        </>
+      );
     case 'frame':
     case 'app':
-      return <Frame />;
+      // In the frame the banners follow the skip link and the navigation in the tab order.
+      return <Frame banners={banners} />;
   }
 }
 
@@ -48,14 +65,16 @@ export function App({
     location.reload();
   },
 }: AppProps = {}) {
+  const banners = (
+    <div class="banners">
+      <UpdateBanner store={stores.updates} />
+      <ReadOnlyBanner store={stores.lock} />
+      {rpc && <MediaStorageBanner rpc={rpc} active={stores.lock.screen.value === 'app'} />}
+    </div>
+  );
   const body = (
     <>
-      <div class="banners">
-        <UpdateBanner store={stores.updates} />
-        <ReadOnlyBanner store={stores.lock} />
-        {rpc && <MediaStorageBanner rpc={rpc} active={stores.lock.screen.value === 'app'} />}
-      </div>
-      <Content lock={stores.lock} reload={reload} />
+      <Content lock={stores.lock} reload={reload} banners={banners} />
       <ToastRegion store={stores.toasts} />
     </>
   );
