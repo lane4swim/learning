@@ -3,13 +3,8 @@
 // writes tests/fixtures/backup/v1/. Keep this file free of Node APIs (it is also imported by tests
 // that run under the app's TypeScript settings).
 import type { Manifest } from '../../src/domain/backup/format';
-import {
-  memorySource,
-  sha256Hasher,
-  writeBackup,
-  type BackupData,
-  type WriteBackupOptions,
-} from '../../src/domain/backup/write';
+import { streamingSha256 } from '../../src/domain/backup/sha256';
+import { memorySource, writeBackup, type BackupData, type WriteBackupOptions } from '../../src/domain/backup/write';
 import { stockCollection } from '../../src/domain/model/stock';
 import type { Card, Note, RevlogEntry } from '../../src/domain/model/types';
 
@@ -135,7 +130,7 @@ export const FIXTURE_DATA: BackupData = {
 export async function generateFixture(): Promise<{ bytes: Uint8Array; manifest: Manifest }> {
   const chunks: Uint8Array[] = [];
   const manifest = await writeBackup(memorySource(FIXTURE_DATA, 2), FIXTURE_OPTIONS, {
-    createHasher: sha256Hasher((data) => crypto.subtle.digest('SHA-256', data)),
+    createHasher: streamingSha256,
     write: (chunk) => chunks.push(chunk),
   });
   const bytes = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));

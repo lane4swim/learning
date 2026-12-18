@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { FIXTURE_DATA, FIXTURE_OPTIONS } from '../../../tools/gen-backup-fixture/fixture';
 import { backupFileName, FORMAT, FORMAT_VERSION, type Manifest } from './format';
 import { backupRecord } from './records';
-import { memorySource, sha256Hasher, writeBackup, type BackupData } from './write';
+import { streamingSha256 } from './sha256';
+import { memorySource, writeBackup, type BackupData } from './write';
 
-const sha256 = sha256Hasher((data) => crypto.subtle.digest('SHA-256', data));
+const sha256 = streamingSha256;
 
 async function write(data: BackupData, includeMedia = true): Promise<{ zip: Uint8Array; manifest: Manifest }> {
   const chunks: Uint8Array[] = [];

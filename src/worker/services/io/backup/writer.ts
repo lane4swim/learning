@@ -5,7 +5,8 @@
 import { version } from '../../../../../package.json';
 import { backupFileName } from '../../../../domain/backup/format';
 import type { BackupStore } from '../../../../domain/backup/records';
-import { sha256Hasher, writeBackup, type BackupMediaFile, type BackupSource } from '../../../../domain/backup/write';
+import { streamingSha256 } from '../../../../domain/backup/sha256';
+import { writeBackup, type BackupMediaFile, type BackupSource } from '../../../../domain/backup/write';
 import type { CollectionConfig, CollectionStores, Settings } from '../../../../domain/model/types';
 import { RecallError } from '../../../../shared/errors';
 import type { MethodContext } from '../../../rpc/types';
@@ -122,7 +123,7 @@ export async function exportBackup(
     idbSource(reader),
     { includeMedia: options.includeMedia, nowMs, app: options.app ?? { version, commit: 'unknown' } },
     {
-      createHasher: sha256Hasher((data) => crypto.subtle.digest('SHA-256', data)),
+      createHasher: streamingSha256,
       write: (chunk) => parts.push(chunk),
       checkpoint: ({ entry, done }) => {
         ctx.progress({ phase: 'backup.write', done: (base[entry] ?? mediaBase) + done, total });

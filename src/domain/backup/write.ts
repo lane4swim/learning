@@ -56,30 +56,6 @@ export interface WriteBackupDeps {
 
 const encoder = new TextEncoder();
 
-/** A Hasher over a one-shot digest (Web Crypto has no incremental SHA-256): chunks are kept until digest. */
-export function sha256Hasher(digest: (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer>): () => Hasher {
-  return () => {
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    return {
-      update(chunk) {
-        chunks.push(chunk);
-        size += chunk.length;
-      },
-      async digest() {
-        const all = new Uint8Array(size);
-        let offset = 0;
-        for (const chunk of chunks.splice(0)) {
-          all.set(chunk, offset);
-          offset += chunk.length;
-        }
-        const bytes = new Uint8Array(await digest(all));
-        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-      },
-    };
-  };
-}
-
 class EntryWriter {
   private size = 0;
   private readonly hasher: Hasher;
