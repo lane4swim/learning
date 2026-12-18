@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.14 |
+| **Version** | 0.15 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -36,6 +36,7 @@
 | 0.12 | 2026-12-18 | The About screen of FR-127 gets a route `/about` (SCR-018, last item of More); §15.4: IU-006 done | §10.1, §10.2, SCR-018, FR-127, §15.4 | Phase 1 prompts: FR-127 had no screen ID or route |
 | 0.13 | 2026-12-18 | D-35 confirms the SM-2 interpretations of IU-021 (fuzz scope and bands, leech threshold 0, maxIvl cap on graduation, early review deferred). D-36: BR-038 same-day and lapse stability corrected to match ts-fsrs, the FSRS reference. §15.4: IU-021 and IU-033 done | D-35, D-36, BR-030…BR-035, BR-038, §15.4 | Implementation of IU-021 (PR #13); IU-023 found BR-038 differing from ts-fsrs |
 | 0.14 | 2026-12-18 | D-37 confirms the FSRS interpretations of IU-023 (parameter keys and lengths, retention fallback, fuzz on all FSRS intervals, history replay and SM-2 derivation); API-022 splits `fsrs.computeStates` (counts) from `fsrs.optimize`. §15.4: IU-023 done | D-37, API-022, BR-038…BR-040, FR-086, §15.4 | Implementation of IU-023 (PR #15) |
+| 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-020 and IU-035 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17) and IU-035 (PR #18) |
 
 ---
 
@@ -166,6 +167,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-35 | SM-2 interpretations confirmed (IU-021): fuzz applies only to review answers (BR-031), not to graduation or lapse intervals; fuzz bands are plain percentages of the interval over [2.5, 7), [7, 20] and (20, ∞) d, at least ±1 day; `lapse.leechFails` ≤ 0 turns the leech rule off; graduating intervals (also relearning Easy) are capped at `rev.maxIvl`; early review in filtered decks is deferred with FR-034; a new card answered Hard gets the first-step Hard delay, and with no learning steps every answer graduates | 2026-12-17 | BR-030, BR-031, BR-033, BR-034, BR-035, FR-034 |
 | D-36 | ts-fsrs is the FSRS reference where BR-038 and ts-fsrs differ: a same-day success (G ≥ 2) never lowers stability, and a lapse is bounded by S / e^(w17·w18). BR-038 corrected to match. ts-fsrs 5.4.2 (FSRS-6.0) is pinned | 2026-12-17 | BR-038, ADR-007, TC-028…TC-031, IU-023 |
 | D-37 | FSRS interpretations confirmed (IU-023): parameters come from `fsrsParams6` (21 values), else `fsrsParams5` (19), else `fsrsWeights` (17 or 19); an empty array falls through, any other invalid array falls back to the defaults with a warning (BR-040); a desired retention outside 0.70–0.99 falls back to 0.9 with a warning (not clamped); BR-034 fuzz applies to every FSRS day interval, the three review intervals are capped and fuzzed in sequence so Hard < Good < Easy; a card graduating from new gets `initialFactor`, otherwise the last SM-2 ease is kept; relearning graduates with the FSRS interval of the current state; history replay starts after the last reset entry (ease 0, ivl 0) and needs a learning entry first, else the state is derived from SM-2 fields with retention 0.9 (skipped for new cards and ivl 0); `fsrs.computeStates` writes derived states without a `mod` stamp | 2026-12-18 | BR-034, BR-038, BR-039, BR-040, FR-086, API-022, IU-023 |
+| D-38 | Queue interpretations confirmed (IU-020): BR-010 reads `crt` with its stored `creationOffset` (the current offset if absent) and takes its calendar day, as Anki does, while `now` uses the current offset; BR-021 limits apply to every deck from the top-level ancestor down to the card's deck, filtered decks have no limit of their own, and new cards also use up the review limit unless `newCardsIgnoreReviewLimit` is set; BR-022 gathers intraday learning, then interday learning (counted against the review limit), then reviews, then new cards; order options come from the studied (root) deck's preset, bury options from each card's own preset (filtered cards: home deck); with a bury option on, a sibling of a gathered card is left out and uses up no limit, and intraday learning cards are always included; random orders are a deterministic hash of (card or note id, day number), stable within a day, ties broken by id; counts (BR-025) are those of the built queue, learn = intraday cards due ≤ now + collapseTime plus gathered interday cards; `nextCard` shows due learning, then the main queue, then learning within collapseTime, else `waitUntil` = earliest due − collapseTime; relative overdueness is elapsed / ivl, with FSRS retrievability ascending; the rollover day is stored as `lastUnburied` in the config `extra`, both queues −2 and −3 are unburied with a `mod` stamp, counters reset without one; deck-specific limit overrides (F.2.2) are kept but not applied in R1 | 2026-12-18 | BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, IU-020 |
 
 ---
 
@@ -1405,7 +1407,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-015 | Test data generators DS-02 and DS-06 | P1 | — | IU-016 | Ready |
 | IU-016 | Backup validation and atomic restore | P1 | FR-133, FR-017, FR-018 | IU-012, IU-035, IU-037 | Ready |
 | IU-017 | Export screen and file delivery | P1 | FR-130, FR-132 | IU-012, IU-010, IU-033 | Ready |
-| IU-020 | Day number, rollover and queue builder | P1 | FR-089, FR-090, FR-093 | IU-006 | Ready |
+| IU-020 | Day number, rollover and queue builder | P1 | FR-089, FR-090, FR-093 | IU-006 | Done (PR #17) |
 | IU-021 | SM-2 answer function, fuzz, leech and revlog | P1 | FR-083, FR-088 | IU-006 | Done (PR #13) |
 | IU-022 | Review screen and congratulations | P1 | FR-069, FR-072, FR-079 | IU-024, IU-025, IU-031, IU-040, IU-013 | Ready |
 | IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Done (PR #15) |
@@ -1416,7 +1418,7 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-032 | iOS install guidance, safe areas and About screen | P1 | FR-127, FR-128, FR-129 | IU-005, IU-004 | Ready |
 | IU-033 | UI state foundation: RPC client, toasts, lock and update banners | P0 | FR-113, FR-116 | IU-002, IU-004, IU-005 | Done (PR #11) |
 | IU-034 | Search engine: parser, index planner, streaming executor | P1 | FR-096, FR-097, FR-102 | IU-015, IU-020 | Ready |
-| IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Ready |
+| IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Done (PR #18) |
 | IU-036 | Stroke-order component {{strokes:…}} | later | — | IU-031 | Blocked |
 | IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Ready |
 | IU-038 | MathJax rendering | P3 | — | IU-031 | Draft |

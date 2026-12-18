@@ -1739,7 +1739,7 @@
     {
       "id": "IU-035",
       "title": "Daily statistics aggregates",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-08",
@@ -1851,7 +1851,7 @@
     {
       "id": "IU-020",
       "title": "Day number, rollover and queue builder",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
