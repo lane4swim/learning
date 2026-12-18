@@ -33,9 +33,10 @@ export function MediaStorageBanner({ rpc, active }: MediaStorageBannerProps) {
   return (
     <section class="banner banner--warning" aria-labelledby="media-storage-title">
       <div>
-        <h2 id="media-storage-title" class="banner__text banner__title">
+        {/* Not a heading: views own the page's level-2 heading. */}
+        <p id="media-storage-title" class="banner__text banner__title">
           {t('app.mediaStorageTitle')}
-        </h2>
+        </p>
         <p class="banner__text">{t('app.mediaStorageText')}</p>
       </div>
       <button

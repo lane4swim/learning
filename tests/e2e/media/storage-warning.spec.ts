@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 test('the media storage warning shows only where Blobs cannot be stored', async ({ page, browserName }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 2, name: 'Decks' })).toBeVisible();
-  const warning = page.getByRole('heading', { name: 'Images and audio cannot be saved' });
+  const warning = page.getByRole('region', { name: 'Images and audio cannot be saved' });
   if (browserName === 'webkit') {
     await expect(warning).toBeVisible();
     await page.getByRole('button', { name: 'Dismiss' }).click();
