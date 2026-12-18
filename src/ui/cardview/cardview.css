@@ -1,0 +1,21 @@
+/* Card view host (ADR-006, BR-055): the containment boundary for card content. Card CSS lives in
+   the shadow root and cannot select these elements (:host rules are rewritten). */
+.cardview {
+  display: block;
+}
+
+.cardview-indicator {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.cardview-card {
+  display: block;
+  position: relative;
+  contain: layout paint;
+  isolation: isolate;
+  overflow: hidden;
+  /* Keeps a card area even when card CSS takes its root out of flow (position: fixed/absolute). */
+  min-height: 12rem;
+}

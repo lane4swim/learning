@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Media image and audio",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\nimg { max-width: 120px; border-radius: 8px; }\n.word { background: url(flag.svg) no-repeat left center / 24px 16px; padding-left: 30px; }\n",
+  "flds": ["Word", "Picture", "Audio"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "<div class=\"word\">{{Word}}</div>{{Picture}}",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Audio}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["die Katze", "<img src=\"cat.svg\" alt=\"cat\">", "[sound:katze.mp3]"],
+      "tags": ["german"]
+    }
+  ],
+  "sortf": 0
+}

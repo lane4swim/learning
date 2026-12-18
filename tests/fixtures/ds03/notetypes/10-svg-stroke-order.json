@@ -1,0 +1,23 @@
+{
+  "name": "DS03 SVG stroke order",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\n",
+  "flds": ["Kanji", "Strokes"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "{{Kanji}}",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Strokes}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": [
+        "王",
+        "<svg class=\"kanji\" viewBox=\"0 0 109 109\" width=\"160\" height=\"160\"><style>.s{fill:none;stroke:#000;stroke-width:4;stroke-linecap:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw 0.8s linear forwards}.s2{animation-delay:0.8s}.s3{animation-delay:1.6s}@keyframes draw{to{stroke-dashoffset:0}}</style><path class=\"s s1\" d=\"M20 30 L90 30\"/><path class=\"s s2\" d=\"M54 10 L54 100\"/><path class=\"s s3\" d=\"M20 70 L90 70\"/><script>alert(1)</script><foreignObject width=\"10\" height=\"10\"><div>x</div></foreignObject><circle cx=\"10\" cy=\"10\" r=\"4\"><animate attributeName=\"r\" to=\"20\" dur=\"1s\"/></circle><use href=\"https://evil.example.com/x.svg#a\"/></svg>"
+      ],
+      "tags": ["japanese"]
+    }
+  ],
+  "sortf": 0
+}

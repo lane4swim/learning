@@ -1,0 +1,24 @@
+{
+  "name": "DS03 Cloze styled",
+  "type": 1,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\n.cloze { font-weight: bold; color: blue; }\n.nightMode .cloze { color: lightblue; }\n.cloze-inactive { color: #999; }\n",
+  "flds": ["Text", "Back Extra"],
+  "tmpls": [
+    {
+      "name": "Cloze",
+      "qfmt": "{{cloze:Text}}",
+      "afmt": "{{cloze:Text}}<br>\n{{Back Extra}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["{{c1::Berlin}} ist die Hauptstadt von {{c2::Deutschland::Land}}.", "Seit 1990"],
+      "tags": ["geo"]
+    },
+    {
+      "fields": ["{{c1::Wasser {{c2::kocht}} bei 100 °C}}", ""],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

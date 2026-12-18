@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Remote resources",
+  "type": 0,
+  "css": "@import url('https://fonts.example.com/css?family=Roboto');\n.card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\n.card { background-image: url('https://tracker.example.com/bg.png'); }\n",
+  "flds": ["Front", "Back"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "{{Front}}<img src=\"https://tracker.example.com/pixel.gif\" width=\"1\" height=\"1\">",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}<br><img src=\"https://images.example.com/photo.jpg\" alt=\"photo\">"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["Eiffelturm", "Paris"],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

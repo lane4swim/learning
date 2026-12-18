@@ -1,0 +1,5 @@
+{
+  "description": "iframe (src, srcdoc), object, embed, meta refresh and base",
+  "css": "",
+  "html": "<iframe src=\"javascript:parent.__pwned = 30\"></iframe><iframe srcdoc=\"&lt;script&gt;parent.__pwned = 31&lt;/script&gt;\"></iframe><object data=\"data:text/html,&lt;script&gt;parent.__pwned = 32&lt;/script&gt;\"></object><embed src=\"data:text/html,&lt;script&gt;parent.__pwned = 33&lt;/script&gt;\"><meta http-equiv=\"refresh\" content=\"0;url=https://evil.example/\"><base href=\"https://evil.example/\"><a id=\"rel\" href=\"page.html\">relative</a><link rel=\"stylesheet\" href=\"https://evil.example/x.css\">"
+}

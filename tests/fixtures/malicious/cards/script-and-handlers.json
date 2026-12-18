@@ -1,0 +1,5 @@
+{
+  "description": "Script elements and on* handlers on HTML and SVG elements",
+  "css": "",
+  "html": "<p id=\"t\">text</p><script>window.__pwned = 1; console.log(\"PWNED script\")</script><img src=\"x\" onerror=\"window.__pwned = 2; console.log('PWNED onerror')\"><svg onload=\"window.__pwned = 3; console.log('PWNED svg onload')\"><rect width=\"5\" height=\"5\"/></svg><details open ontoggle=\"window.__pwned = 4; console.log('PWNED ontoggle')\"><summary>s</summary>d</details><div id=\"hover\" onmouseover=\"window.__pwned = 5\" onclick=\"window.__pwned = 6\">hover and click me</div><body onload=\"window.__pwned = 7\"></body>"
+}

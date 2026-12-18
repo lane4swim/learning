@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Font face",
+  "type": 0,
+  "css": "@font-face { font-family: 'Handwriting'; src: url('handwriting.woff2') format('woff2'); }\n.card { font-family: 'Handwriting', cursive; font-size: 28px; text-align: center; }\n",
+  "flds": ["Front", "Back"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "{{Front}}",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["Schreibschrift", "cursive"],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

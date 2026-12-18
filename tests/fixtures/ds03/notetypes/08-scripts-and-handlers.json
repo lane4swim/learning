@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Scripts and handlers",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\n#hint { display: none; }\n",
+  "flds": ["Front", "Back", "Hint"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "{{Front}}<br><a href=\"javascript:void(0)\" onclick=\"document.getElementById('hint').style.display='block'\">Show hint</a><div id=\"hint\">{{Hint}}</div><script>document.body.style.background = \"red\"; window.ran = true;</script>",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n<span onmouseover=\"this.style.color='red'\">{{Back}}</span><img src=\"nothing.png\" onerror=\"window.ran = true\">"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["Mitochondrium", "Kraftwerk der Zelle", "Organell"],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

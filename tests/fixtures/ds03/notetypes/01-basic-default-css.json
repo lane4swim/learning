@@ -1,0 +1,27 @@
+{
+  "name": "DS03 Basic (Anki default CSS)",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\n",
+  "flds": ["Front", "Back"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "{{Front}}",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["der Hund", "the dog"],
+      "tags": ["german"]
+    },
+    {
+      "fields": [
+        "<b>bold</b> and <i>italic</i><br>second line",
+        "<u>underlined</u> &amp; <span style=\"color: #c00\">red</span>"
+      ],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

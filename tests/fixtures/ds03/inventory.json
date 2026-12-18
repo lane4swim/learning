@@ -1,0 +1,113 @@
+{
+  "description": "DS-03 starter corpus (TC-199). Hand-made; see LICENSE.md.",
+  "notetypes": [
+    {
+      "file": "notetypes/01-basic-default-css.json",
+      "name": "DS03 Basic (Anki default CSS)",
+      "covers": ["html", "css"],
+      "notes": 2,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/02-body-selectors-night-mode.json",
+      "name": "DS03 Body selectors and night mode",
+      "covers": ["css", "bodySelectors", "rootSelector", "nightMode"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/03-cloze-styled.json",
+      "name": "DS03 Cloze styled",
+      "covers": ["cloze", "css", "nightMode"],
+      "notes": 2,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/04-tables-ruby-lists.json",
+      "name": "DS03 Tables, ruby and lists",
+      "covers": ["html", "css", "tables", "ruby", "lists"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/05-media-image-audio.json",
+      "name": "DS03 Media image and audio",
+      "covers": ["media", "html", "css", "audio"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/06-font-face.json",
+      "name": "DS03 Font face",
+      "covers": ["css", "fontFace", "media"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/07-fixed-overlay.json",
+      "name": "DS03 Fixed overlay",
+      "covers": ["css", "fixedOverlay"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/08-scripts-and-handlers.json",
+      "name": "DS03 Scripts and handlers",
+      "covers": ["script", "html"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/09-remote-resources.json",
+      "name": "DS03 Remote resources",
+      "covers": ["remote", "css", "media"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/10-svg-stroke-order.json",
+      "name": "DS03 SVG stroke order",
+      "covers": ["svg", "script", "css"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/11-type-answer.json",
+      "name": "DS03 Type answer",
+      "covers": ["typeAnswer", "css"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "notetypes/12-layout-details-mobile.json",
+      "name": "DS03 Layout, details and mobile",
+      "covers": ["html", "css", "mobile", "details"],
+      "notes": 1,
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    }
+  ],
+  "media": [
+    {
+      "file": "media/cat.svg",
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    },
+    {
+      "file": "media/flag.svg",
+      "source": "hand-made",
+      "licence": "CC0-1.0"
+    }
+  ]
+}
