@@ -3,9 +3,31 @@
 // the share sheet are removed before the page loads, so every engine takes the <a download> path
 // (the picker and share paths are covered by TC-205). Runs against the `--mode e2e` build:
 // window.__recall (declared in tests/e2e/durability.spec.ts) seeds the collection.
+import { mkdtempSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Download, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Download, type Page } from '@playwright/test';
+
+// A persistent profile, as an installed app has: WebKit refuses Blobs in IndexedDB in ephemeral
+// (private-browsing-like) contexts, which Playwright uses by default, and the seed backup has media.
+const test = base.extend<{ context: BrowserContext; page: Page }>({
+  context: async ({ playwright, browserName, launchOptions, baseURL }, use) => {
+    const dir = mkdtempSync(join(tmpdir(), 'recall-export-profile-'));
+    const context = await playwright[browserName].launchPersistentContext(dir, {
+      ...launchOptions,
+      ...(baseURL === undefined ? {} : { baseURL }),
+      acceptDownloads: true,
+    });
+    await use(context);
+    await context.close();
+    rmSync(dir, { recursive: true, force: true });
+  },
+  page: async ({ context }, use) => {
+    await use(context.pages()[0] ?? (await context.newPage()));
+  },
+});
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const FIXTURE = 'tests/fixtures/backup/v1/basic.recall';
