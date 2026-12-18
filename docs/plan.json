@@ -2576,7 +2576,7 @@
     {
       "id": "IU-025",
       "title": "Card actions and undo",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
@@ -3262,7 +3262,7 @@
     {
       "id": "IU-014",
       "title": "Automatic backups and retention",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-09",
@@ -3410,7 +3410,7 @@
     {
       "id": "IU-015",
       "title": "Test data generators DS-02 and DS-06",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
@@ -3498,7 +3498,7 @@
     {
       "id": "IU-034",
       "title": "Search engine: parser, index planner, streaming executor",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-07",
@@ -4040,7 +4040,7 @@
     {
       "id": "IU-013",
       "title": "Import screen: CSV mapping and backup restore",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
@@ -4186,7 +4186,7 @@
     {
       "id": "IU-017",
       "title": "Export screen and file delivery",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
@@ -4428,7 +4428,7 @@
     {
       "id": "IU-022",
       "title": "Review screen and congratulations",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
