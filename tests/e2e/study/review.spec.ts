@@ -54,12 +54,14 @@ test('TC-005 an answer shown as saved survives killing the page right after it',
   // The next front is the confirmation (FR-003); the page dies within 100 ms of it.
   await expect(page.getByRole('button', { name: 'Show answer' })).toBeVisible();
   await expect(card).not.toHaveText(first ?? '');
+  // WebKit closes a persistent context with its last page, so a blank tab keeps the profile open;
+  // the app loads in it only after the killed page is gone.
+  const next = await context.newPage();
   await page.evaluate(() => {
     window.__recall?.terminate();
   });
   await page.close({ runBeforeUnload: false });
 
-  const next = await context.newPage();
   await next.goto('./');
   await next.waitForFunction(() => window.__recall !== undefined);
   expect(await answeredToday(next, 'Kill')).toBe(1);
