@@ -1,0 +1,34 @@
+{
+  "description": "Spreadsheet export with a UTF-8 BOM, CRLF line endings and semicolons; the third column is mapped to tags by the user.",
+  "detected": {
+    "encoding": "utf-8",
+    "bom": true,
+    "separator": ";",
+    "columns": 3,
+    "detectedHeaders": {},
+    "mapping": { "columns": 3, "fields": [0, 1, 2], "tags": null, "guid": null, "notetype": null, "deck": null },
+    "previewRows": 2
+  },
+  "options": {
+    "notetype": "Basic",
+    "deck": "Default",
+    "duplicates": "skip",
+    "mapping": { "columns": 3, "fields": [0, 1], "tags": 2, "guid": null, "notetype": null, "deck": null }
+  },
+  "report": { "rows": 2, "added": 2, "updated": 0, "duplicates": 0, "skipped": 0, "cards": 2, "decksCreated": 0 },
+  "decks": ["Default"],
+  "notes": [
+    {
+      "notetype": "Basic",
+      "fields": ["Hauptstadt von Frankreich?", "Paris"],
+      "tags": ["geo", "europa"],
+      "cards": [{ "ord": 0, "deck": "Default", "due": 1 }]
+    },
+    {
+      "notetype": "Basic",
+      "fields": ["Hauptstadt von Japan?", "Tokio"],
+      "tags": ["geo", "asien"],
+      "cards": [{ "ord": 0, "deck": "Default", "due": 2 }]
+    }
+  ]
+}

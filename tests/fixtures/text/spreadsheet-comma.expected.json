@@ -1,0 +1,35 @@
+{
+  "description": "Spreadsheet CSV without headers: comma detected, RFC 4180 quoting with an embedded newline, plain text escaped (no #html header).",
+  "detected": {
+    "encoding": "utf-8",
+    "bom": false,
+    "separator": ",",
+    "columns": 2,
+    "detectedHeaders": {},
+    "mapping": { "columns": 2, "fields": [0, 1], "tags": null, "guid": null, "notetype": null, "deck": null },
+    "previewRows": 3
+  },
+  "options": { "notetype": "Basic", "deck": "Default", "duplicates": "skip" },
+  "report": { "rows": 3, "added": 3, "updated": 0, "duplicates": 0, "skipped": 0, "cards": 3, "decksCreated": 0 },
+  "decks": ["Default"],
+  "notes": [
+    {
+      "notetype": "Basic",
+      "fields": ["apple", "der Apfel"],
+      "tags": [],
+      "cards": [{ "ord": 0, "deck": "Default", "due": 1 }]
+    },
+    {
+      "notetype": "Basic",
+      "fields": ["pear, green", "die Birne<br>(grün)"],
+      "tags": [],
+      "cards": [{ "ord": 0, "deck": "Default", "due": 2 }]
+    },
+    {
+      "notetype": "Basic",
+      "fields": ["say \"hi\"", "sag &lt;hallo&gt; &amp; tschüss"],
+      "tags": [],
+      "cards": [{ "ord": 0, "deck": "Default", "due": 3 }]
+    }
+  ]
+}

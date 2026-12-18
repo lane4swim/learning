@@ -1,0 +1,54 @@
+{
+  "description": "Anki 'Notes in Plain Text' export with all # headers: guid, note type, deck and tags columns, HTML kept, a quoted multi-line field and a padded tags column.",
+  "detected": {
+    "encoding": "utf-8",
+    "bom": false,
+    "separator": "\t",
+    "columns": 6,
+    "detectedHeaders": {
+      "separator": "\t",
+      "html": true,
+      "guidColumn": 0,
+      "notetypeColumn": 1,
+      "deckColumn": 2,
+      "tagsColumn": 5
+    },
+    "mapping": { "columns": 6, "fields": [3, 4], "tags": 5, "guid": 0, "notetype": 1, "deck": 2 },
+    "previewRows": 4
+  },
+  "options": { "duplicates": "skip" },
+  "report": { "rows": 4, "added": 4, "updated": 0, "duplicates": 0, "skipped": 0, "cards": 6, "decksCreated": 3 },
+  "decks": ["Default", "Languages", "Languages::German", "Science"],
+  "notes": [
+    {
+      "notetype": "Basic",
+      "fields": ["der Hund", "the dog"],
+      "tags": ["animals", "german"],
+      "cards": [{ "ord": 0, "deck": "Languages::German", "due": 1 }]
+    },
+    {
+      "notetype": "Basic (and reversed card)",
+      "fields": ["die Katze", "the <b>cat</b>"],
+      "tags": ["animals"],
+      "cards": [
+        { "ord": 0, "deck": "Languages::German", "due": 2 },
+        { "ord": 1, "deck": "Languages::German", "due": 2 }
+      ]
+    },
+    {
+      "notetype": "Cloze",
+      "fields": ["{{c1::Water}} boils at {{c2::100 °C}}.", "at sea level"],
+      "tags": ["science", "physics"],
+      "cards": [
+        { "ord": 0, "deck": "Science", "due": 3 },
+        { "ord": 1, "deck": "Science", "due": 3 }
+      ]
+    },
+    {
+      "notetype": "Basic",
+      "fields": ["A \"quoted\" front", "two\nlines<br>back"],
+      "tags": [],
+      "cards": [{ "ord": 0, "deck": "Default", "due": 4 }]
+    }
+  ]
+}
