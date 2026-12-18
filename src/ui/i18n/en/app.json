@@ -12,6 +12,8 @@
   "error.STORAGE_QUOTA": "Not enough storage space. The last change was not saved.",
   "error.TEMPLATE_ERROR": "A card template could not be read.",
   "error.VALIDATION": "Please check your input.",
+  "mediaStorageText": "This browser cannot store media files here, for example in a private window. Your cards still work, but adding images or audio fails. Use a normal window for media.",
+  "mediaStorageTitle": "Images and audio cannot be saved",
   "notifications": "Notifications",
   "readOnly": "The app is open in another tab. Changes are turned off here.",
   "reload": "Reload",
