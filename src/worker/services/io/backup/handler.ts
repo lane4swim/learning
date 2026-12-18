@@ -1,6 +1,8 @@
-// io kind 'backup' (§8.5): export.run writes a backup file (IU-012). inspect/run (restore) follow in IU-016.
+// io kind 'backup' (§8.5): export.run writes a backup file (IU-012); import.inspect and import.run
+// validate and restore one (IU-016).
 import { RecallError } from '../../../../shared/errors';
 import type { IoHandler } from '../../../rpc/io-handler';
+import { inspectBackup, restoreBackup, type RestoreOptions } from './restore';
 import { exportBackup, type BackupOptions } from './writer';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -26,6 +28,32 @@ function backupOptions(params: Record<string, unknown>): BackupOptions {
   return { includeMedia, app: { version: app.version, commit: app.commit } };
 }
 
+function fileParam(params: Record<string, unknown>): Blob {
+  const { file } = params;
+  if (typeof Blob === 'undefined' || !(file instanceof Blob)) {
+    throw new RecallError('VALIDATION', 'file is required', { field: 'file' });
+  }
+  return file;
+}
+
+function restoreOptions(params: Record<string, unknown>): RestoreOptions {
+  const { options = {} } = params;
+  if (!isRecord(options)) throw new RecallError('VALIDATION', 'options must be an object', { field: 'options' });
+  const halt = options.e2eHalt;
+  return halt === 'beforeSwitch' || halt === 'afterSwitch' ? { e2eHalt: halt } : {};
+}
+
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
+
 export const handler: IoHandler = {
+  priority: 10,
+  /** A ZIP file, or any file named *.recall (so a damaged backup is reported as such). */
+  async detect(file) {
+    if (file.name?.toLowerCase().endsWith('.recall')) return true;
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    return ZIP_SIGNATURE.every((byte, i) => head[i] === byte);
+  },
+  inspect: (params) => inspectBackup(fileParam(params)),
+  run: (params, ctx) => restoreBackup(ctx, fileParam(params), restoreOptions(params)),
   export: (params, ctx) => exportBackup(ctx, backupOptions(params)),
 };
