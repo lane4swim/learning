@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.17 |
+| **Version** | 0.18 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-18 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -39,6 +39,7 @@
 | 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-012, IU-020, IU-030, IU-032, IU-035 and IU-037 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17); IU-012, IU-030, IU-032, IU-035, IU-037 merged (PRs #21, #19, #22, #18, #20) |
 | 0.16 | 2026-12-18 | D-39 confirms the deck interpretations of IU-040 (keeping the Default deck, deletion scope, name rules, empty collection, API additions, TC-192 without DS-02, the sanitised deck description as the one innerHTML exception outside the card view). D-40 records the owner decisions on the IU-012, IU-032 and IU-037 reviews (streaming SHA-256 for backups, Private Browsing media banner, install banner on the deck list, landscape navigation fix, copyright line). API-003/004 extended; §7.6: SHA-256 no longer via Web Crypto. §15.4: IU-040 done | D-39, D-40, API-003, API-004, §7, FR-026, FR-032, FR-127, FR-128, FR-132, §10.5, §10.6, §15.4 | Implementation of IU-040 (PR #25); review decisions on PRs #20…#22 (follow-up PR #24) |
 | 0.17 | 2026-12-18 | D-41 records the card view decisions and interpretations of IU-031 (CSP reports while a card is parsed, minimum card height, autoplay inside the gesture, indicator kinds, remote links, type-answer input, DS-03 as JSON note types, screenshot baselines in Chromium only). D-42 confirms the text import/export interpretations of IU-010; API-020 names the export kind `text`. §15.4: IU-010, IU-016, IU-024 and IU-031 done | D-41, D-42, API-020, FR-022, FR-059, FR-060, FR-062, FR-063, BR-054, BR-055, BR-060, BR-062, TC-090, TC-092, §15.4 | Implementation of IU-024, IU-016, IU-010 and IU-031 (PRs #27…#30); owner decisions on PR #30 |
+| 0.18 | 2026-12-18 | D-43 confirms the review screen interpretations of IU-022: Alt+1…7 sets flags as a fallback for Ctrl+1…7 (§10.3), undo rebuilds the session, no queue underline while the API does not report the queue, autoplay on, typed answer only on Enter, note scope through `cid:` search, busy commands dropped, read-only through the frame banner, card info link, Escape order, TC-005 kill. D-44 records the owner decisions from the reviews of IU-013, IU-014, IU-025 and IU-034 (`notetypes.list`, dispatcher after-call hook, the export screen reports saved backups, `undo.peek`, the search total by a second `limit: 0` call, the no-match budget). API-011, API-014, API-016 and API-023 follow. §15.4: IU-013, IU-014, IU-015, IU-017, IU-022, IU-025 and IU-034 done; phase P1 complete | D-43, D-44, §10.3, API-011, API-014, API-016, API-023, FR-076, FR-077, FR-079, FR-118, §15.4 | Implementation of IU-025, IU-015, IU-017, IU-014, IU-013, IU-034 and IU-022 (PRs #33…#38, #40); export reminder fix (PR #39) |
 
 ---
 
@@ -174,6 +175,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-40 | Owner decisions from the reviews of IU-012, IU-032 and IU-037: backup checksums use an own streaming SHA-256 (`src/domain/backup/sha256.ts`, FIPS 180-4, checked against Web Crypto) instead of Web Crypto, which has no incremental digest, so hashing memory stays constant (NFR-PERF-006); where the browser refuses Blobs in IndexedDB (Safari Private Browsing), a probe (`media.storageCheck`) shows a dismissable warning banner, which outranks the install banner; the install banner (FR-128) is mounted on the deck list through `App.tsx`; on short landscape screens (≥ 640 px wide, ≤ 480 px high) the rail is tighter and the More menu is a scrolling panel between the safe-area insets; the About screen names "the Recall contributors" as copyright holder | 2026-12-18 | FR-127, FR-128, FR-129, FR-132, FR-053, NFR-PERF-006, IU-012, IU-032, IU-037 |
 | D-41 | Card view decisions (IU-031): Chromium reports a CSP violation (`script-src-attr`, `base-uri`) for every `on*` attribute or `<base>` it parses, even in the sanitiser's inert document, so TC-090 accepts reports while a card is built if each is an enforced block, and requires that none is reported once the card is shown and used ("no executed script"); the card area (`.cardview-card`) has a minimum height of 12rem so a card whose root is `position: fixed` keeps its area; audio autoplays only when the preset enables it and the card is shown inside the reveal/answer gesture (`gesture`), otherwise only play buttons are shown; the FR-063 indicator is shown for removed scripts, event handlers, `javascript:` URLs, frames, forms, meta/base, templates, active SVG and unsafe URLs, but not for remote URLs or `@import`, which are privacy removals (NFR-PRIV-002) with their own placeholder; remote http(s) links are removed (BR-054); only the first `[[type:…]]` becomes an input, with an inline font size of 16 px; the DS-03 starter corpus is kept as JSON note types with media, not as backup files; DS-03 screenshots are compared with owner-approved baselines in Chromium only; Firefox and WebKit skip the comparison and run every other TC-092 check (owner decision) | 2026-12-18 | FR-059, FR-060, FR-062, FR-063, BR-054, BR-055, NFR-PRIV-002, TC-090, TC-092, TC-199, IU-031 |
 | D-42 | Text import/export interpretations confirmed (IU-010): the export kind is `text` (the io handler folder), API-020 follows; the whole file is parsed and hashed before the one import transaction, reading stays chunked; BR-060: new notes always get new guids, a file guid only matters when it matches an existing note (update: that note is updated even if its first field differs; skip: `duplicate`; duplicate: added as new; another note type under update: `notetypeMismatch`); BR-062: one due position per new note, shared by its cards, cards newly needed after an update get the next position; an update replaces only mapped fields, tags only when a tags column is mapped, header and option tags are always added, existing cards are never removed; duplicates within a file follow the policy as if the earlier row existed; the expected column count is the first row's or `mapping.columns`, extra field columns must be empty (`tooManyFields`), a note without cards is skipped (`noCards`); note type precedence: column → `options.notetypeId` → `#notetype:` → `curModel`, deck precedence: column → `options.deckId` → `#deck:` → `curDeck`, missing decks are created in the same transaction, filtered decks and invalid names are skipped (`invalidDeck`); an exported note's deck is that of its lowest-ord card (the original deck for a filtered card), a note without cards gets the current deck, field columns are padded to the widest note | 2026-12-18 | API-020, FR-022, BR-060, BR-062, WF-07, IU-010 |
+| D-43 | Review screen interpretations confirmed (IU-022): Ctrl+1…7 set flags as specified and Alt+1…7 do the same, matched by key position (`code`) because Alt changes the character on macOS and browsers keep some Ctrl+digit chords; Ctrl+Alt+digit is AltGr and is ignored; R replays audio inside the card view, F5 stays with the browser; the menu always offers all flags and "Remove flag". Undo rebuilds the session with `study.start`; the deterministic queue shows an undone card first again. The current card's queue is not underlined while `RenderedCard` and API-011/012 do not report it. Audio autoplay is on (Anki's default) while the study API does not report the preset's setting, and starts only inside a reveal or answer gesture. The typed answer reaches the back only through Enter in the type-in input. Note-scoped actions (bury note, suspend note, edit) find the note id with `search.run` `cid:<id>`. A command that arrives while another runs is dropped (no double answers); the undo label refreshes in the background. The read-only state is the frame's banner plus refused writes. Card info links to `browse?q=cid:<id>`. Escape closes an open review menu before it leaves the screen. SCR-015 shows the next due day found by asking `decks.overview` for later days. TC-005 kills the page right after the next card is shown (the confirmation) by terminating the worker and closing the page | 2026-12-18 | §10.3, SCR-004, SCR-015, FR-071, FR-074…FR-077, FR-079, FR-113, TC-005, IU-022 |
+| D-44 | Owner decisions from the reviews of IU-013, IU-014, IU-025 and IU-034: `notetypes.list` exists read-only before IU-043 (API-006: `[{id, name, type, fields[]}]` by name) for the import mapping; the worker dispatcher gets a self-registering after-call hook, used to count activity for automatic backups; the export screen reports a delivered backup with `backup.markSaved` (FR-118 reminder); `undo.peek` returns the label of the next undo or null, and `undo` on an empty stack returns null (API-014); `search.run` may return `total: null` with the first page, and the same query with `limit: 0` returns the total once counted (API-016); a text search with no match over DS-06 may exceed the TC-054 p95 budget (2.6 s measured on Chromium), accepted for R1 | 2026-12-18 | API-006, API-014, API-016, API-023, FR-118, TC-054, IU-013, IU-014, IU-025, IU-034 |
 
 ---
 
@@ -1011,19 +1014,19 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-008 | `notes.update/delete/get` | … | FR-049, FR-050 |
 | API-009 | `media.add` | `{name, bytes}` → `{storedName}` | FR-052, FR-053 |
 | API-010 | `media.check/deleteUnused` | … | FR-054 |
-| API-011 | `study.start` | `{deckId}` → `{sessionId, counts, card: RenderedCard \| null}` | FR-068 |
+| API-011 | `study.start` | `{deckId}` → `{sessionId, counts, card: RenderedCard \| null, waitUntil?}`; `study.next` `{sessionId}` → as API-012 | FR-068 |
 | API-012 | `study.answer` | `{sessionId, cardId, rating: 1-4, timeMs}` → `{counts, next: RenderedCard \| null, waitUntil?}` | FR-070 |
 | API-013 | `study.bury/suspend/flag/mark` | `{cardId \| noteId, …}` | FR-074…FR-076, FR-080 |
-| API-014 | `undo` | `{}` → `{label, restoredCard?}` | FR-077 |
+| API-014 | `undo` / `undo.peek` | `{}` → `{label, restoredCard?}` or null on an empty stack; `undo.peek` → `{label}` or null (D-44) | FR-077 |
 | API-015 | `render.card` | `{cardId \| {noteDraft, ord}, side}` → `RenderedCard {html, css, classes, audio[], typeAnswer?}` | FR-056…FR-067 |
-| API-016 | `search.run` | `{query, mode: cards \| notes, sort, offset, limit≤200}` → `{total, rows[]}` | FR-096, FR-097 |
+| API-016 | `search.run` | `{query, mode: cards \| notes, sort, offset, limit≤200}` → `{total \| null, rows[]}`; with `total: null` the same query with `limit: 0` returns the total once counted (D-44) | FR-096, FR-097 |
 | API-017 | `browse.bulk` | `{ids[], action, args}` → `{affected}` | FR-099, FR-094 |
 | API-018 | `import.inspect` | `{file: File}` → `{kind: 'backup' \| 'text', manifest?, preview?, detectedHeaders?, counts, warnings[]}` | FR-022, FR-133 |
 | API-019 | `import.run` | `{file, options}` → progress* → `ImportReport` | FR-017, FR-018, FR-022, FR-133 |
 | API-020 | `export.run` | `{kind: 'backup' \| 'text', scope, options}` → progress* → `{blob, fileName}` | FR-023, FR-132 |
 | API-021 | `stats.get` | `{deckId?, range}` → `Stats` | FR-105…FR-110 |
 | API-022 | `fsrs.computeStates` / `fsrs.optimize` | computeStates: `{presetId?}` → progress* → `{cards, fromHistory, fromSm2, none}` (D-37); optimize: `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
-| API-023 | `backup.create/list/restore/download` | … | FR-117, FR-118 |
+| API-023 | `backup.create/list/restore/download/status/markSaved` | … ; `markSaved` records a backup delivered by the export screen (D-44) | FR-117, FR-118 |
 | API-024 | `settings.get/set` | … | FR-120…FR-125 |
 | API-025 | `card.info` | `{cardId}` → `{card, revlog[], memoryState, retrievability}` | FR-101 |
 
@@ -1082,7 +1085,7 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 | Aspect | Specification |
 |---|---|
 | Layout | Full-height card view (scrolls if the card is taller); bottom bar: before reveal a single "Show answer" button; after reveal four buttons in a row (≥ 44×44 px touch targets), each with its interval label above (e.g. "<1m", "6m", "1d", "4d"). Top bar: deck name, remaining counts (new blue, learn red, review green, the current card's queue underlined), menu, undo. |
-| Keyboard | Space/Enter reveal → then Space/Enter = Good; 1–4 ratings; `E` edit; `-` bury card; `=` bury note; `@` suspend card; `!` suspend note; Ctrl+1…7 flags; `R`/F5 replay audio; `I` card info; Ctrl/Cmd+Z undo; `Esc` back to overview. (Anki desktop key map `[PROPOSED]`.) |
+| Keyboard | Space/Enter reveal → then Space/Enter = Good; 1–4 ratings; `E` edit; `-` bury card; `=` bury note; `@` suspend card; `!` suspend note; Ctrl+1…7 flags, Alt+1…7 as the fallback (D-43); `R` replays audio (F5 stays with the browser); `I` card info; Ctrl/Cmd+Z undo; `Esc` back to overview. (Anki desktop key map `[PROPOSED]`.) |
 | Touch | Tap the card to reveal; optional gestures (swipe) are Could. |
 | States | Loading (skeleton for 150 ms or longer); waiting for learning cards ("Next card in 3 min" + countdown); error (save failed toast with retry); read-only (lock lost). |
 | Type-in-answer | The input is an app element inside the card view (font-size ≥ 16 px on iOS); Enter reveals; the comparison is shown on the back. |
@@ -1408,22 +1411,22 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-010 | CSV/TSV import and TSV export (worker) | P1 | FR-022, FR-017, FR-018 | IU-030, IU-002 | Done (PR #29) |
 | IU-011 | Anki package import/export | later | FR-010…FR-016, FR-019…FR-021 | — | Deferred (EP-11) |
 | IU-012 | Backup writer and backup format v1 | P1 | FR-132 | IU-006 | Done (PR #21) |
-| IU-013 | Import screen: CSV mapping and backup restore | P1 | FR-024, FR-131, FR-017, FR-018, FR-022, FR-133 | IU-010, IU-016, IU-033 | Ready |
-| IU-014 | Automatic backups and retention | P1 | FR-117, FR-118 | IU-016 | Ready |
-| IU-015 | Test data generators DS-02 and DS-06 | P1 | — | IU-016 | Ready |
+| IU-013 | Import screen: CSV mapping and backup restore | P1 | FR-024, FR-131, FR-017, FR-018, FR-022, FR-133 | IU-010, IU-016, IU-033 | Done (PR #37) |
+| IU-014 | Automatic backups and retention | P1 | FR-117, FR-118 | IU-016 | Done (PR #36) |
+| IU-015 | Test data generators DS-02 and DS-06 | P1 | — | IU-016 | Done (PR #34) |
 | IU-016 | Backup validation and atomic restore | P1 | FR-133, FR-017, FR-018 | IU-012, IU-035, IU-037 | Done (PR #28) |
-| IU-017 | Export screen and file delivery | P1 | FR-130, FR-132 | IU-012, IU-010, IU-033 | Ready |
+| IU-017 | Export screen and file delivery | P1 | FR-130, FR-132 | IU-012, IU-010, IU-033 | Done (PR #35) |
 | IU-020 | Day number, rollover and queue builder | P1 | FR-089, FR-090, FR-093 | IU-006 | Done (PR #17) |
 | IU-021 | SM-2 answer function, fuzz, leech and revlog | P1 | FR-083, FR-088 | IU-006 | Done (PR #13) |
-| IU-022 | Review screen and congratulations | P1 | FR-069, FR-072, FR-079 | IU-024, IU-025, IU-031, IU-040, IU-013 | Ready |
+| IU-022 | Review screen and congratulations | P1 | FR-069, FR-072, FR-079 | IU-024, IU-025, IU-031, IU-040, IU-013 | Done (PR #40) |
 | IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Done (PR #15) |
 | IU-024 | Study session service: start, answer, waiting, leech | P1 | FR-068, FR-070, FR-071, FR-073, FR-081 | IU-020, IU-023, IU-030, IU-035 | Done (PR #27) |
-| IU-025 | Card actions and undo | P1 | FR-074, FR-075, FR-077 | IU-024 | Ready |
+| IU-025 | Card actions and undo | P1 | FR-074, FR-075, FR-077 | IU-024 | Done (PR #33) |
 | IU-030 | Template engine, cloze, card generation and render service | P1 | FR-056, FR-057, FR-058 | IU-006 | Done (PR #19) |
 | IU-031 | Card view: sanitiser, CSS scoping, Shadow DOM, audio, type-answer | P1 | FR-059, FR-060, FR-062, FR-063 | IU-030 (contract), IU-037, IU-005 | Done (PR #30) |
 | IU-032 | iOS install guidance, safe areas and About screen | P1 | FR-127, FR-128, FR-129 | IU-005, IU-004 | Done (PR #22) |
 | IU-033 | UI state foundation: RPC client, toasts, lock and update banners | P0 | FR-113, FR-116 | IU-002, IU-004, IU-005 | Done (PR #11) |
-| IU-034 | Search engine: parser, index planner, streaming executor | P1 | FR-096, FR-097, FR-102 | IU-015, IU-020 | Ready |
+| IU-034 | Search engine: parser, index planner, streaming executor | P1 | FR-096, FR-097, FR-102 | IU-015, IU-020 | Done (PR #38) |
 | IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Done (PR #18) |
 | IU-036 | Stroke-order component {{strokes:…}} | later | — | IU-031 | Blocked |
 | IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Done (PR #20) |

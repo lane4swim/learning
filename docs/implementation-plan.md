@@ -110,11 +110,11 @@ Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against 
 
 ```
 PLAN STATUS — Recall — plan v1.3 (spec v0.12) — 2026-12-18
-Packages: 42 total · Ready 7 · Draft 13 · Blocked 2 · Done 20 (IU-001…IU-006, IU-010, IU-012, IU-016, IU-020, IU-021, IU-023, IU-024, IU-030, IU-031, IU-032, IU-033, IU-035, IU-037, IU-040)
+Packages: 42 total · Ready 0 · Draft 13 · Blocked 2 · Done 27 (IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037, IU-040)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: IU-025 (critical path), IU-013, IU-014, IU-015 and IU-017 (all their prerequisites are done); then IU-022 (after IU-025 and IU-013) and IU-034 (after IU-015). DS-03 visual baselines for TC-092 await owner approval. Spec v0.17 adds D-41 (card view decisions of IU-031) and D-42 (text import/export interpretations of IU-010)
+Next step: phase P1 is complete (the TC-214 journey is green on Chromium, Firefox and WebKit); the owner tries the deployed build on an iPhone (informal). Then refine the P2 packages (IU-041…IU-049, IU-052) to full detail against the current spec in a plan revision. Spec v0.18 adds D-43 (review screen interpretations of IU-022, Alt+1…7 flag fallback) and D-44 (owner decisions from IU-013, IU-014, IU-025 and IU-034)
 ```
 
 ## 4. Plan overview
@@ -616,7 +616,7 @@ Status: Done (PR #27) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size L 
 | Open items | None |
 
 #### IU-025 Card actions and undo
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size M · Step P1.4 · Parallel-safe with: IU-034
+Status: Done (PR #33) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size M · Step P1.4 · Parallel-safe with: IU-034
 
 | Field | Content |
 |---|---|
@@ -691,7 +691,7 @@ Status: Done (PR #28) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size L 
 | Open items | None |
 
 #### IU-014 Automatic backups and retention
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-09 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-015, IU-017, IU-024
+Status: Done (PR #36) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-09 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-015, IU-017, IU-024
 
 | Field | Content |
 |---|---|
@@ -709,7 +709,7 @@ Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-09 · Size M · Step 
 | Open items | None |
 
 #### IU-015 Test data generators DS-02 and DS-06
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-017, IU-024
+Status: Done (PR #34) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-017, IU-024
 
 | Field | Content |
 |---|---|
@@ -728,7 +728,7 @@ Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M · Step 
 | Open items | None |
 
 #### IU-034 Search engine: parser, index planner, streaming executor
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-07 · Size L · Step P1.4 · Parallel-safe with: IU-025
+Status: Done (PR #38) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-07 · Size L · Step P1.4 · Parallel-safe with: IU-025
 
 | Field | Content |
 |---|---|
@@ -785,7 +785,7 @@ Status: Done (PR #30) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-04 · Size L 
 | Open items | None |
 
 #### IU-013 Import screen: CSV mapping and backup restore
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-014, IU-015, IU-017, IU-024
+Status: Done (PR #37) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M · Step P1.3 · Parallel-safe with: IU-014, IU-015, IU-017, IU-024
 
 | Field | Content |
 |---|---|
@@ -803,7 +803,7 @@ Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size M · Step 
 | Open items | None |
 
 #### IU-017 Export screen and file delivery
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size S · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-015, IU-024
+Status: Done (PR #35) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-03 · Size S · Step P1.3 · Parallel-safe with: IU-013, IU-014, IU-015, IU-024
 
 | Field | Content |
 |---|---|
@@ -840,7 +840,7 @@ Status: Done (PR #22) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-01 · Size S 
 | Open items | None |
 
 #### IU-022 Review screen and congratulations
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size L · Step P1.5 · Parallel-safe with: —
+Status: Done (PR #40) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size L · Step P1.5 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
