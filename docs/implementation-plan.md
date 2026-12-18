@@ -114,7 +114,7 @@ Packages: 42 total · Ready 0 · Draft 13 · Blocked 2 · Done 27 (IU-001…IU-0
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: phase P1 is complete (the TC-214 journey is green on Chromium, Firefox and WebKit); the owner tries the deployed build on an iPhone (informal). Then refine the P2 packages (IU-041…IU-049, IU-052) to full detail against the current spec in a plan revision. Spec v0.18 adds D-43 (review screen interpretations of IU-022, Alt+1…7 flag fallback) and D-44 (owner decisions from IU-013, IU-014, IU-025 and IU-034)
+Next step: phase P1 is complete (the TC-214 journey is green on Chromium, Firefox and WebKit); the owner tries the deployed build on an iPhone (informal). Then refine the P2 packages (IU-041…IU-049, IU-052) to full detail against the current spec in a plan revision. Spec v0.18 adds D-43 (review screen interpretations of IU-022, Alt+1…7 flag fallback), D-44 (owner decisions from IU-013, IU-014, IU-025 and IU-034) and D-45…D-50 (interpretations of IU-025, IU-015, IU-017, IU-014, IU-013 and IU-034)
 ```
 
 ## 4. Plan overview
