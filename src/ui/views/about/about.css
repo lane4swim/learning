@@ -1,0 +1,16 @@
+.about section {
+  margin-block: var(--space-4);
+}
+
+.about__package summary {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.about__licence {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  font-size: var(--font-size-small);
+}

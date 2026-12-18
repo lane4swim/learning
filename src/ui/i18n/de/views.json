@@ -16,5 +16,6 @@
   "help": "Hilfe",
   "notFound": "Seite nicht gefunden",
   "notFoundText": "Unter dieser Adresse gibt es keine Ansicht.",
-  "backToDecks": "Zurück zu den Stapeln"
+  "backToDecks": "Zurück zu den Stapeln",
+  "about": "Über die App"
 }

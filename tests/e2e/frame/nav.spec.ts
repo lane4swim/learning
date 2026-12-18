@@ -15,6 +15,7 @@ const MORE = [
   { label: 'Backups', path: '/learning/backups' },
   { label: 'Settings', path: '/learning/settings' },
   { label: 'Help', path: '/learning/help' },
+  { label: 'About', path: '/learning/about' },
 ];
 
 /** A located element's box; fails the test if it is not rendered. */
