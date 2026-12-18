@@ -15,6 +15,7 @@
     "tests/e2e",
     "tools/gen-ds04",
     "tools/gen-backup-fixture",
-    "tools/gen-collections"
+    "tools/gen-collections",
+    "tests/perf"
   ]
 }
