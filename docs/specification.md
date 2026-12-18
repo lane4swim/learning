@@ -36,7 +36,7 @@
 | 0.12 | 2026-12-18 | The About screen of FR-127 gets a route `/about` (SCR-018, last item of More); §15.4: IU-006 done | §10.1, §10.2, SCR-018, FR-127, §15.4 | Phase 1 prompts: FR-127 had no screen ID or route |
 | 0.13 | 2026-12-18 | D-35 confirms the SM-2 interpretations of IU-021 (fuzz scope and bands, leech threshold 0, maxIvl cap on graduation, early review deferred). D-36: BR-038 same-day and lapse stability corrected to match ts-fsrs, the FSRS reference. §15.4: IU-021 and IU-033 done | D-35, D-36, BR-030…BR-035, BR-038, §15.4 | Implementation of IU-021 (PR #13); IU-023 found BR-038 differing from ts-fsrs |
 | 0.14 | 2026-12-18 | D-37 confirms the FSRS interpretations of IU-023 (parameter keys and lengths, retention fallback, fuzz on all FSRS intervals, history replay and SM-2 derivation); API-022 splits `fsrs.computeStates` (counts) from `fsrs.optimize`. §15.4: IU-023 done | D-37, API-022, BR-038…BR-040, FR-086, §15.4 | Implementation of IU-023 (PR #15) |
-| 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-020 and IU-035 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17) and IU-035 (PR #18) |
+| 0.15 | 2026-12-18 | D-38 confirms the queue interpretations of IU-020 (BR-010 crt with its creation offset, limits on the whole ancestor path, gather order, preset choice, bury at gather time, deterministic daily random orders, counts, learn-ahead, relative overdueness, rollover day in `lastUnburied`). §15.4: IU-020, IU-030, IU-035 and IU-037 done | D-38, BR-010, BR-020…BR-026, FR-073, FR-091, WF-04, §15.4 | Implementation of IU-020 (PR #17); IU-030, IU-035, IU-037 merged (PRs #19, #18, #20) |
 
 ---
 
@@ -1413,14 +1413,14 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-023 | FSRS scheduling, memory state and synthetic histories | P1 | FR-084, FR-085, FR-086 | IU-021 | Done (PR #15) |
 | IU-024 | Study session service: start, answer, waiting, leech | P1 | FR-068, FR-070, FR-071, FR-073, FR-081 | IU-020, IU-023, IU-030, IU-035 | Ready |
 | IU-025 | Card actions and undo | P1 | FR-074, FR-075, FR-077 | IU-024 | Ready |
-| IU-030 | Template engine, cloze, card generation and render service | P1 | FR-056, FR-057, FR-058 | IU-006 | Ready |
+| IU-030 | Template engine, cloze, card generation and render service | P1 | FR-056, FR-057, FR-058 | IU-006 | Done (PR #19) |
 | IU-031 | Card view: sanitiser, CSS scoping, Shadow DOM, audio, type-answer | P1 | FR-059, FR-060, FR-062, FR-063 | IU-030 (contract), IU-037, IU-005 | Ready |
 | IU-032 | iOS install guidance, safe areas and About screen | P1 | FR-127, FR-128, FR-129 | IU-005, IU-004 | Ready |
 | IU-033 | UI state foundation: RPC client, toasts, lock and update banners | P0 | FR-113, FR-116 | IU-002, IU-004, IU-005 | Done (PR #11) |
 | IU-034 | Search engine: parser, index planner, streaming executor | P1 | FR-096, FR-097, FR-102 | IU-015, IU-020 | Ready |
 | IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Done (PR #18) |
 | IU-036 | Stroke-order component {{strokes:…}} | later | — | IU-031 | Blocked |
-| IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Ready |
+| IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Done (PR #20) |
 | IU-038 | MathJax rendering | P3 | — | IU-031 | Draft |
 | IU-039 | FSRS parameter optimiser | P3 | — | IU-045 | Draft |
 | IU-040 | Deck list, deck overview and deck management | P1 | FR-025, FR-026, FR-033 | IU-020, IU-033 | Ready |

@@ -110,11 +110,11 @@ Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against 
 
 ```
 PLAN STATUS — Recall — plan v1.3 (spec v0.12) — 2026-12-18
-Packages: 42 total · Ready 16 · Draft 13 · Blocked 2 · Done 11 (IU-001…IU-006, IU-020, IU-021, IU-023, IU-033, IU-035)
+Packages: 42 total · Ready 14 · Draft 13 · Blocked 2 · Done 13 (IU-001…IU-006, IU-020, IU-021, IU-023, IU-030, IU-033, IU-035, IU-037)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 170/170
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: IU-030 (the last open prerequisite of IU-024 on the critical path, PR #19 in review), then IU-024; IU-040 now; IU-012, IU-032, IU-037 in review (PRs #20…#22). Spec v0.15 adds D-38 (queue interpretations of IU-020)
+Next step: IU-024 (critical path; all its prerequisites are done) and IU-040; IU-012 and IU-032 in review (PRs #21, #22). Spec v0.15 adds D-38 (queue interpretations of IU-020)
 ```
 
 ## 4. Plan overview
@@ -488,7 +488,7 @@ Status: Done (PR #11) · Spec v0.12 · Plan v1.3 · Phase P0 · EP-01 · Size M 
 ### 5.2 P1 Study MVP
 
 #### IU-030 Template engine, cloze, card generation and render service
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-04 · Size L · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-032, IU-035, IU-037
+Status: Done (PR #19) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-04 · Size L · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-032, IU-035, IU-037
 
 | Field | Content |
 |---|---|
@@ -506,7 +506,7 @@ Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-04 · Size L · Step 
 | Open items | None |
 
 #### IU-037 Media store and service-worker media route
-Status: Ready · Spec v0.12 · Plan v1.3 · Phase P1 · EP-06 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-032, IU-035
+Status: Done (PR #20) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-06 · Size M · Step P1.1 · Parallel-safe with: IU-012, IU-020, IU-021, IU-030, IU-032, IU-035
 
 | Field | Content |
 |---|---|
