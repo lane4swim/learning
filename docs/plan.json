@@ -2385,7 +2385,7 @@
     {
       "id": "IU-024",
       "title": "Study session service: start, answer, waiting, leech",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-05",
@@ -2709,7 +2709,7 @@
     {
       "id": "IU-010",
       "title": "CSV/TSV import and TSV export (worker)",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
@@ -3057,7 +3057,7 @@
     {
       "id": "IU-016",
       "title": "Backup validation and atomic restore",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-03",
@@ -3836,7 +3836,7 @@
     {
       "id": "IU-031",
       "title": "Card view: sanitiser, CSS scoping, Shadow DOM, audio, type-answer",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P1",
       "epic": "EP-04",
