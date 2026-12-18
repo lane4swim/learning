@@ -9,6 +9,7 @@ import { UpdateBanner } from '../components/banner/UpdateBanner';
 import { InstallBanner } from '../components/installBanner/InstallBanner';
 import { ToastRegion } from '../components/toast/ToastRegion';
 import { lockStore, type LockStore } from '../state/lockStore';
+import { mediaStorageStore, type MediaStorageStore } from '../state/mediaStorageStore';
 import { routeStore } from '../state/routeStore';
 import type { RpcClient } from '../state/rpcClient';
 import { toastStore, type ToastStore } from '../state/toastStore';
@@ -22,6 +23,7 @@ export interface AppStores {
   lock: LockStore;
   toasts: ToastStore;
   updates: UpdateStore;
+  mediaStorage?: MediaStorageStore;
 }
 
 export interface AppProps {
@@ -60,10 +62,14 @@ function Content({ lock, reload, banners }: { lock: LockStore; reload: () => voi
   }
 }
 
-/** §10.9: the install guidance banner (FR-128) belongs to the deck list. */
-function InstallGuidance({ lock }: { lock: LockStore }) {
+/**
+ * §10.9: the install guidance banner (FR-128) belongs to the deck list. The media storage warning
+ * outranks it, so a small phone never shows both above the content.
+ */
+function InstallGuidance({ lock, media }: { lock: LockStore; media: MediaStorageStore }) {
   const screen = lock.screen.value;
   if (screen !== 'frame' && screen !== 'app') return null;
+  if (media.warning.value) return null;
   if (routeStore().route.value.name !== 'decks') return null;
   return <InstallBanner />;
 }
@@ -75,12 +81,13 @@ export function App({
     location.reload();
   },
 }: AppProps = {}) {
+  const media = stores.mediaStorage ?? mediaStorageStore();
   const banners = (
     <div class="banners">
       <UpdateBanner store={stores.updates} />
       <ReadOnlyBanner store={stores.lock} />
-      <InstallGuidance lock={stores.lock} />
-      {rpc && <MediaStorageBanner rpc={rpc} active={stores.lock.screen.value === 'app'} />}
+      <InstallGuidance lock={stores.lock} media={media} />
+      {rpc && <MediaStorageBanner rpc={rpc} store={media} active={stores.lock.screen.value === 'app'} />}
     </div>
   );
   const body = (

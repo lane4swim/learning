@@ -2,6 +2,7 @@
 // (Safari Private Browsing), a dismissible banner says that media files cannot be saved.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createMediaStorageStore } from '../../state/mediaStorageStore';
 import type { RpcClient } from '../../state/rpcClient';
 import { flush } from '../../state/testing';
 import { MediaStorageBanner } from './MediaStorageBanner';
@@ -24,8 +25,9 @@ afterEach(cleanup);
 
 describe('MediaStorageBanner', () => {
   it('warns when Blobs cannot be stored, and can be dismissed', async () => {
+    const store = createMediaStorageStore();
     const rpc = rpcAnswering({ blobs: false });
-    render(<MediaStorageBanner rpc={rpc} active />);
+    render(<MediaStorageBanner rpc={rpc} store={store} active />);
     await act(flush);
     expect(rpc.calls).toEqual(['media.storageCheck']);
     expect(screen.getByText('Images and audio cannot be saved')).toBeTruthy();
@@ -34,18 +36,20 @@ describe('MediaStorageBanner', () => {
   });
 
   it('shows nothing when Blobs can be stored', async () => {
+    const store = createMediaStorageStore();
     const rpc = rpcAnswering({ blobs: true });
-    const { container } = render(<MediaStorageBanner rpc={rpc} active />);
+    const { container } = render(<MediaStorageBanner rpc={rpc} store={store} active />);
     await act(flush);
     expect(container.textContent).toBe('');
   });
 
   it('does not check before the collection is open, and ignores a failed check', async () => {
+    const store = createMediaStorageStore();
     const rpc = rpcAnswering(new Error('worker gone'));
-    const { container, rerender } = render(<MediaStorageBanner rpc={rpc} active={false} />);
+    const { container, rerender } = render(<MediaStorageBanner rpc={rpc} store={store} active={false} />);
     await act(flush);
     expect(rpc.calls).toEqual([]);
-    rerender(<MediaStorageBanner rpc={rpc} active />);
+    rerender(<MediaStorageBanner rpc={rpc} store={store} active />);
     await act(flush);
     expect(rpc.calls).toEqual(['media.storageCheck']);
     expect(container.textContent).toBe('');

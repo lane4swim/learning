@@ -1,7 +1,8 @@
 // Startup gating, takeover screen and read-only banner (FR-002, FR-116, §9.5; plan IU-033).
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLockStore } from '../state/lockStore';
+import { createMediaStorageStore } from '../state/mediaStorageStore';
 import { createRpcClient } from '../state/rpcClient';
 import { FakeWorker, flush } from '../state/testing';
 import { createToastStore } from '../state/toastStore';
@@ -15,7 +16,8 @@ function setup() {
   const lock = createLockStore();
   lock.connect(rpc, { toasts });
   const updates = createUpdateStore();
-  render(<App rpc={rpc} stores={{ lock, toasts, updates }} />);
+  const mediaStorage = createMediaStorageStore();
+  render(<App rpc={rpc} stores={{ lock, toasts, updates, mediaStorage }} />);
   return { worker, lock, toasts };
 }
 
@@ -109,5 +111,21 @@ describe('App startup', () => {
     const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(follows(skip, nav)).toBe(true);
     expect(follows(nav, dismiss)).toBe(true);
+  });
+
+  it('shows the media storage warning instead of the install guidance, never both', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    );
+    const { worker } = setup();
+    await becomeWriter(worker);
+    expect(screen.getByRole('heading', { name: 'Install the app' })).toBeTruthy();
+    await act(async () => {
+      worker.resolve(worker.lastRequest('media.storageCheck').id, { blobs: false });
+      await flush();
+    });
+    expect(screen.getByRole('region', { name: 'Images and audio cannot be saved' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Install the app' })).toBeNull();
+    vi.restoreAllMocks();
   });
 });
