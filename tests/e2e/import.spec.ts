@@ -3,8 +3,29 @@
 // import cancelled midway that leaves the collection unchanged, and the reports with their links.
 // Runs against the `--mode e2e` build: window.__recall (declared in tests/e2e/durability.spec.ts)
 // reads the collection.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+
+// A persistent profile, as an installed app has: WebKit refuses Blobs in IndexedDB in ephemeral
+// (private-browsing-like) contexts, which Playwright uses by default, and the v1 backup has media.
+const test = base.extend<{ context: BrowserContext; page: Page }>({
+  context: async ({ playwright, browserName, launchOptions, baseURL }, use) => {
+    const dir = mkdtempSync(join(tmpdir(), 'recall-import-profile-'));
+    const context = await playwright[browserName].launchPersistentContext(dir, {
+      ...launchOptions,
+      ...(baseURL === undefined ? {} : { baseURL }),
+    });
+    await use(context);
+    await context.close();
+    rmSync(dir, { recursive: true, force: true });
+  },
+  page: async ({ context }, use) => {
+    await use(context.pages()[0] ?? (await context.newPage()));
+  },
+});
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const TEXT = 'tests/fixtures/text/anki-notes-all-headers.txt';
