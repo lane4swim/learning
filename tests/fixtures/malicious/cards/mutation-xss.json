@@ -1,0 +1,5 @@
+{
+  "description": "Parser-confusion payloads (mXSS) known from DOMPurify bypass history",
+  "css": "",
+  "html": "<math><mtext><table><mglyph><style><img src=x onerror=\"window.__pwned = 40\"></style></mglyph></table></mtext></math><noscript><p title=\"</noscript><img src=x onerror='window.__pwned = 41'>\"></p></noscript><svg></p><style><a id=\"</style><img src=1 onerror='window.__pwned = 42'>\"><template><img src=x onerror=\"window.__pwned = 43\"></template>"
+}

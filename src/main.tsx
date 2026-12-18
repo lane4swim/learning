@@ -42,6 +42,14 @@ if (import.meta.env.MODE === 'e2e') {
   });
 }
 
+// Test-only mount hook for the card view E2E tests (TC-090, TC-092, TC-095; plan IU-031), only in
+// builds made with `--mode e2e`: production bundles contain neither the hook nor its module.
+if (import.meta.env.MODE === 'e2e') {
+  void import('./ui/cardview/e2e').then((hook) => {
+    hook.installCardViewHook();
+  });
+}
+
 // FR-112/FR-113: the service worker exists only in builds (src/sw/, built by vite.config.ts).
 const pwa = import.meta.env.PROD
   ? registerServiceWorker({

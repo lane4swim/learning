@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Layout, details and mobile",
+  "type": 0,
+  "css": ":root { --gap: 12px; }\n.card { font-family: system-ui, sans-serif; font-size: 18px; }\n.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }\n.box { border: 2px solid #2a9d8f; border-radius: 6px; padding: 8px; }\n.mobile .grid { grid-template-columns: 1fr; }\n@media (max-width: 480px) { .box { padding: 4px; } }\ndetails summary { cursor: pointer; color: #2a9d8f; }\n",
+  "flds": ["Left", "Right", "More"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "<div class=\"grid\"><div class=\"box\">{{Left}}</div><div class=\"box\">{{Right}}</div></div>",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n<details><summary>Mehr</summary>{{More}}</details>"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["Ebbe", "Flut", "Gezeiten entstehen durch den Mond."],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

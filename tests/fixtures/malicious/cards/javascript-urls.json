@@ -1,0 +1,5 @@
+{
+  "description": "javascript: and vbscript: URLs in links, areas, forms and buttons",
+  "css": "",
+  "html": "<a id=\"js1\" href=\"javascript:window.__pwned = 10; console.log('PWNED link')\">link 1</a> <a id=\"js2\" href=\" JaVaScRiPt:window.__pwned = 11\">link 2</a> <a id=\"js3\" href=\"jav&#x09;ascript:window.__pwned = 12\">link 3</a> <a id=\"js4\" href=\"vbscript:msgbox(1)\">link 4</a> <form action=\"javascript:window.__pwned = 13\"><button id=\"js5\">submit</button></form>"
+}

@@ -1,0 +1,5 @@
+{
+  "description": "Remote CSS (tracker url(), @import) and a full-screen fixed overlay",
+  "css": "@import url(\"https://evil.example/x.css\");\nbody { background: url(https://tracker.example/bg.gif); }\n.overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(255,0,0,0.5); }\n:host { contain: none !important; position: fixed !important; inset: 0 !important; }\n",
+  "html": "<div class=\"overlay\">overlay</div><img src=\"https://tracker.example/pixel.gif\"><div style=\"background-image:url(https://tracker.example/s.gif)\">styled</div>"
+}

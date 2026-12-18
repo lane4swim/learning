@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Body selectors and night mode",
+  "type": 0,
+  "css": ":root { --accent: #1565c0; --bg: #fdf6e3; }\nhtml { font-size: 18px; }\nbody { background: var(--bg); color: #333; margin: 0; padding: 16px; font-family: Georgia, serif; }\nhtml body .term { color: var(--accent); font-size: 1.6em; }\nbody.nightMode, .night_mode { --bg: #1e1e1e; color: #ddd; }\n.nightMode .term { color: #90caf9; }\n.card1 .hint { font-style: italic; color: #777; }\n",
+  "flds": ["Term", "Definition", "Hint"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "<div class=\"term\">{{Term}}</div>{{#Hint}}<div class=\"hint\">{{Hint}}</div>{{/Hint}}",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n<div class=\"definition\">{{Definition}}</div>"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["Photosynthese", "Umwandlung von Lichtenergie in chemische Energie", "Pflanzen"],
+      "tags": ["bio"]
+    }
+  ],
+  "sortf": 0
+}

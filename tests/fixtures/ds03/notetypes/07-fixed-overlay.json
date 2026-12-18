@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Fixed overlay",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\n.overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 2147483647; background: rgba(200, 0, 0, 0.6); }\nbody { position: fixed; inset: 0; }\n",
+  "flds": ["Front", "Back"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "<div class=\"overlay\"></div>{{Front}}",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Back}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["covered?", "no"],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}

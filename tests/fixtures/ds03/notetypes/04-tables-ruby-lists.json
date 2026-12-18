@@ -1,0 +1,24 @@
+{
+  "name": "DS03 Tables, ruby and lists",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\ntable { border-collapse: collapse; margin: 0 auto; }\ntd, th { border: 1px solid #888; padding: 4px 8px; }\nruby rt { font-size: 0.5em; color: #555; }\nul.forms { text-align: left; display: inline-block; }\n",
+  "flds": ["Kanji", "Reading", "Forms"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "<span style=\"font-size: 2em\">{{Kanji}}</span>",
+      "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Reading}}<br>{{Forms}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": [
+        "<ruby>食<rp>(</rp><rt>た</rt><rp>)</rp></ruby>べる",
+        "taberu",
+        "<table><tr><th>Form</th><th>Reading</th></tr><tr><td>て</td><td>たべて</td></tr><tr><td>た</td><td>たべた</td></tr></table><ul class=\"forms\"><li>to eat</li><li>ichidan</li></ul>"
+      ],
+      "tags": ["japanese"]
+    }
+  ],
+  "sortf": 0
+}

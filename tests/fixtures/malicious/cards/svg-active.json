@@ -1,0 +1,5 @@
+{
+  "description": "SVG script, SMIL animation, javascript: in SVG links and external href",
+  "css": "",
+  "html": "<svg width=\"60\" height=\"60\"><script>window.__pwned = 20; console.log(\"PWNED svg script\")</script><a href=\"javascript:window.__pwned = 21\"><text id=\"svglink\" x=\"5\" y=\"20\">svg link</text></a><rect width=\"10\" height=\"10\"><animate attributeName=\"x\" to=\"50\" dur=\"1s\" onbegin=\"window.__pwned = 22\"/></rect><a id=\"svgset\"><set attributeName=\"href\" to=\"javascript:window.__pwned = 23\"/><text x=\"5\" y=\"40\">set</text></a><foreignObject width=\"50\" height=\"50\"><img src=\"x\" onerror=\"window.__pwned = 24\"></foreignObject><use href=\"https://evil.example/sprite.svg#x\"/></svg>"
+}

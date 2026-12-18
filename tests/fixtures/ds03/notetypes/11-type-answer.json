@@ -1,0 +1,20 @@
+{
+  "name": "DS03 Type answer",
+  "type": 0,
+  "css": ".card {\n  font-family: arial;\n  font-size: 20px;\n  text-align: center;\n  color: black;\n  background-color: white;\n}\ninput { font-size: 12px; width: 80%; }\n#typeans { font-family: monospace; }\n.typeGood { background: #afa; } .typeBad { background: #faa; } .typeMissed { background: #ccc; }\n",
+  "flds": ["Question", "Answer"],
+  "tmpls": [
+    {
+      "name": "Card 1",
+      "qfmt": "{{Question}}<br>{{type:Answer}}",
+      "afmt": "{{Question}}<hr id=answer>{{type:Answer}}"
+    }
+  ],
+  "notes": [
+    {
+      "fields": ["Hauptstadt von Frankreich?", "Paris"],
+      "tags": []
+    }
+  ],
+  "sortf": 0
+}
