@@ -1,6 +1,9 @@
-// media.add (API-009, FR-052, FR-053, FR-136) and media.get (blob-URL fallback, FR-061).
+// media.add (API-009, FR-052, FR-053, FR-136), media.get (blob-URL fallback, FR-061) and
+// media.storageCheck (can this browser store media at all; Safari Private Browsing cannot).
 import { RecallError } from '../../../shared/errors';
+import { collectionDb } from '../../services/collection';
 import { addMedia, getMedia } from '../../services/media';
+import { probeBlobStorage } from '../../store/blobProbe';
 import type { MethodTable } from '../types';
 
 function record(params: unknown, method: string): Record<string, unknown> {
@@ -35,4 +38,5 @@ export const methods: MethodTable = {
     const name = nameParam(record(params, 'media.get'), 'media.get');
     return getMedia(ctx.services, name);
   },
+  'media.storageCheck': async (_params, ctx) => ({ blobs: await probeBlobStorage(await collectionDb(ctx.services)) }),
 };

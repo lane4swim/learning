@@ -1,6 +1,6 @@
 // App frame (§10.1): skip link, navigation, header and the current route's view, loaded lazily.
 import { signal, useSignalEffect } from '@preact/signals';
-import type { ComponentType } from 'preact';
+import type { ComponentChildren, ComponentType } from 'preact';
 import { Nav } from '../components/nav/Nav';
 import { i18n, t } from '../i18n';
 import { TITLES, VIEWS, type ViewProps } from '../routes';
@@ -33,7 +33,8 @@ function RouteView() {
   return <View route={route} />;
 }
 
-export function Frame() {
+/** `banners` sit after the skip link and the (fixed) navigation, above the content. */
+export function Frame({ banners }: { banners?: ComponentChildren } = {}) {
   useSignalEffect(() => {
     const locale = i18n().locale.value;
     const route = routeStore().route.value;
@@ -47,6 +48,7 @@ export function Frame() {
         {t('common.skipToContent')}
       </a>
       <Nav />
+      {banners}
       <div class="frame__content">
         <header class="frame__header">
           <h1>{t('common.appName')}</h1>
