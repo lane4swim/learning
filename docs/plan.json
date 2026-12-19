@@ -1,7 +1,7 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.5",
-  "specVersion": "0.20",
+  "planVersion": "1.6",
+  "specVersion": "0.22",
   "date": "2026-12-19",
   "mustRequirements": [
     "FR-001",
@@ -5053,7 +5053,7 @@
     {
       "id": "IU-044",
       "title": "Note types and template editor screens",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
@@ -5271,7 +5271,7 @@
     {
       "id": "IU-046",
       "title": "Browser: search, list and bulk actions",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-07",
@@ -5412,7 +5412,7 @@
     {
       "id": "IU-047",
       "title": "Browser extras: card info, find and replace, reset and reposition",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-07",
