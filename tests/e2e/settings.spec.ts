@@ -132,6 +132,9 @@ test('TC-238 the wipe needs the typed word, then the app restarts empty with the
 
 for (const theme of ['light', 'dark'] as const) {
   test(`TC-238 the settings screen has no axe violations in the ${theme} theme`, async ({ page }) => {
+    // As in the frame's axe test (TC-124): without motion, the colours switch at once instead of
+    // transitioning (--transition-fast), so axe does not sample a blend of the two themes.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openSettings(page);
     await page.getByRole('radio', { name: theme === 'light' ? 'Light' : 'Dark' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
