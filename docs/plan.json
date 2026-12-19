@@ -1,7 +1,7 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.3",
-  "specVersion": "0.12",
+  "planVersion": "1.4",
+  "specVersion": "0.19",
   "date": "2026-12-18",
   "mustRequirements": [
     "FR-001",
@@ -4633,12 +4633,12 @@
     {
       "id": "IU-041",
       "title": "Notes service: add, update, delete, tags, duplicates",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
       "size": "M",
-      "objective": "notes.add/update/delete/get (API-007/008) create and maintain notes with generated cards, tags and duplicate detection, with undo.",
+      "objective": "notes.add/update/delete/get (API-007, API-008) create and maintain notes with their generated cards, tags and the duplicate warning, each as one undoable command; tag helpers give normalisation, rename and the autocomplete source.",
       "requirements": [
         "FR-048",
         "FR-049",
@@ -4653,25 +4653,29 @@
         "BR-061",
         "BR-062",
         "API-007",
-        "API-008"
+        "API-008",
+        "§10.5",
+        "§11.3",
+        "D-45",
+        "D-52"
       ],
       "tests": [
         {
           "id": "TC-215",
           "level": "integration",
-          "title": "notes.add creates the note and its cards (standard and cloze), positions per BR-062, duplicate flag per FR-048; cloze note without clozes is refused",
+          "title": "notes.add creates the note and its cards for every stock note type (standard and cloze), new-card positions from config.nextPos (BR-062), template deck override honoured, duplicate flag per FR-048 (same note type and first field, not blocked); refused: cloze note without clozes (BR-051), empty first field (VALIDATION, §10.5), unknown note type or deck (NOT_FOUND), filtered target deck (VALIDATION)",
           "redReason": "notes service missing"
         },
         {
           "id": "TC-216",
           "level": "integration",
-          "title": "notes.update regenerates cards for templates that became non-empty and never deletes cards; notes.delete removes cards, keeps revlog, and is undoable",
+          "title": "notes.update rewrites fields and tags, recomputes sfld/csum/searchText and adds cards only for templates that became non-empty (never deletes cards; a cloze edit without clozes warns); notes.delete removes the notes and their cards, keeps the revlog, and undo restores notes and cards exactly; notes.get returns the note with its card ids",
           "redReason": "update/delete missing"
         },
         {
           "id": "TC-217",
           "level": "unit",
-          "title": "Tag normalisation: hierarchical a::b, case-insensitive uniqueness, stored as array; autocomplete source",
+          "title": "Tags (src/domain/model/tags.ts): split on whitespace, drop empties, case-insensitive uniqueness keeping the first spelling, hierarchical a::b matching and rename (renaming a renames a::b), stored as string[] (D-52); notes.tags lists distinct tags by prefix for autocomplete; notes.renameTag rewrites every note in one undoable command",
           "redReason": "tag rules missing"
         }
       ],
@@ -4679,8 +4683,8 @@
         {
           "id": "AC-IU-041-1",
           "given": "each stock note type",
-          "when": "a note is added",
-          "then": "the expected cards exist and duplicates are flagged, not blocked",
+          "when": "a note is added, including a duplicate and each refused case",
+          "then": "the expected cards exist with the next positions, duplicates are flagged and saved, and refused notes write nothing",
           "tests": [
             "TC-215"
           ],
@@ -4688,14 +4692,15 @@
             "FR-045",
             "FR-048",
             "BR-050",
-            "BR-051"
+            "BR-051",
+            "BR-062"
           ]
         },
         {
           "id": "AC-IU-041-2",
           "given": "an existing note",
           "when": "it is edited, deleted and the deletion undone",
-          "then": "new cards appear only for newly non-empty templates and undo restores note and cards",
+          "then": "new cards appear only for newly non-empty templates, the revlog survives the deletion and undo restores note and cards",
           "tests": [
             "TC-216"
           ],
@@ -4707,9 +4712,9 @@
         },
         {
           "id": "AC-IU-041-3",
-          "given": "tags with mixed case and hierarchy",
-          "when": "they are saved",
-          "then": "they are normalised per FR-051",
+          "given": "tags with mixed case, duplicates and hierarchy",
+          "when": "they are saved, listed and a parent tag is renamed",
+          "then": "they are normalised per FR-051 and D-52 and the rename reaches every child tag",
           "tests": [
             "TC-217"
           ],
@@ -4718,15 +4723,23 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/domain/model/tags.ts: normaliseTags, sameTag (case-insensitive), tagMatches (hierarchical), renameTagIn (parent and children); pure, unit-tested.",
+        "src/worker/services/notes.ts: addNote, updateNote, deleteNotes, getNote, listTags, renameTag. Validate first, derive outside the transaction (deriveNoteFields, newGuid, generateCards), then one runCommand per command with an undo entry (createUndoLog; labels notes.add, notes.update, notes.delete, notes.renameTag). The config record (nextPos) is part of the undo entry.",
+        "Duplicate check: the notes index dup [mid, csum], then an exact compare of the stripped first field; the result is returned, never an error.",
+        "src/worker/rpc/methods/notes.ts: notes.add, notes.update, notes.delete, notes.get, notes.tags, notes.renameTag with parameter validation (VALIDATION with details.field)."
+      ],
       "writeSet": [
+        "src/domain/model/tags.ts",
         "src/worker/services/notes.ts",
         "src/worker/rpc/methods/notes.ts",
-        "src/domain/model/tags.ts",
         "tests/integration/notes/"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/worker/services/io/ (the import keeps its own writer)",
+        "src/domain/template/ (use generateCards and the renderer as they are)",
+        "src/worker/services/undoLog.ts format",
+        "src/worker/services/cardActions.ts"
       ],
       "dependsOn": [
         {
@@ -4739,11 +4752,14 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "One readwrite transaction per command, awaiting only IndexedDB requests inside it (§8.4.3); hashing and rendering happen before it.",
+        "Duplicates warn, never block (FR-048); edits never delete cards (FR-049); a deletion keeps the revlog (Anki behaviour) and is undoable (FR-050, §11.3).",
+        "Tags are string[] in records (§8.4, D-52); the tag `marked` is matched case-insensitively, as cardActions does.",
+        "New cards get due = config.nextPos, incremented per card in note and template order (BR-062)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "notes.get result shape beyond {note, cardIds}",
+        "Limit and order of notes.tags results"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
@@ -4751,12 +4767,12 @@
     {
       "id": "IU-042",
       "title": "Add/Edit note screen, field editor, media and preview",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
       "size": "L",
-      "objective": "Users add and edit notes in SCR-002 with rich-text field editors, tags, image media, preview, and can edit the current note during review.",
+      "objective": "Users add and edit notes on SCR-002 with rich-text field editors that run in a closed shadow root, tags with autocomplete, image media and a card preview, and edit the current note during review.",
       "requirements": [
         "FR-045",
         "FR-046",
@@ -4766,31 +4782,41 @@
       ],
       "trace": [
         "FR-049",
+        "FR-050",
         "FR-051",
         "SCR-002",
         "§10.4",
         "§10.5",
+        "§12 SEC-002",
         "IOS-08",
         "US-003",
-        "US-006"
+        "US-006",
+        "D-51",
+        "D-43"
       ],
       "tests": [
         {
           "id": "TC-218",
           "level": "component",
-          "title": "Field editor: bold/italic/underline, cloze shortcut, HTML source toggle, sanitised on save; sticky fields kept after Add; font-size ≥ 16 px on iOS",
+          "title": "Field editor: bold/italic/underline, the cloze shortcut Ctrl/Cmd+Shift+C with auto-numbering, HTML source toggle, sanitised on save; sticky fields kept after Add; an empty first field shows an inline error; font-size ≥ 16 px (IOS-08)",
           "redReason": "editor missing"
+        },
+        {
+          "id": "TC-244",
+          "level": "component",
+          "title": "Field editor isolation (D-51): field HTML with <script>, event handlers, javascript: and remote URLs, iframes, forms and style elements is cleaned by the rich-text profile before it enters the editor and again on save; the editable area is in a closed shadow root; page and card CSS do not reach it",
+          "redReason": "editor isolation missing"
         },
         {
           "id": "TC-219",
           "level": "e2e",
-          "title": "Paste and pick an image: stored via media.add, inserted as <img src=name>, visible offline",
+          "title": "Paste and pick an image: stored via media.add, inserted as <img src=\"name\">, shown in the editor and in review, also offline",
           "redReason": "media insertion missing"
         },
         {
           "id": "TC-220",
           "level": "e2e",
-          "title": "Add Basic and Cloze notes, preview front/back, edit a note from the review screen and see the card re-render",
+          "title": "Add Basic and Cloze notes with a duplicate warning, preview front and back, then edit a note from the review screen (E) and see the card re-render after saving; axe clean on both screens",
           "redReason": "screen missing"
         }
       ],
@@ -4798,7 +4824,7 @@
         {
           "id": "AC-IU-042-1",
           "given": "the Add screen",
-          "when": "the user fills fields, uses formatting and submits, including an empty first field",
+          "when": "the user fills fields, formats text, adds a cloze and submits, including with an empty first field",
           "then": "the note is saved with sanitised HTML, sticky fields remain, and an empty first field shows an inline error",
           "tests": [
             "TC-218"
@@ -4811,9 +4837,22 @@
         },
         {
           "id": "AC-IU-042-2",
+          "given": "field HTML that contains scripts, handlers, remote URLs and styles",
+          "when": "it is loaded into the editor and saved",
+          "then": "none of it reaches the page or the stored note, and no outside CSS styles the editor",
+          "tests": [
+            "TC-244"
+          ],
+          "refs": [
+            "§12 SEC-002",
+            "D-51"
+          ]
+        },
+        {
+          "id": "AC-IU-042-3",
           "given": "an image on the clipboard or in the file picker",
           "when": "it is inserted",
-          "then": "the stored media file renders in the editor and in review offline",
+          "then": "the stored media file renders in the editor and in review, also offline",
           "tests": [
             "TC-219"
           ],
@@ -4823,7 +4862,7 @@
           ]
         },
         {
-          "id": "AC-IU-042-3",
+          "id": "AC-IU-042-4",
           "given": "an existing note during review",
           "when": "the user edits it and saves",
           "then": "the preview matched before saving and the current card re-renders",
@@ -4837,7 +4876,14 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/ui/components/fieldEditor/: FieldEditor with a closed shadow root that holds the contenteditable and the toolbar styles; sanitizeField (DOMPurify rich-text profile) on load and on save; HTML source toggle (textarea); B/I/U, sub/sup, colours, lists, links, clear formatting; cloze button and Ctrl/Cmd+Shift+C (next number; with Alt the same number, as Anki); images shown through the media route, stored as bare names.",
+        "src/ui/components/tagInput/: tag chips with autocomplete from notes.tags.",
+        "src/ui/state/editorStore.ts: note type, deck, fields, tags, sticky values per note type, duplicate state, preview side and template.",
+        "src/ui/views/add/ (route add): note type and deck selects (notetypes.list, decks.tree), editors, tags, Add (Ctrl/Cmd+Enter) → notes.add, duplicate warning, preview with render.card noteDraft in CardView.",
+        "src/ui/views/edit/ (route edit/:noteId): notes.get, the same editor, Save → notes.update, Delete note → notes.delete with an undo toast; after saving it returns to the previous screen (the review screen rebuilds its session and shows the edited card first, D-43).",
+        "Media: paste, drop and file picker → media.add {name, bytes} → insert <img src=\"storedName\">."
+      ],
       "writeSet": [
         "src/ui/views/add/",
         "src/ui/views/edit/",
@@ -4849,7 +4895,8 @@
         "tests/e2e/editor/"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/ui/cardview/, src/worker/ (UI packages call the worker only through RPC)",
+        "src/ui/views/study/ (its E key already opens edit/:noteId)"
       ],
       "dependsOn": [
         {
@@ -4866,11 +4913,15 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "D-51: the editable area lives in a closed shadow root; field HTML passes the DOMPurify rich-text profile before it enters the editor and again before notes.add/update. No collection data goes into innerHTML anywhere else.",
+        "Media references are <img src=\"name\"> with the stored name (FR-052); the editor shows them through the service-worker media route.",
+        "Preview uses render.card with noteDraft and the card view (IU-031).",
+        "ADR-010 signals only; strings in en and de."
       ],
       "developerDiscretion": [
-        "Editor implementation on contenteditable; audio recording and camera (FR-052 Should) may follow in a later package"
+        "Toolbar layout and icons",
+        "How execCommand gaps inside a shadow root are bridged per engine (Range-based fallbacks are fine)",
+        "Audio recording and camera (FR-052 Should) may follow in a later package"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
@@ -4878,12 +4929,12 @@
     {
       "id": "IU-043",
       "title": "Note type service: fields, templates, CSS",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
       "size": "M",
-      "objective": "notetypes.* (API-006) list, clone, edit fields and templates with the Anki 'Fields' semantics, generate cards for added templates and clear undo on structure changes.",
+      "objective": "notetypes.* (API-006) get, list with note counts, clone, save and delete note types with the Anki \"Fields\" semantics: field and template changes rewrite notes, template references and cards in one command, added templates generate cards, and structure changes clear the undo stack.",
       "requirements": [
         "FR-035",
         "FR-036",
@@ -4897,25 +4948,27 @@
         "BR-050",
         "§11.3",
         "API-006",
-        "TC-050"
+        "TC-050",
+        "D-44",
+        "D-45"
       ],
       "tests": [
         {
           "id": "TC-221",
           "level": "integration",
-          "title": "Add, rename, reorder, delete fields rewrites note fields and {{Old}} → {{New}} in templates",
+          "title": "Add, rename, reorder and delete fields: note fields are rewritten and {{Old}} → {{New}} in all four template formats, including {{#Old}}, {{^Old}}, {{/Old}} and filter forms such as {{type:Old}} and {{cloze:Old}}; the sort field follows its field; the pure rename helper has its own unit table",
           "redReason": "service missing"
         },
         {
           "id": "TC-222",
           "level": "integration",
-          "title": "Adding a template generates cards (TC-050 cases); deleting is refused if notes would have no cards; did override honoured",
+          "title": "Adding a template generates cards for notes whose front is non-empty (TC-050 cases) at the next positions; deleting a template removes its cards and is refused (VALIDATION) if a note would have no cards; reordering templates remaps card ords; the template deck override is honoured; a template that does not parse is refused with TEMPLATE_ERROR naming template and side",
           "redReason": "template ops missing"
         },
         {
           "id": "TC-223",
           "level": "integration",
-          "title": "Clone from stock and from existing types; list with note counts; undo stack cleared after structure changes",
+          "title": "Clone from a stock type and from an existing type (new ids, independent copies); list with note counts; CSS-only and template-text changes keep the undo stack, structure changes clear it; deleting a note type deletes its notes and cards after a pre-destructive backup and is refused for the last note type",
           "redReason": "clone missing"
         }
       ],
@@ -4935,8 +4988,8 @@
         {
           "id": "AC-IU-043-2",
           "given": "a note type with notes",
-          "when": "a template is added or deleted",
-          "then": "cards are generated as specified and a deletion that would orphan notes is refused",
+          "when": "a template is added, reordered or deleted",
+          "then": "cards are generated or remapped as specified and a deletion that would orphan notes is refused",
           "tests": [
             "TC-222"
           ],
@@ -4949,8 +5002,8 @@
         {
           "id": "AC-IU-043-3",
           "given": "stock and custom note types",
-          "when": "the user lists and clones them and changes structure",
-          "then": "counts are correct, clones are independent, and undo history is cleared",
+          "when": "the user lists, clones, edits and deletes them",
+          "then": "counts are correct, clones are independent, structure changes clear the undo history and deletion is backed up first",
           "tests": [
             "TC-223"
           ],
@@ -4961,14 +5014,22 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/domain/template/rename.ts: renameFieldRefs(template, from, to) and removeFieldRefs; pure, unit-tested (part of TC-221).",
+        "src/worker/services/notetypes.ts: getNotetype, listNotetypes (note counts from the notes index mid), cloneNotetype (stock definitions from src/domain/model/stock.ts or an existing type), saveNotetype (diff by the stored ord of each field and template, which the client sends back unchanged; new items have ord null), deleteNotetype.",
+        "saveNotetype prepares everything outside the transaction (parse templates, rewrite fields, generate cards), then writes in one command; structure changes call clearUndo (D-45); returns {schemaChanged, cardsAdded} (API-006).",
+        "src/worker/rpc/methods/notetypes.ts: extend the read-only file of IU-013 with get, save, clone, delete; notetypes.list gains a notes count."
+      ],
       "writeSet": [
+        "src/domain/template/rename.ts",
         "src/worker/services/notetypes.ts",
         "src/worker/rpc/methods/notetypes.ts",
         "tests/integration/notetypes/"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/domain/template/parse.ts, render.ts, generate.ts (use them as they are)",
+        "src/worker/services/undo.ts (call clearUndo)",
+        "src/worker/services/io/"
       ],
       "dependsOn": [
         {
@@ -4977,11 +5038,14 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Anki \"Fields\" semantics (FR-037): a field keeps its identity through rename and reorder; deleting a field deletes its content in every note.",
+        "Structure changes (fields or templates added, deleted or reordered) clear the undo stack (§11.3, D-45); text and CSS edits do not.",
+        "Broken templates are never saved: TEMPLATE_ERROR with the template name and side.",
+        "Deleting a note type runs backupBeforeDestructive first (FR-117)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Internal diff representation",
+        "Clone naming (\"<name> copy\")"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
@@ -4989,12 +5053,12 @@
     {
       "id": "IU-044",
       "title": "Note types and template editor screens",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
       "size": "M",
-      "objective": "Users manage note types (SCR-006) and edit front/back templates and CSS with a live preview (SCR-007).",
+      "objective": "Users manage note types on SCR-006 (/notetypes) and edit fields, card templates and CSS on SCR-007 (/notetypes/:id) with a live preview for a selected note that renders the unsaved draft in the page.",
       "requirements": [
         "FR-040"
       ],
@@ -5004,15 +5068,17 @@
         "FR-037",
         "FR-038",
         "FR-039",
+        "FR-067",
         "SCR-006",
         "SCR-007",
+        "§7 template engine (pure, also for preview)",
         "US-010"
       ],
       "tests": [
         {
           "id": "TC-224",
           "level": "e2e",
-          "title": "Create a note type by cloning, add a field, edit the back template and CSS, see the live preview update, TEMPLATE_ERROR shown inline",
+          "title": "Create a note type by cloning, add and rename a field by keyboard, add a template, edit the back template and the CSS, see the live preview update for a selected note, see TEMPLATE_ERROR inline with Save refused, save a valid change and study a generated card; axe clean on both screens",
           "redReason": "screens missing"
         }
       ],
@@ -5020,8 +5086,8 @@
         {
           "id": "AC-IU-044-1",
           "given": "a note type with notes",
-          "when": "the user edits template and CSS",
-          "then": "the preview updates live for a selected note and errors show inline without saving broken templates silently",
+          "when": "the user edits fields, templates and CSS",
+          "then": "the preview updates live for a selected note, errors show inline and broken templates are not saved",
           "tests": [
             "TC-224"
           ],
@@ -5031,16 +5097,23 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/ui/views/notetypes/ handles both routes: without id the SCR-006 list (name, note count, clone from stock or existing, rename, delete with typed confirmation); with id the SCR-007 editor.",
+        "Fields panel: add, rename, reorder with buttons (not drag only), delete with the note count in the confirmation; field options sort field and sticky (FR-038 Should: font, size, RTL, description as time allows).",
+        "Templates panel (standard types): list with add, rename, reorder, delete; Front, Back and CSS tabs as monospace textareas (font-size ≥ 16 px).",
+        "Live preview: a sample note chosen from the type's notes (search.run note:\"Name\", then notes.get) or field names as placeholders; the draft note type is rendered in the page with the pure renderer of src/domain/template/ and shown in the card view; parse errors appear inline.",
+        "Save → notetypes.save; TEMPLATE_ERROR and VALIDATION shown next to the template or field."
+      ],
       "writeSet": [
         "src/ui/views/notetypes/",
-        "src/ui/views/templateEditor/",
         "src/ui/i18n/en/notetypes.json",
         "src/ui/i18n/de/notetypes.json",
         "tests/e2e/notetypes.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/ui/cardview/, src/worker/ (UI packages call the worker only through RPC)",
+        "src/domain/template/ (import the renderer, do not change it)",
+        "src/ui/routes.ts (both routes already map to views/notetypes)"
       ],
       "dependsOn": [
         {
@@ -5053,11 +5126,13 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Both screens live in src/ui/views/notetypes/ (one folder per route name; plan v1.4 replaces the former templateEditor folder).",
+        "The preview of unsaved templates runs the pure template engine in the page (§7: the engine is used in the worker and for preview); it never saves.",
+        "Destructive actions use typed confirmation (§10.4)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Panel layout at each breakpoint",
+        "Editor niceties (line numbers, field insertion helper)"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
@@ -5065,12 +5140,12 @@
     {
       "id": "IU-045",
       "title": "Deck options: presets service and screen",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-05",
       "size": "M",
-      "objective": "Users manage presets and edit every option of FR-030 with BR-040 validation, including the FSRS section that triggers memory-state computation.",
+      "objective": "presets.* (API-005) list, get, save, clone, delete and assign deck-options presets with BR-040 validation, and SCR-008 edits every option of FR-030 including the collection-wide FSRS switch, which starts the memory-state computation with progress.",
       "requirements": [
         "FR-029",
         "FR-030"
@@ -5082,27 +5157,29 @@
         "BR-040",
         "SCR-008",
         "API-005",
+        "API-022",
         "§10.5",
         "US-011",
-        "US-012"
+        "US-012",
+        "D-37"
       ],
       "tests": [
         {
           "id": "TC-225",
           "level": "integration",
-          "title": "presets.list/get/save/clone/delete/assign; delete refused for the default preset; assign to many decks",
+          "title": "presets.list (with the decks using each), get, save, clone, delete and assign: assign to several decks persists, deleting a preset moves its decks to the default preset, deleting the default preset (id 1) is refused, assigning to a filtered deck is refused (VALIDATION), presets.setFsrs switches config.fsrs; every command is undoable",
           "redReason": "service missing"
         },
         {
           "id": "TC-226",
           "level": "unit",
-          "title": "BR-040 table: steps syntax, ranges, retention, FSRS parameter count",
+          "title": "BR-040 table (src/domain/scheduler/validateOptions.ts): step strings \"1m 10m 1d\" parse to minutes and back, 1–20 steps each > 0 and ≤ 365 d, limits 0…9999, desired retention 0.70–0.99, maxIvl 1–36500, initialFactor ≥ 1300, hardFactor outside 1.0–2.0 warns only, FSRS parameters of the exact count (19 or 21) and finite, otherwise \"use default parameters\"",
           "redReason": "validation missing"
         },
         {
           "id": "TC-227",
           "level": "e2e",
-          "title": "Change new cards/day and steps, switch FSRS on (computeStates progress), and see the study queue change",
+          "title": "Change new cards/day and the learning steps, see the study counts change; switch FSRS on and see fsrs.computeStates progress and its result; invalid values show inline errors and are not saved; axe clean",
           "redReason": "screen missing"
         }
       ],
@@ -5111,7 +5188,7 @@
           "id": "AC-IU-045-1",
           "given": "several decks",
           "when": "the user creates, clones, assigns and deletes presets",
-          "then": "assignments persist and the default preset cannot be deleted",
+          "then": "assignments persist, decks of a deleted preset use the default preset, and the default preset cannot be deleted",
           "tests": [
             "TC-225"
           ],
@@ -5123,7 +5200,7 @@
           "id": "AC-IU-045-2",
           "given": "the option table",
           "when": "values are entered",
-          "then": "valid values save and invalid ones show inline errors",
+          "then": "valid values save, invalid ones show inline errors and warnings do not block",
           "tests": [
             "TC-226"
           ],
@@ -5148,18 +5225,26 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/domain/scheduler/validateOptions.ts: parseSteps/formatSteps and validatePreset returning field errors and warnings (BR-040).",
+        "src/worker/services/presets.ts: listPresets, getPreset, savePreset (validate, then one command), clonePreset, deletePreset, assignPreset {presetId, deckIds[]}, setFsrs {enabled}; undo entries for each.",
+        "src/worker/rpc/methods/presets.ts: presets.list/get/save/clone/delete/assign/setFsrs.",
+        "src/ui/views/options/ (route options/:presetId): preset selector with rename, clone and delete; \"Used by\" deck list with assign checkboxes; sections of SCR-008 (daily limits, new cards, lapses, display order, burying, audio, timer, FSRS, advanced); FSRS switch on → fsrs.computeStates with a progress dialog (cancellable)."
+      ],
       "writeSet": [
+        "src/domain/scheduler/validateOptions.ts",
         "src/worker/services/presets.ts",
         "src/worker/rpc/methods/presets.ts",
-        "src/domain/scheduler/validateOptions.ts",
         "src/ui/views/options/",
         "src/ui/i18n/en/options.json",
         "src/ui/i18n/de/options.json",
+        "tests/integration/presets/",
         "tests/e2e/options.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/domain/scheduler/ files other than validateOptions.ts",
+        "src/worker/services/fsrsStates.ts (call fsrs.computeStates as it is)",
+        "src/ui/views/deck/ (its options link already targets options/:presetId)"
       ],
       "dependsOn": [
         {
@@ -5172,11 +5257,13 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "The preset record shape is Appendix F.2.3 (src/domain/model/types.ts Preset); steps are stored in minutes, as Anki does.",
+        "FSRS is collection-wide (config.fsrs, Anki behaviour); switching it on runs fsrs.computeStates (API-022, D-37).",
+        "The default preset (id 1, DEFAULT_PRESET_ID) cannot be deleted."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Section layout and which advanced options are collapsed",
+        "Wording of option help texts"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
@@ -5184,12 +5271,12 @@
     {
       "id": "IU-046",
       "title": "Browser: search, list and bulk actions",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-07",
       "size": "L",
-      "objective": "Users search with Anki syntax, scroll a virtualised card/note list with sortable columns, edit in the side pane and apply bulk actions.",
+      "objective": "Users search with Anki syntax (also from ?q=), scroll a virtualised card or note list with sortable columns, edit the selected note in the side pane and apply the bulk actions of FR-099 through browse.bulk, whose actions are registered per file.",
       "requirements": [
         "FR-096",
         "FR-099",
@@ -5203,35 +5290,38 @@
         "API-016",
         "API-017",
         "§10.7",
+        "NFR-PERF-003",
         "US-008",
-        "US-009"
+        "US-009",
+        "D-44",
+        "D-50"
       ],
       "tests": [
         {
           "id": "TC-228",
           "level": "integration",
-          "title": "browse.bulk: change deck, add/remove tags, suspend, delete (with pre-destructive backup), bury, flag; undoable",
+          "title": "browse.bulk with card ids, note ids and a {query, mode} selection: change deck, add and remove tags, suspend and unsuspend, bury and unbury, flag, delete (a pre-bulk backup first); each run is one undoable command; unknown actions and bad arguments are VALIDATION; actions come from src/worker/services/browse/actions/ by import.meta.glob",
           "redReason": "bulk service missing"
         },
         {
           "id": "TC-229",
           "level": "e2e",
-          "title": "100k rows scroll at 60 fps in Chromium (frame timing), selection across pages, column sort",
+          "title": "Over a DS-06-sized collection the result list scrolls with p95 frame time ≤ 20 ms in Chromium (requestAnimationFrame timing), pages load on demand while scrolling, selection works across pages and column sort reorders; runs in the perf project if loading DS-06 exceeds the e2e budget",
           "redReason": "list missing"
         },
         {
           "id": "TC-230",
           "level": "e2e",
-          "title": "Search, select, bulk-tag and edit in the side pane at desktop (three-pane) and phone (list → detail) widths",
+          "title": "Open browse?q=…, search, sort, select, bulk-tag and edit in the side pane at desktop width (three panes) and phone width (list → detail); syntax errors point at their position; axe clean",
           "redReason": "screen missing"
         }
       ],
       "acceptanceCriteria": [
         {
           "id": "AC-IU-046-1",
-          "given": "a selection of cards",
+          "given": "a selection of cards or notes",
           "when": "each Must bulk action is applied",
-          "then": "the records change and undo reverts them; delete creates a backup first",
+          "then": "the records change, undo reverts them in one step, and delete creates a backup first",
           "tests": [
             "TC-228"
           ],
@@ -5241,7 +5331,7 @@
         },
         {
           "id": "AC-IU-046-2",
-          "given": "DS-06",
+          "given": "a collection of DS-06 size",
           "when": "the user scrolls the result list",
           "then": "scrolling stays smooth and pages load on demand",
           "tests": [
@@ -5254,9 +5344,9 @@
         },
         {
           "id": "AC-IU-046-3",
-          "given": "desktop and phone viewports",
-          "when": "the user searches, sorts and edits",
-          "then": "results, sorting and the editor pane work in both layouts",
+          "given": "desktop and phone viewports and a ?q= link",
+          "when": "the user searches, sorts, edits and bulk-tags",
+          "then": "results, sorting, the editor pane and the action work in both layouts",
           "tests": [
             "TC-230"
           ],
@@ -5267,19 +5357,30 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/worker/services/browse/bulk.ts: selection → card or note ids (searchIds for {query, mode}), then the registered action; src/worker/services/browse/actions/<name>.ts each export {name, validate(args), run(...)} and write one command with an undo entry; delete runs backupBeforeDestructive first.",
+        "src/worker/rpc/methods/browse.ts: browse.bulk {ids[] | {query, mode}, mode, action, args} → {affected}.",
+        "src/ui/components/virtualTable/: fixed-height rows, windowed rendering, keyboard row navigation, aria grid semantics, page loader callback.",
+        "src/ui/state/browserStore.ts: query (synced with ?q= by replace), mode, sort, pages from search.run (offset/limit 200; total null → a later limit 0 call), selection (click, Shift range, Ctrl/Cmd toggle, all matches).",
+        "src/ui/views/browse/: search bar with syntax-error position, table columns of D-50, sidebar (decks, note types, tags, flags, states; FR-104 Should), card/note mode toggle (FR-103 Should), editor pane with FieldEditor and notes.update, action menu; ≥ 1024 px three panes, 640–1023 px table + pane, < 640 px list → detail.",
+        "Extension point for IU-047: the action menu and dialogs also list modules found by import.meta.glob('./extras/*.tsx'), none yet."
+      ],
       "writeSet": [
-        "src/worker/services/browse.ts",
+        "src/worker/services/browse/",
         "src/worker/rpc/methods/browse.ts",
         "src/ui/views/browse/",
         "src/ui/state/browserStore.ts",
         "src/ui/components/virtualTable/",
         "src/ui/i18n/en/browse.json",
         "src/ui/i18n/de/browse.json",
+        "tests/integration/browse/",
         "tests/e2e/browse/"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/worker/services/search.ts and src/domain/search/ (call search.run and searchIds)",
+        "src/worker/services/cardActions.ts (reuse restoreQueue)",
+        "src/ui/components/fieldEditor/",
+        "src/ui/cardview/"
       ],
       "dependsOn": [
         {
@@ -5296,11 +5397,14 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Collection data is rendered as text in the table (SEC-002); the editor pane is the IU-042 FieldEditor.",
+        "browse.bulk actions are registered by file (src/worker/services/browse/actions/*.ts) so IU-047 adds actions without editing this package's files.",
+        "Bulk delete runs backupBeforeDestructive (FR-117, D-48) before its command.",
+        "search.run defaults and semantics of D-50; the total may arrive later (D-44)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Column set shown by default and column widths",
+        "Sidebar grouping"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
@@ -5308,48 +5412,57 @@
     {
       "id": "IU-047",
       "title": "Browser extras: card info, find and replace, reset and reposition",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-07",
       "size": "M",
-      "objective": "Should features of the browser: card info (SCR-016), find and replace, reset/forget, reposition and set due date.",
+      "objective": "Should features of the Browser: the card info dialog (SCR-016, D-53), find and replace, reset/forget, reposition and set due date, added as browse.bulk actions and Browser extras without editing IU-046's files.",
       "requirements": [],
       "trace": [
         "FR-094",
         "FR-100",
         "FR-101",
         "SCR-016",
-        "API-025"
+        "API-017",
+        "API-025",
+        "D-53"
       ],
       "tests": [
         {
           "id": "TC-231",
           "level": "integration",
-          "title": "card.info returns revlog, state, memory state and retrievability",
+          "title": "card.info returns the card, its note summary, the revlog newest first, the FSRS memory state and the retrievability now (null without a memory state); unknown card → NOT_FOUND",
           "redReason": "card info missing"
         },
         {
           "id": "TC-232",
           "level": "integration",
-          "title": "Find and replace (plain and regex) in chosen fields, undoable",
+          "title": "Find and replace (plain, regex, match case) in chosen fields or all fields of the selected notes: only matching fields change, derived fields are recomputed, an invalid regex is VALIDATION, and one undo restores everything",
           "redReason": "find/replace missing"
         },
         {
           "id": "TC-233",
           "level": "integration",
-          "title": "Reset, reposition and set due date (with ! for interval) per Anki semantics",
+          "title": "Reset/forget (new queue, position at the end or restored, optional counts reset), reposition new cards (start, step, randomise, shift others) and set due date (\"0\", \"1-7\", \"3!\" also sets the interval) per Anki semantics; each is one undoable command",
           "redReason": "actions missing"
+        },
+        {
+          "id": "TC-245",
+          "level": "e2e",
+          "title": "The review screen's Card info link (browse?q=cid:N&info=1) opens the card info dialog; it also opens from the selection; find and replace, reset and set due run from the action menu; axe clean",
+          "redReason": "dialog missing"
         }
       ],
       "acceptanceCriteria": [
         {
           "id": "AC-IU-047-1",
           "given": "a reviewed card",
-          "when": "card info opens",
-          "then": "history and memory state are shown",
+          "when": "card info opens from the Browser or the review screen",
+          "then": "history, state, memory state and retrievability are shown",
           "tests": [
-            "TC-231"
+            "TC-231",
+            "TC-245"
           ],
           "refs": [
             "FR-101"
@@ -5371,7 +5484,7 @@
           "id": "AC-IU-047-3",
           "given": "selected cards",
           "when": "reset, reposition or set due runs",
-          "then": "the cards' scheduling fields change as specified",
+          "then": "the cards' scheduling fields change as specified and undo restores them",
           "tests": [
             "TC-233"
           ],
@@ -5380,15 +5493,30 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/worker/services/cardInfo.ts + src/worker/rpc/methods/cardInfo.ts: card.info (API-025); retrievability with the FSRS forgetting curve of ts-fsrs and the preset's parameters.",
+        "src/worker/services/browse/actions/: findReplace.ts, reset.ts, reposition.ts, setDue.ts as browse.bulk actions (registered by file, IU-046).",
+        "src/ui/views/browse/extras/: CardInfo dialog, Find and replace, Reset, Reposition and Set due dialogs, registered through the IU-046 extension point; the card info dialog also opens for browse?q=cid:N&info=1.",
+        "src/ui/views/study/StudyScreen.tsx: the Card info link and the I key add info=1 (one-line change)."
+      ],
       "writeSet": [
-        "src/worker/services/browseExtras.ts",
+        "src/worker/services/cardInfo.ts",
         "src/worker/rpc/methods/cardInfo.ts",
-        "src/ui/views/cardInfo/",
-        "src/ui/views/browse/extras/"
+        "src/worker/services/browse/actions/findReplace.ts",
+        "src/worker/services/browse/actions/reset.ts",
+        "src/worker/services/browse/actions/reposition.ts",
+        "src/worker/services/browse/actions/setDue.ts",
+        "src/ui/views/browse/extras/",
+        "src/ui/views/study/StudyScreen.tsx (info=1 only)",
+        "src/ui/i18n/en/browseExtras.json",
+        "src/ui/i18n/de/browseExtras.json",
+        "tests/integration/browseExtras/",
+        "tests/e2e/browse/extras.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/worker/services/browse/bulk.ts and the other IU-046 files",
+        "src/ui/views/browse/ outside extras/",
+        "src/domain/scheduler/"
       ],
       "dependsOn": [
         {
@@ -5397,11 +5525,13 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Card info is a dialog of the Browser, opened by selection or browse?q=cid:N&info=1; no route of its own (D-53).",
+        "New actions are browse.bulk actions registered by file; every one is a single undoable command.",
+        "Anki semantics for reset, reposition and set due (FR-094)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Dialog layouts",
+        "Which revlog columns card info shows"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
