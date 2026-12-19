@@ -15,6 +15,7 @@ import { Dialog } from '../decks/Dialog';
 import { FIELDS, SECTIONS } from './form';
 import { OptionField, inputId } from './Fields';
 import { DEFAULT_PRESET_ID, createOptionsStore, type OptionsStore } from './optionsStore';
+import { Optimize } from './optimize/Optimize';
 import '../decks/decks.css';
 import './options.css';
 
@@ -157,6 +158,7 @@ function Editor({ store }: { store: OptionsStore }) {
           <fieldset key={section} class="options__section">
             <legend>{t(`options.section.${section}`)}</legend>
             {section === 'fsrs' && <FsrsSwitch store={store} />}
+            {section === 'fsrs' && <Optimize store={store} />}
             {FIELDS.filter((field) => field.section === section).map((field) => (
               <OptionField
                 key={field.key}
