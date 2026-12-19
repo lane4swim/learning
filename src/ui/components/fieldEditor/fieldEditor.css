@@ -1,0 +1,124 @@
+/* Field editor (IU-042): the light-DOM frame around the closed shadow root, and its toolbar.
+   Controls are at least 44 px (§10.9); the editor's own text styles live in shadowCss.ts. */
+.field-editor__host {
+  min-height: var(--touch-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.field-editor__host:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.field-editor--invalid .field-editor__host,
+.field-editor--invalid .field-editor__source {
+  border-color: #b91c1c;
+  border-width: 2px;
+}
+
+.field-editor__source {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: max(16px, 1rem);
+  resize: vertical;
+}
+
+.field-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.field-toolbar__button {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.field-toolbar__button:focus-visible,
+.field-toolbar__button:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.field-toolbar__button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.field-toolbar__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.field-toolbar__button--bold {
+  font-weight: 700;
+}
+
+.field-toolbar__button--italic {
+  font-style: italic;
+}
+
+.field-toolbar__button--underline {
+  text-decoration: underline;
+}
+
+.field-toolbar__colour input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.field-toolbar__link {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.field-toolbar__link label {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field-toolbar__link input {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: max(16px, 1rem);
+}
+
+/* Glyphs come from CSS so that the buttons' visible text does not compete with their names. */
+.field-toolbar__glyph::before {
+  content: attr(data-glyph);
+}

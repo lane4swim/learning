@@ -1,0 +1,163 @@
+/* SCR-002 Add / Edit note (IU-042). Controls are at least 44 px and inputs 16 px (§10.9). */
+.note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 60rem;
+}
+
+.note-editor__choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.note-editor__choice > .field {
+  flex: 1 1 14rem;
+}
+
+.note-editor select {
+  min-height: var(--touch-target);
+  font-size: max(16px, 1rem);
+}
+
+.note-editor__type {
+  margin: 0;
+}
+
+.note-editor__toolbar {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding: var(--space-1) 0;
+  background: var(--color-bg);
+}
+
+.note-editor__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.note-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.note-field__head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.note-field__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.note-field__sticky {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.note-field__pin::before {
+  content: attr(data-glyph);
+  filter: grayscale(1);
+}
+
+.note-field__sticky[aria-pressed='true'] .note-field__pin::before {
+  filter: none;
+}
+
+.note-field__sticky[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.note-field__sticky:focus-visible {
+  outline: 3px solid var(--color-focus);
+}
+
+.note-editor__tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.note-editor__tags > label {
+  font-weight: 700;
+}
+
+.note-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.note-editor__notices p {
+  margin: 0;
+}
+
+.note-editor__error {
+  margin: 0;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.note-editor__warning {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid #b45309;
+  background: var(--color-surface);
+}
+
+.note-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.note-preview__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.note-preview__sides {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.note-preview__side {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+}
+
+.note-preview__side input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .note-editor__error {
+    color: #fca5a5;
+  }
+}
