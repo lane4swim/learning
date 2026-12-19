@@ -1,5 +1,5 @@
-# Recall (working title) — Implementation Plan v1.6
-Based on Specification v0.22 (`docs/specification.md`) · 2026-12-19 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Recall (working title) — Implementation Plan v1.7
+Based on Specification v0.23 (`docs/specification.md`) · 2026-12-19 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -106,15 +106,15 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 
 ### 3.8 Prompts
 
-Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3) and all P2 packages (plan v1.4). Pattern: Appendix B.
+Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4) and all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Recall — plan v1.6 (spec v0.22) — 2026-12-19
-Packages: 42 total · Ready 0 · Draft 6 · Blocked 2 · Done 34 (P0, P1 and P2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037, IU-040…IU-047)
+PLAN STATUS — Recall — plan v1.7 (spec v0.23) — 2026-12-19
+Packages: 42 total · Ready 6 · Draft 0 · Blocked 2 · Done 34 (P0, P1 and P2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037, IU-040…IU-047)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
-Coverage: Must-FR 83/83 · ACs with tests 171/171
+Coverage: Must-FR 83/83 · ACs with tests 177/177
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: P2 is implemented (PRs #43…#50). Its exit needs the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build (the informal iPhone check of the P1 build is also still open). Then a plan revision refines the P3 packages (IU-038, IU-039, IU-048, IU-049, IU-052, then IU-050) to full detail against the merged code. Follow-ups from P2: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions
+Next step: P3 is refined (plan v1.7) and its prompts are in docs/prompts/. P3.1 runs IU-038, IU-039, IU-048, IU-049 and IU-052 in parallel (merge order in §5.4), then IU-050 (P3.2), then IU-051 once OQ-002 (product name) is answered. Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions
 ```
 
 ## 4. Plan overview
@@ -163,7 +163,7 @@ Phases run in order: a phase starts when the previous phase's exit criterion hol
 | P2 | P2.2 | IU-042 Add/Edit note screen, field editor, media and preview, IU-043 Note type service: fields, templates, CSS | L M |
 | P2 | P2.3 | IU-044 Note types and template editor screens, IU-046 Browser: search, list and bulk actions | M L |
 | P2 | P2.4 | IU-047 Browser extras: card info, find and replace, reset and reposition | M |
-| P3 | P3.1 | IU-038 MathJax rendering, IU-039 FSRS parameter optimiser, IU-048 Statistics service and screen, IU-049 Backups screen, check collection and storage display, IU-052 Settings screen and wipe | S M M M M |
+| P3 | P3.1 | IU-038 MathJax rendering, IU-039 FSRS parameter optimiser, IU-048 Statistics service and screen, IU-049 Backups screen, check collection and check media, IU-052 Settings screen, collection options and wipe | S M M M M |
 | P3 | P3.2 | IU-050 Release 1 verification: journeys, performance, privacy, accessibility | L |
 | P3 | P3.3 | IU-051 Release 1 readiness: real devices, name, tag deploy | S |
 | later | later.1 | IU-036 Stroke-order component {{strokes:…}} | L |
@@ -199,7 +199,7 @@ flowchart LR
     IU_030["IU-030 Template engine, cloze, card generation and render service"]
     IU_035["IU-035 Daily statistics aggregates"]
     IU_037["IU-037 Media store and service-worker media route"]
-    IU_052["IU-052 Settings screen and wipe"]
+    IU_052["IU-052 Settings screen, collection options and wipe"]
   end
   subgraph W5[Wave 5]
     IU_010["IU-010 CSV/TSV import and TSV export (worker)"]
@@ -223,7 +223,7 @@ flowchart LR
     IU_034["IU-034 Search engine: parser, index planner, streaming executor"]
     IU_039["IU-039 FSRS parameter optimiser"]
     IU_048["IU-048 Statistics service and screen"]
-    IU_049["IU-049 Backups screen, check collection and storage display"]
+    IU_049["IU-049 Backups screen, check collection and check media"]
   end
   subgraph W8[Wave 8]
     IU_022["IU-022 Review screen and congratulations"]
@@ -985,126 +985,141 @@ Status: Done (PR #50) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size M 
 | Completion criterion | DoD-default. |
 | Open items | None |
 
-### 5.4 P3 Release 1 (compact, refined after P1)
+### 5.4 P3 Release 1 (refined in plan v1.7)
+
+Merge order within P3.1 (shared files, §3.7): IU-038 and IU-048 first (one shared file each or none), then IU-039 (options view), IU-049 (App.tsx), IU-052 last (App.tsx, StudyScreen.tsx, theme CSS). Each later package merges `main` into its branch and keeps both sides.
 
 #### IU-048 Statistics service and screen
-Status: Draft · Spec v0.12 · Plan v1.3 · Phase P3 · EP-08 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-049, IU-052
+Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-08 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-049, IU-052
 
 | Field | Content |
 |---|---|
-| Objective | SCR-009 shows today, forecast, reviews per day, counts and distributions for a deck or the collection, with charts loaded on demand. |
+| Objective | SCR-009 shows today, the due forecast, reviews per day with a calendar heatmap, card counts and the interval and ease/difficulty distributions for a deck subtree or the whole collection; daily figures come from the aggregates (BR-071), never from a revlog scan, and the charts are own SVG components in a lazily loaded chunk. |
 | Traceability | FR-105, FR-106, FR-110, FR-107, FR-108, BR-071, SCR-009, API-021, NFR-PERF-005, NFR-PERF-007, US-015 |
-| Test-first sequence | 1. TC-234 (integration) stats.get for deck and collection scope equals values computed from fixtures — red: stats.get missing · 2. TC-235 (e2e) Statistics screen renders all panels for DS-02; chart code is a separate chunk not in the initial bundle — red: screen missing |
-| Acceptance criteria | **AC-IU-048-1** (FR-105, FR-106, FR-110) → TC-234: Given DS-02, when stats.get runs for a deck and the collection, then today, forecast and counts equal the expected values.<br>**AC-IU-048-2** (NFR-PERF-005, US-015) → TC-235: Given the statistics screen, when it is opened, then all panels render and the chart library loads only then. |
-| Write set | `src/worker/services/stats.ts`, `src/worker/rpc/methods/stats.ts`, `src/ui/views/stats/`, `src/ui/i18n/en/stats.json`, `src/ui/i18n/de/stats.json`, `tests/e2e/stats.spec.ts` |
-| Must not change | Modules owned by other packages unless listed in the write set |
+| Test-first sequence | 1. TC-234 (integration) stats.get {deckId?, range} on a seeded fixture with a known revlog: today (studied, time, again, correct % young/mature), forecast per day over the range, reviews per day by type, card counts by state and the interval and ease/difficulty buckets equal hand-computed values for a deck subtree (home deck of filtered cards) and for the collection; no revlog read; invalid range → VALIDATION, unknown deck → NOT_FOUND — red: stats.get missing · 2. TC-235 (e2e) Statistics screen for DS-02: scope picker (collection and a deck), range switch (1 month, 3 months, 1 year) and every panel render with text alternatives; the chart chunk is requested only when the screen opens and is not in the initial bundle; axe clean in light and dark — red: screen missing |
+| Acceptance criteria | **AC-IU-048-1** (FR-105, FR-106, FR-107, FR-108, FR-110, BR-071) → TC-234: Given a fixture with known reviews and cards, when stats.get runs for a deck subtree and for the collection, then every panel's figures equal the expected values and no revlog entry is read.<br>**AC-IU-048-2** (NFR-PERF-005, US-015, SCR-009) → TC-235: Given the statistics screen, when it is opened and the scope and range change, then all panels render with text alternatives and the chart code loads only then. |
+| Implementation steps | src/worker/services/stats.ts: `getStats(ctx, {deckId?, range})` with range `1m \| 3m \| 1y` (forecast and reviews window; the heatmap always covers one year). Scope: the deck and its descendants by home deck (`odid \|\| did`, as BR-071 records answers), or the whole collection. Read-only through `createReader` (no lock, no transaction of its own beyond IndexedDB reads).<br>Daily panels (today, reviews per day by type, heatmap) read `dailyStats` through its `day` index for the window and sum the records of the scope's decks; today is `today()` of the collection config (src/domain/stats/aggregate.ts).<br>Card panels read `cards`: forecast through the `sched` index per deck (queue 2 and 3 by day; queue 1 counts as today), counts by state (new, learning, relearning, young < 21 d, mature, suspended, buried), interval buckets and ease buckets (SM-2 factor) or difficulty buckets (FSRS memory state) in one cursor pass over the scope's cards. Pure bucketing and summing in src/domain/stats/ (new file, e.g. panels.ts) with unit tests.<br>src/worker/rpc/methods/stats.ts: add `stats.get` next to the existing `stats.rebuild`; validate deckId (integer, NOT_FOUND when unknown) and range.<br>src/ui/views/stats/: the screen (scope picker with the deck tree, range switch, panels: Today, Forecast, Reviews, Calendar, Card counts, Intervals, Ease/Difficulty), loading and empty states; charts as own SVG components in src/ui/views/stats/charts/, imported with `import()` so they form their own chunk; every chart has a text alternative (a visually hidden table or summary).<br>Strings in src/ui/i18n/{en,de}/stats.json. |
+| Write set | `src/worker/services/stats.ts`, `src/domain/stats/panels.ts`, `src/domain/stats/panels.test.ts`, `src/worker/rpc/methods/stats.ts (add stats.get; stats.rebuild unchanged)`, `src/ui/views/stats/`, `src/ui/i18n/en/stats.json`, `src/ui/i18n/de/stats.json`, `tests/integration/stats/get.test.ts`, `tests/e2e/stats.spec.ts` |
+| Must not change | src/domain/stats/aggregate.ts and src/worker/services/statsRebuild.ts (IU-035); the store schema and indexes (src/worker/store/migrations/); package.json (no chart dependency) |
 | Dependencies | IU-035 (hard), IU-024 (hard), IU-005 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Chart library (AGPL-compatible, lazy-loaded) or own SVG charts |
+| Fixed decisions | Daily figures only from `dailyStats` (BR-071); the forecast and the distributions from `cards` through its indexes; stats.get never reads the revlog (NFR-PERF-007). Deck scope is the deck and its descendants by home deck (`odid \|\| did`). Charts are own SVG components without a new dependency, in a lazily loaded chunk (NFR-PERF-005). A card is mature when its interval is ≥ 21 days (BR-071). FR-109 (Could: true retention table, retrievability distribution) is not part of this package. |
+| Developer discretion | Bucket widths of the distributions; Panel layout and chart styling within the design tokens; The exact `Stats` field names (record them in the report for spec API-021) |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
-#### IU-049 Backups screen, check collection and storage display
-Status: Draft · Spec v0.12 · Plan v1.3 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-052
+#### IU-049 Backups screen, check collection and check media
+Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-052
 
 | Field | Content |
 |---|---|
-| Objective | SCR-014 lists, creates, restores and downloads local backups and shows the backup-file reminder; 'Check collection' repairs damage and rebuilds derived data; storage usage is shown. |
-| Traceability | FR-117, FR-118, FR-008, FR-009, SCR-014, API-002, API-023, TC-008, US-014 |
-| Test-first sequence | 1. TC-008 (integration) TC-008: Check collection repairs a deliberately corrupted fixture and rebuilds searchText, csum and dailyStats — red: check missing · 2. TC-236 (e2e) Create a backup, restore it, download it; the reminder banner appears after 30 days (injected clock) — red: screen missing |
-| Acceptance criteria | **AC-IU-049-1** (FR-009, TC-008) → TC-008: Given a corrupted fixture, when Check collection runs, then the report lists the fixes and the integrity check passes afterwards.<br>**AC-IU-049-2** (FR-117, FR-118, US-014) → TC-236: Given the backups screen, when the user creates, restores and downloads backups, then each works and the reminder follows FR-118. |
-| Write set | `src/worker/services/check.ts`, `src/worker/rpc/methods/check.ts`, `src/ui/views/backups/`, `src/ui/i18n/en/backups.json`, `src/ui/i18n/de/backups.json`, `tests/e2e/backups.spec.ts` |
-| Must not change | Modules owned by other packages unless listed in the write set |
-| Dependencies | IU-014 (hard), IU-017 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Internal structure and layout |
+| Objective | SCR-014 lists, creates, restores and downloads the local backups, and a banner reminds the user to save a backup file after 30 days; 'Check collection' repairs damage and rebuilds the derived data; 'Check media' lists missing and unused media and deletes unused files. |
+| Traceability | FR-117, FR-118, FR-009, FR-054, SCR-014, API-002, API-010, API-023, TC-008, US-014 |
+| Test-first sequence | 1. TC-008 (integration) Check collection on a deliberately corrupted fixture (orphaned cards, notes of a missing note type, cards in a missing deck, invalid due/odue, wrong field counts, stale searchText/csum, wrong dailyStats) reports each fix, rebuilds searchText, csum and dailyStats, clears the undo stack, and a second run reports nothing to fix — red: collection.check missing · 2. TC-246 (integration) media.check lists missing files (referenced by notes, with the note ids) and unused files (stored, referenced by no note or note type); media.deleteUnused deletes only files that are still unused, after an automatic backup — red: media.check missing · 3. TC-236 (e2e) Backups screen: create a backup, see it listed, download it, restore it (confirmation; the restore of IU-016 runs); run Check collection and Check media and see their reports; the reminder banner appears when no backup file was saved for 30 days and leads to saving one; axe clean — red: screen missing |
+| Acceptance criteria | **AC-IU-049-1** (FR-009, TC-008) → TC-008: Given a corrupted fixture, when Check collection runs, then the report lists every fix and a second run finds nothing to fix.<br>**AC-IU-049-2** (FR-054) → TC-246: Given missing and unused media, when Check media runs and the user deletes the unused files, then the lists are correct and only unused files are deleted.<br>**AC-IU-049-3** (FR-117, FR-118, US-014) → TC-236: Given the backups screen, when the user creates, downloads and restores backups and 30 days pass without a saved backup file, then each action works and the reminder follows FR-118. |
+| Implementation steps | src/worker/services/check.ts: `checkCollection(ctx)` → CheckReport {fixed: {orphanedCards, notesWithoutNotetype, cardsWithoutDeck, invalidDue, invalidOdue, fieldCounts, missingCards}, rebuilt: {notes, dailyStats}, durationMs}. Calls `backupBeforeDestructive(ctx)` first; reads in chunks of BULK_CHUNK and writes each chunk in one command (`runCommand`), with progress and cancel between chunks; repairs as Anki's Check Database (orphaned cards and notes without a note type are deleted, cards of a missing deck move to the Default deck, invalid `due` of new cards is renumbered at the end, `odue`/`odid` outside a filtered deck are restored, fields padded or truncated to the note type, missing cards generated); recomputes `sfld`/`csum`/`searchText` with `deriveNoteFields`; then rebuilds the aggregates with `rebuildStats` (IU-035) and calls `clearUndo`.<br>Media check in the same service: references from note fields and note type templates/CSS (the reference extraction of the media and render code), compared with the `media` store; `deleteUnused({names})` re-checks each name inside the deleting command and calls `backupBeforeDestructive` first.<br>src/worker/rpc/methods/check.ts: `collection.check {}` (API-002), `media.check {}` → {missing: [{name, noteIds}], unused: [name]}, `media.deleteUnused {names[]}` → {deleted} (API-010). Writer only (READ_ONLY in a read-only tab, as every write).<br>src/ui/views/backups/: list from `backup.list` (date, kind, size, with/without media), Create backup (`backup.create`), Download (`backup.download` and the file delivery of IU-017), Restore (confirmation, then the restore flow of IU-016), last saved file and status from `backup.status`; a Maintenance section with Check collection and Check media (progress, cancel, report, delete unused with confirmation).<br>src/ui/components/banner/BackupReminderBanner.tsx: shown in the writer tab when `backup.status` reports `reminderDue`; actions 'Save backup file' (download the newest backup, then `backup.markSaved` as the export screen does) and 'Later' (hidden for this session). Mounted in the banners of src/ui/app/App.tsx (shared, one line).<br>Strings in src/ui/i18n/{en,de}/backups.json (screen and banner). |
+| Write set | `src/worker/services/check.ts`, `src/worker/rpc/methods/check.ts`, `src/ui/views/backups/`, `src/ui/components/banner/BackupReminderBanner.tsx`, `src/ui/components/banner/BackupReminderBanner.test.tsx`, `src/ui/i18n/en/backups.json`, `src/ui/i18n/de/backups.json`, `tests/integration/check/`, `tests/e2e/backups.spec.ts` |
+| Shared files (§3.7) | src/ui/app/App.tsx (mount BackupReminderBanner in the banners; one line and its import); src/ui/components/banner/banner.css (only if the banner needs a variant) |
+| Must not change | src/worker/services/autoBackup.ts, src/worker/services/io/backup/ and src/worker/rpc/methods/backup.ts (IU-012, IU-014, IU-016, IU-017): the backups screen only calls their methods; src/worker/services/statsRebuild.ts (called, not changed); src/worker/services/media.ts and src/worker/rpc/methods/media.ts (IU-037); src/ui/views/export/ and src/ui/views/import/ |
+| Dependencies | IU-014 (hard), IU-016 (hard), IU-017 (hard), IU-035 (hard), IU-037 (hard) |
+| Fixed decisions | Check collection and Check media live in a Maintenance section of the backups screen (SCR-014); Settings links to it. Check collection takes an automatic backup first, repairs in chunked commands, rebuilds the aggregates with IU-035's rebuild and clears the undo stack (§11.3); it is not undoable. Repairs follow Anki's Check Database; nothing a user wrote is deleted except orphaned cards and notes whose note type is gone, and each deletion is counted in the report. media.deleteUnused deletes only names that are still unused when the command runs, after an automatic backup. The reminder uses `backup.status.reminderDue` (FR-118, 30 days); the banner is not shown in read-only tabs. |
+| Developer discretion | Layout of the list and the reports; How the banner's 'Later' is remembered within the session; Exact CheckReport field names (record them in the report for spec API-002) |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
-#### IU-052 Settings screen and wipe
-Status: Draft · Spec v0.12 · Plan v1.3 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-049
+#### IU-052 Settings screen, collection options and wipe
+Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-049
 
 | Field | Content |
 |---|---|
-| Objective | SCR-013 sets theme, language, collection options and editor preferences, shows storage persistence, the shortcut reference, and wipes all data after typed confirmation. |
-| Traceability | FR-120, FR-121, FR-122, FR-124, FR-007, FR-123, SCR-013, API-024, §8.8 |
-| Test-first sequence | 1. TC-237 (integration) settings.get/set persist; theme and language changes apply immediately; collection options reach the scheduler — red: settings service missing · 2. TC-238 (e2e) Wipe with typed confirmation deletes recall-<id>, recall-backups, recall-meta and data caches; the app restarts empty — red: wipe missing |
-| Acceptance criteria | **AC-IU-052-1** (FR-120, FR-121, FR-122, FR-007) → TC-237: Given the settings screen, when the user changes theme, language and options, then changes persist across reloads and storage persistence is displayed.<br>**AC-IU-052-2** (FR-124, §8.8) → TC-238: Given a collection with backups, when the user wipes with the typed confirmation, then all three databases and caches are gone and the welcome card shows. |
-| Write set | `src/worker/services/settings.ts`, `src/worker/rpc/methods/settings.ts`, `src/ui/state/settingsStore.ts`, `src/ui/views/settings/`, `src/ui/i18n/en/settings.json`, `src/ui/i18n/de/settings.json`, `tests/e2e/settings.spec.ts` |
-| Must not change | Modules owned by other packages unless listed in the write set |
-| Dependencies | IU-033 (hard), IU-006 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Internal structure and layout |
+| Objective | SCR-013 sets the theme (light, dark, system; night mode on cards), the UI language, and the collection options (next day starts at, learn ahead limit, timebox, show intervals on buttons, show remaining counts, FSRS on/off); it shows storage persistence and usage, opens the keyboard shortcut reference (also with `?`), and wipes all local data after typed confirmation. |
+| Traceability | FR-120, FR-121, FR-122, FR-124, FR-007, FR-008, FR-123, SCR-013, API-024, API-026, §8.8 |
+| Test-first sequence | 1. TC-237 (integration) settings.get returns the app settings and the collection options with defaults; settings.set validates and persists partial changes (VALIDATION for unknown keys and out-of-range values); a changed learn-ahead limit and next-day hour reach the queue and the rollover; settings survive a backup and restore — red: settings service missing · 2. TC-247 (component) Settings store and screen: theme applies data-theme on the document and nightMode classes to cards; language override switches every string immediately and persists; show intervals, show remaining counts and timebox take effect on the review screen; `?` opens the shortcut reference outside text inputs — red: settings store missing · 3. TC-238 (e2e) Settings screen: theme and language persist across a reload; storage shows persistence and usage; wipe requires the typed confirmation, then deletes recall-<id>, recall-backups, recall-meta and the user-data caches, and the app restarts empty with the welcome card; axe clean in both themes — red: wipe missing |
+| Acceptance criteria | **AC-IU-052-1** (FR-122, API-024) → TC-237: Given the settings service, when options are read and changed, then valid changes persist and reach the scheduler, invalid ones are rejected.<br>**AC-IU-052-2** (FR-120, FR-121, FR-123) → TC-247, TC-238: Given the settings screen, when the user changes theme, language and the review options or presses `?`, then the change applies immediately, persists across reloads, and the shortcut reference opens.<br>**AC-IU-052-3** (FR-007, FR-008) → TC-238: Given the storage section, when it is shown, then persistence (granted or may be evicted) and usage/quota are displayed.<br>**AC-IU-052-4** (FR-124, §8.8) → TC-238: Given a collection with backups, when the user wipes with the typed confirmation, then all recall databases and user-data caches are gone and the welcome card shows. |
+| Implementation steps | src/worker/services/settings.ts: `getSettings` → {settings: {theme: 'system'\|'light'\|'dark', language: 'auto'\|'en'\|'de'}, options: {rollover 0–23, learnAheadMinutes 0–1440 (config.collapseTime in seconds), timeboxMinutes 0–1440 (config.timeLim in seconds), showIntervals (estTimes), showRemaining (dueCounts), fsrs}}; `setSettings({settings?, options?})` validates and writes `meta` key `settings` and the collection config in one command (not undoable). FSRS on/off is only read here; switching it calls `presets.setFsrs` (IU-045). Unknown keys already in the stored settings are kept.<br>src/worker/rpc/methods/settings.ts: `settings.get`, `settings.set` (API-024).<br>src/worker/store/wipe.ts + src/worker/services/wipe.ts + src/worker/rpc/methods/wipe.ts: `collection.wipe {}` (API-026, writer only): closes the worker's connections, deletes every `recall-*` database (indexedDB.databases(), else the names the pointer knows; other tabs close on versionchange), deletes every CacheStorage cache that is not the precache (`recall-precache-*`), then resolves; the page clears the app's localStorage entries and reloads.<br>src/ui/state/settingsStore.ts: loads settings after the collection opens; read-only signals `theme`, `nightMode` (resolved from theme and prefers-color-scheme), `locale`, `options`; actions `set…`; applies `data-theme` and `color-scheme` on <html> and `i18n().override(locale)`; may mirror theme and language in localStorage so the first paint matches.<br>Theme CSS: `:root[data-theme='dark']` gets the dark tokens and the existing `prefers-color-scheme: dark` blocks apply only when `data-theme` is not `light` (src/ui/styles/tokens.css, src/ui/views/decks/decks.css, src/ui/views/add/editor.css; shared, selectors only).<br>src/ui/views/study/StudyScreen.tsx (shared): nightMode from settingsStore instead of prefersDark(); interval labels only when showIntervals; counts only when showRemaining; a timebox toast ('N cards in M minutes') each time the timebox elapses.<br>src/ui/components/shortcuts/: the shortcut reference dialog (review, Browser, editor keys as implemented) opened by `?` outside text inputs and from Settings; mounted in src/ui/app/App.tsx (shared, one line).<br>src/ui/views/settings/: sections Appearance, Review, Storage (FR-007 persistence with the install hint on iOS, FR-008 usage/quota from `storage.status`), Maintenance (link to the backups screen), Shortcuts, Danger zone (wipe: dialog with a typed confirmation word from the strings).<br>Strings in src/ui/i18n/{en,de}/settings.json. |
+| Write set | `src/worker/services/settings.ts`, `src/worker/rpc/methods/settings.ts`, `src/worker/store/wipe.ts`, `src/worker/services/wipe.ts`, `src/worker/rpc/methods/wipe.ts`, `src/ui/state/settingsStore.ts`, `src/ui/state/settingsStore.test.ts`, `src/ui/components/shortcuts/`, `src/ui/views/settings/`, `src/ui/i18n/en/settings.json`, `src/ui/i18n/de/settings.json`, `tests/integration/settings/`, `tests/e2e/settings.spec.ts` |
+| Shared files (§3.7) | src/ui/app/App.tsx (load the settings store; mount the shortcut reference); src/ui/styles/tokens.css, src/ui/views/decks/decks.css, src/ui/views/add/editor.css (data-theme selectors only); src/ui/views/study/StudyScreen.tsx (nightMode from the store, showIntervals, showRemaining, timebox toast); src/ui/i18n/index.ts (only if the override needs a hook for persistence) |
+| Must not change | src/worker/services/presets.ts and src/ui/views/options/ (IU-045): FSRS switching goes through presets.setFsrs; src/worker/services/queue.ts, rollover.ts and study.ts: they already read the config; src/worker/store/pointer.ts and src/worker/store/backups.ts (call their exports; add none); src/sw/ (the worker deletes the caches); src/ui/cardview/ (CardView already takes nightMode) |
+| Dependencies | IU-033 (hard), IU-006 (hard), IU-022 (hard), IU-045 (hard) |
+| Fixed decisions | App settings live in the collection's `meta` record `settings` (spec §8.4, ENT-Settings), so they travel with backups; collection options are the collection config. Settings changes are not undoable and do not take an automatic backup. FSRS on/off uses presets.setFsrs (API-005); the settings service does not write `config.fsrs` itself. Wipe deletes every recall-* database, the user-data caches (all caches except the precache) and the app's localStorage entries, then reloads; it is offered only in the writer tab; the typed confirmation word is localised. FR-125 (Could: editor paste preferences) is not part of this package; the screen has no editor section in release 1. |
+| Developer discretion | Screen layout and section order; The confirmation word; Whether theme and language are mirrored in localStorage for the first paint; Timebox toast wording within the strings |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
 #### IU-038 MathJax rendering
-Status: Draft · Spec v0.12 · Plan v1.3 · Phase P3 · EP-04 · Size S · Step P3.1 · Parallel-safe with: IU-039, IU-048, IU-049, IU-052
+Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-04 · Size S · Step P3.1 · Parallel-safe with: IU-039, IU-048, IU-049, IU-052
 
 | Field | Content |
 |---|---|
-| Objective | Math in cards renders offline with a lazily loaded MathJax (SVG output) inside the card view. |
-| Traceability | FR-064, NFR-PERF-005 |
-| Test-first sequence | 1. TC-239 (e2e) \( \) and \[ \] render as SVG offline in the shadow root; MathJax is not part of the initial bundle — red: MathJax not integrated |
-| Acceptance criteria | **AC-IU-038-1** (FR-064, NFR-PERF-005) → TC-239: Given a card with inline and display math, when it is shown offline, then the math renders and the initial bundle size is unchanged. |
-| Write set | `src/ui/cardview/math/`, `tests/e2e/mathjax.spec.ts` |
-| Must not change | Modules owned by other packages unless listed in the write set |
+| Objective | Math in cards (\(…\) and \[…\]) renders offline as SVG inside the card view's shadow root with a bundled MathJax that is loaded only when a card contains math and cannot create links, styles or network requests from card content. |
+| Traceability | FR-064, NFR-PERF-005, NFR-PRIV-001, BR-054 |
+| Test-first sequence | 1. TC-248 (unit) The math module typesets inline and display TeX to SVG; \href, \class, \style, \cssId, \unicode, \require and unknown macros produce no link, attribute or request (error output instead); text outside delimiters and code inside <code>/<pre> is left alone — red: math module missing · 2. TC-239 (e2e) Cards with \( \) and \[ \] render as SVG in the shadow root offline (network blocked) in review, preview and the template editor; a card without math loads no MathJax chunk; the initial bundle is unchanged (MathJax is its own chunk) — red: MathJax not integrated |
+| Acceptance criteria | **AC-IU-038-1** (FR-064, NFR-PRIV-001) → TC-248, TC-239: Given a card with inline and display math, when it is shown offline, then the math renders as SVG in the shadow root and no request leaves the origin.<br>**AC-IU-038-2** (NFR-PERF-005) → TC-239: Given the production build, when the app starts and a card without math is shown, then no MathJax code is loaded and the initial bundle size is unchanged.<br>**AC-IU-038-3** (BR-054) → TC-248: Given TeX that tries links, classes, styles or extensions, when it is typeset, then no link, attribute or request results. |
+| Implementation steps | Dependency: MathJax 3 or 4 as an npm package (Apache-2.0), TeX input and SVG output only, with a fixed list of TeX packages imported statically (base, ams, newcommand, noundefined, boldsymbol, color, cancel, mhchem if it loads statically); no autoload, require, html, unicode or bbox-with-style package; no font or extension loading at run time. Licence and size in the PR.<br>src/ui/cardview/math/: `typesetMath(root: ShadowRoot \| Element)`: finds delimited TeX in text nodes outside code/pre/style, converts each with MathJax's TeX→SVG conversion (local font cache, one shared document instance) and replaces the text with the SVG; adds the SVG style sheet to the shadow root once; errors render as the escaped source with an error class.<br>src/ui/cardview/CardView.tsx (shared, a few lines): after `shadow.replaceChildren(...)`, when the rendered HTML contains `\(` or `\[`, `import('./math')` and typeset the root; a newer render cancels a pending typeset; card content stays sanitised first (BR-054).<br>Tests: unit tests next to the module (jsdom); E2E with network blocked by route and a check of the requested chunks. |
+| Write set | `src/ui/cardview/math/`, `tests/e2e/cardview/mathjax.spec.ts` |
+| Shared files (§3.7) | package.json / package-lock.json (MathJax); src/ui/cardview/CardView.tsx (lazy typeset hook after the shadow content is set); src/ui/cardview/cardview.css or shadowCss.ts (only if MathJax output needs a base rule); vite.config.ts (only if the MathJax chunk needs a manualChunks entry) |
+| Must not change | src/ui/cardview/sanitize.ts and its allowlist; the CSP in vite.config.ts; src/domain/template/ (rendering stays text in, HTML out) |
 | Dependencies | IU-031 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Internal structure and layout |
+| Fixed decisions | MathJax (Apache-2.0) is the bundled library, TeX input and SVG output, typeset in the page inside the card's shadow root after sanitising (FR-064, BR-054). Loaded with import() only when the card contains a math delimiter (NFR-PERF-005). Packages that can create links, classes, styles, ids or load code (html, autoload, require, unicode, bbox styles) are not included; nothing is fetched at run time (NFR-PRIV-001). The CSP stays as it is; if MathJax needs more than style-src 'unsafe-inline', stop and report. |
+| Developer discretion | MathJax 3 or 4; The exact list of safe TeX packages beyond base and ams; Error display |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
 #### IU-039 FSRS parameter optimiser
-Status: Draft · Spec v0.12 · Plan v1.3 · Phase P3 · EP-05 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-048, IU-049, IU-052
+Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-05 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-048, IU-049, IU-052
 
 | Field | Content |
 |---|---|
-| Objective | Users optimise FSRS parameters from their own revlog in the worker (chunked, cancellable); AS-007 is checked on DS-04 first. |
-| Traceability | FR-087, AS-007, API-022, DS-04 |
-| Test-first sequence | 1. TC-240 (integration) fsrs.optimize on DS-04 recovers parameters with log loss not worse than the generating parameters' loss + tolerance; progress and cancel work — red: optimiser missing |
-| Acceptance criteria | **AC-IU-039-1** (FR-087, AS-007) → TC-240: Given DS-04 histories, when optimise runs, then the log loss meets the tolerance and the run can be cancelled. |
-| Write set | `src/domain/scheduler/fsrs/optimize/`, `src/worker/services/fsrsOptimize.ts` |
-| Must not change | Modules owned by other packages unless listed in the write set |
-| Dependencies | IU-045 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Internal structure and layout |
+| Objective | Users optimise a preset's FSRS-6 parameters from their own revlog in the worker (chunked, with progress, cancellable) and choose whether to save them; the optimiser is own TypeScript in the domain core, checked against DS-04 first (AS-007). |
+| Traceability | FR-087, AS-007, API-022, DS-04, D-26, D-37, NFR-MAINT-001 |
+| Test-first sequence | 1. TC-240 (integration) fsrs.optimize on each DS-04 profile: the optimised parameters' log loss is lower than the default parameters' and not worse than the generating parameters' loss plus the tolerance; progress events arrive and cancel ends the run with CANCELLED and nothing saved; too few reviews → VALIDATION; runtime per profile recorded — red: optimiser missing · 2. TC-249 (unit) Optimiser core: the training set (first review per card and day, manual entries type 4/5 skipped, reviews after a reset start a new history), the FSRS-6 forward pass equal to ts-fsrs's memory states for the same parameters, the gradient matching finite differences, and parameter clamping to the FSRS-6 bounds — red: optimiser core missing · 3. TC-250 (e2e) Deck options: 'Optimise' on a preset with enough reviews shows progress, the old and new log loss, and saves the parameters only on confirmation; cancel works; axe clean — red: button missing |
+| Acceptance criteria | **AC-IU-039-1** (FR-087, AS-007, DS-04) → TC-240, TC-249: Given DS-04 histories, when optimise runs, then the log loss beats the defaults and meets the tolerance against the generating parameters, and the runtime is recorded.<br>**AC-IU-039-2** (API-022) → TC-240, TC-250: Given a running optimisation, when the user cancels or confirms, then cancel stops it with nothing saved, confirm saves the parameters to the preset as one undoable change. |
+| Implementation steps | src/domain/scheduler/fsrs/optimize/: pure TypeScript, no browser APIs. `buildTrainingSet(revlog, cards)` (Anki's rules: per card in id order, one review per day for the long-term model, manual and rescheduled entries skipped, a reset starts a new history); `logLoss(params, set)` with the FSRS-6 formulas (21 parameters, same-day terms w17–w19, trainable decay w20) matching ts-fsrs 5.4.2; analytic gradient (reverse mode through each card's sequence); Adam with the FSRS bounds and a fixed epoch/batch schedule; initial stability pretraining from first ratings. Time and randomness passed in (seeded shuffle).<br>src/worker/services/fsrsOptimize.ts: reads the revlog of the preset's cards in chunks (by `cid` index or id order), builds the set, runs epochs in slices with `ctx.progress({phase: 'fsrs.optimize', done, total})` and `ctx.throwIfCancelled()` between slices; returns {params, logLoss, defaultLogLoss, reviews}; minimum review count (e.g. 400, Anki's threshold) else VALIDATION. Saving is a separate `presets.save` by the UI (undoable through IU-045).<br>src/worker/rpc/methods/fsrsOptimize.ts: `fsrs.optimize {presetId}` (API-022) as a new method file (methods/fsrs.ts stays unchanged).<br>src/ui/views/options/optimize/: the Optimise control for the FSRS section (progress, cancel, result with old and new log loss, Save) mounted in the options view's FSRS section (shared, one line); strings in src/ui/i18n/{en,de}/optimize.json.<br>Record AS-007: runtime on DS-04 per profile in CI engines and an estimate for 100k reviews in the report (and docs/perf/fsrs-optimizer.md). |
+| Write set | `src/domain/scheduler/fsrs/optimize/`, `src/worker/services/fsrsOptimize.ts`, `src/worker/rpc/methods/fsrsOptimize.ts`, `src/ui/views/options/optimize/`, `src/ui/i18n/en/optimize.json`, `src/ui/i18n/de/optimize.json`, `tests/integration/fsrs/optimize.test.ts`, `tests/e2e/options-optimize.spec.ts`, `docs/perf/fsrs-optimizer.md` |
+| Shared files (§3.7) | src/ui/views/options/index.tsx (mount the Optimise control in the FSRS section next to FsrsSwitch; one line and its import) |
+| Must not change | src/domain/scheduler/fsrs/ outside optimize/ (the scheduler and simulate.ts are used, not changed); src/worker/rpc/methods/fsrs.ts and src/worker/services/fsrsStates.ts; src/worker/services/presets.ts (save through presets.save); tests/fixtures/ds04/ and tools/gen-ds04/ (DS-04 is fixed; D-26); package.json (no new dependency) |
+| Dependencies | IU-045 (hard), IU-023 (hard) |
+| Fixed decisions | Own TypeScript optimiser in src/domain/scheduler/fsrs/optimize/, no WebAssembly (the CSP has no 'wasm-unsafe-eval') and no new dependency. FSRS-6 with 21 parameters; results are clamped to the FSRS-6 bounds and saved as `fsrsParams6` (D-37). AS-007 acceptance: on DS-04 the optimised log loss is lower than the defaults' and within the tolerance of the generating parameters' loss; the tolerance and runtimes are recorded. The optimiser never saves by itself; the user confirms and the UI saves through presets.save (undoable). |
+| Developer discretion | Optimiser schedule (epochs, batch size, learning rate) within the runtime budget; The tolerance value (justified in the report); Whether to show the review count used |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
 #### IU-050 Release 1 verification: journeys, performance, privacy, accessibility
-Status: Draft · Spec v0.12 · Plan v1.3 · Phase P3 · EP-09 · Size L · Step P3.2 · Parallel-safe with: —
+Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size L · Step P3.2 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
-| Objective | The release-1 build passes the E2E journeys of all workflows, the performance budgets on DS-06, the privacy and accessibility checks, the bundle budget and the coverage thresholds. |
-| Traceability | WF-01, WF-02, WF-03, WF-05, WF-06, WF-07, NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-005, NFR-PERF-006, NFR-PERF-007, NFR-PRIV-001, NFR-A11Y-001, NFR-MAINT-001, FR-111, §13.3 Lighthouse performance budget and installable check (moved from IU-004 in plan v1.2), TC-080, TC-081, TC-082, TC-093, SC-1, SC-2, SC-3 |
-| Test-first sequence | 1. TC-080 (nfr) TC-080…TC-082: performance budgets on DS-06 in CI engines; owner's iPhone run via the bench page recorded — red: budgets not measured · 2. TC-093 (e2e) TC-093: no request leaves the origin during a full study session with DS-03 decks containing remote images — red: privacy test missing · 3. TC-241 (e2e) Journey suite WF-01…WF-07 on three engines — red: suite missing · 4. TC-242 (e2e) axe on every screen in both languages and themes; Lighthouse reports the app as installable; manual screen-reader pass documented — red: a11y suite missing |
-| Acceptance criteria | **AC-IU-050-1** (NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-007, TC-080) → TC-080: Given DS-06, when the performance suite runs, then every budget is met in CI and the iPhone figures are recorded.<br>**AC-IU-050-2** (NFR-PRIV-001, TC-093) → TC-093: Given a full study session, when requests are recorded, then all stay on the origin.<br>**AC-IU-050-3** (SC-1, SC-2, SC-3) → TC-241: Given the release candidate, when the journey suite runs, then all journeys pass on three engines.<br>**AC-IU-050-4** (FR-111, NFR-A11Y-001, NFR-PERF-005, NFR-MAINT-001) → TC-242: Given the release candidate, when axe, Lighthouse, bundle and coverage checks run, then no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip, coverage thresholds met. |
-| Write set | `tests/e2e/journeys/`, `tests/perf/`, `docs/perf/release-1.md` |
-| Must not change | Modules owned by other packages unless listed in the write set |
+| Objective | The release-1 build passes the E2E journeys of all workflows on three engines, the performance budgets on DS-06, the privacy check, the accessibility checks in both languages and themes, the Lighthouse installable and performance check, the bundle budget and the coverage thresholds; the results are written to docs/perf/release-1.md. |
+| Traceability | WF-01, WF-02, WF-03, WF-05, WF-06, WF-07, NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-005, NFR-PERF-006, NFR-PERF-007, NFR-PRIV-001, NFR-A11Y-001, NFR-MAINT-001, FR-111, §13.3 Lighthouse performance budget and installable check (moved from IU-004 in plan v1.2), TC-080, TC-081, TC-082, TC-093, SC-1, SC-2, SC-3, SC-4 |
+| Test-first sequence | 1. TC-080 (nfr) TC-080…TC-082 in the perf project on DS-06: answer latency p95 (NFR-PERF-001), cold start to deck list (NFR-PERF-002), CSV import and backup restore throughput (NFR-PERF-004), peak memory during backup and restore where the engine reports it (NFR-PERF-006), statistics screen within 1 s (NFR-PERF-007); the bench page lets the owner record the iPhone figures — red: budgets not measured · 2. TC-093 (e2e) No request leaves the origin during a full study session with DS-03 decks containing remote images, audio and CSS urls (all requests recorded; only same-origin URLs) — red: privacy test missing · 3. TC-241 (e2e) Journey suite WF-01, WF-02, WF-03, WF-05, WF-06, WF-07 end to end on Chromium, Firefox and WebKit — red: suite missing · 4. TC-242 (e2e) axe on every screen and dialog in en and de and in light and dark; Lighthouse reports the app installable and within the performance budget; the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented — red: a11y suite missing |
+| Acceptance criteria | **AC-IU-050-1** (NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-006, NFR-PERF-007, TC-080) → TC-080: Given DS-06, when the performance suite runs, then every budget is met in the CI engines and the iPhone figures are recorded.<br>**AC-IU-050-2** (NFR-PRIV-001, TC-093) → TC-093: Given a full study session, when requests are recorded, then all stay on the origin.<br>**AC-IU-050-3** (SC-1, SC-2, SC-3) → TC-241: Given the release candidate, when the journey suite runs, then all journeys pass on three engines.<br>**AC-IU-050-4** (FR-111, NFR-A11Y-001, NFR-PERF-005, NFR-MAINT-001) → TC-242: Given the release candidate, when axe, Lighthouse, bundle and coverage checks run, then there are no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip and the coverage thresholds are met. |
+| Implementation steps | tests/e2e/journeys/: one spec per workflow (WF-01 study, WF-02 add and edit, WF-03 import and export, WF-05 backup and restore, WF-06 browse and bulk edit, WF-07 settings and statistics), using the screens only (seeding through window.__recall only where a workflow starts from data).<br>tests/e2e/privacy.spec.ts (TC-093): record every request of the page, workers and the service worker during a study session over DS-03 decks; assert same origin.<br>tests/e2e/a11y/: axe over every route and the main dialogs in en/de × light/dark (theme and language through the settings of IU-052).<br>tests/perf/release/: bench page and specs for TC-080…TC-082 on DS-06 (generator of IU-015), run by `npm run perf`; figures to docs/perf/release-1.md together with the owner's iPhone run.<br>scripts/check-bundle.mjs (initial JS gzip budget from the build manifest) and coverage thresholds for src/domain/{scheduler,template,search,backup,csv} in vitest.config.ts; Lighthouse CI step in .github/workflows/ci.yml with the installable and performance assertions (shared).<br>docs/perf/release-1.md: all results, the manual VoiceOver pass and open findings. |
+| Write set | `tests/e2e/journeys/`, `tests/e2e/privacy.spec.ts`, `tests/e2e/a11y/`, `tests/perf/release/`, `scripts/check-bundle.mjs`, `scripts/check-bundle.test.ts`, `docs/perf/release-1.md` |
+| Shared files (§3.7) | package.json (scripts: bundle check in `check`, Lighthouse devDependency if used); vitest.config.ts (coverage thresholds); .github/workflows/ci.yml (bundle, coverage and Lighthouse steps); playwright.config.ts (only if the perf project needs the release bench) |
+| Must not change | Application code under src/: a failing budget or journey is a finding for the owning package, reported, not fixed here unless a one-line fix is agreed; Existing tests (never weaken, skip or delete) |
 | Dependencies | IU-022 (hard), IU-032 (hard), IU-038 (hard), IU-039 (hard), IU-044 (hard), IU-045 (hard), IU-047 (hard), IU-048 (hard), IU-049 (hard), IU-052 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Internal structure and layout |
+| Fixed decisions | Budgets as in spec §6.1 (NFR-PERF-001…007) on DS-06; CI engines prove them, the owner's iPhone run is recorded, not gated (SC-4). This package adds tests, checks and reports only; findings go to follow-up fixes with the owner's approval. Firefox and WebKit run in CI; local runs use Chromium only (CLAUDE.md). |
+| Developer discretion | Journey granularity within each workflow; Lighthouse tooling (CLI or the CI action) within the licence check; Bench page design |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
 #### IU-051 Release 1 readiness: real devices, name, tag deploy
-Status: Blocked · Spec v0.12 · Plan v1.3 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
+Status: Blocked · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
 | Objective | The owner runs the iOS real-device checklist, the product name is set, deployment switches to release tags, and v1.0.0 is tagged. |
 | Traceability | TC-073, TC-074, TC-075, SC-5, OQ-002, D-27, D-31, §13.3 |
 | Test-first sequence | 1. TC-073 (manual) TC-073…TC-075 real-device checklist on iPhone and iPad (owner) — red: not yet run · 2. TC-243 (ci) Deploy workflow runs only for v* tags; main merges no longer deploy — red: deploy still on main |
-| Acceptance criteria | **AC-IU-051-1** (SC-5, TC-073) → TC-073: Given the release candidate on the reference iPhone and an iPad, when the owner runs the checklist, then every item passes and the signed checklist is committed.<br>**AC-IU-051-2** (D-31, §13.3) → TC-243: Given the release workflow, when a v1.0.0 tag is pushed, then only then is the site deployed; manifest and About show the chosen name. |
-| Write set | `docs/release/`, `.github/workflows/deploy.yml`, `public/manifest.webmanifest`, `public/icons/` |
-| Must not change | Modules owned by other packages unless listed in the write set |
+| Acceptance criteria | **AC-IU-051-1** (SC-5, TC-073) → TC-073: Given the release candidate on the reference iPhone and an iPad, when the owner runs the checklist, then every item passes and the signed checklist is committed.<br>**AC-IU-051-2** (D-31, §13.3) → TC-243: Given the release workflow, when a v1.0.0 tag is pushed, then only then is the site deployed; manifest, page title, About and the strings show the chosen name. |
+| Implementation steps | docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.<br>Product name (OQ-002): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.<br>.github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.<br>Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it). |
+| Write set | `docs/release/`, `.github/workflows/deploy.yml`, `public/manifest.webmanifest`, `public/icons/`, `tests/ci/deploy-trigger.test.ts` |
+| Shared files (§3.7) | index.html (title); src/ui/i18n/{en,de}/*.json (only the product name) |
+| Must not change | Application behaviour; The CI workflow other than what TC-243 needs |
 | Dependencies | IU-050 (hard) |
-| Fixed decisions | ADR-010; Spec rules referenced in Traceability |
-| Developer discretion | Internal structure and layout |
-| Completion criterion | DoD-default. |
-| Open items | OQ-002 (blocking) |
+| Fixed decisions | Deploy only from v* tags from release 1 on (D-31). The product name comes from the owner (OQ-002, D-27). |
+| Developer discretion | Checklist layout |
+| Completion criterion | DoD-default; v1.0.0 tagged and deployed. |
+| Open items | OQ-002 (blocking): product name and branding |
 
 ### 5.5 After release 1
 
@@ -1359,18 +1374,23 @@ Existing spec tests (TC-001…TC-100) are used under their own ids in the packag
 | TC-231 | card.info returns the card, its note summary, the revlog newest first, the FSRS memory state and the retrievability now (null without a memory state); unknown card → NOT_FOUND | integration | IU-047 |
 | TC-232 | Find and replace (plain, regex, match case) in chosen fields or all fields of the selected notes: only matching fields change, derived fields are recomputed, an invalid regex is VALIDATION, and one undo restores everything | integration | IU-047 |
 | TC-233 | Reset/forget (new queue, position at the end or restored, optional counts reset), reposition new cards (start, step, randomise, shift others) and set due date ("0", "1-7", "3!" also sets the interval) per Anki semantics; each is one undoable command | integration | IU-047 |
-| TC-234 | stats.get for deck and collection scope equals values computed from fixtures | integration | IU-048 |
-| TC-235 | Statistics screen renders all panels for DS-02; chart code is a separate chunk not in the initial bundle | e2e | IU-048 |
-| TC-236 | Create a backup, restore it, download it; the reminder banner appears after 30 days (injected clock) | e2e | IU-049 |
-| TC-237 | settings.get/set persist; theme and language changes apply immediately; collection options reach the scheduler | integration | IU-052 |
-| TC-238 | Wipe with typed confirmation deletes recall-<id>, recall-backups, recall-meta and data caches; the app restarts empty | e2e | IU-052 |
-| TC-239 | \( \) and \[ \] render as SVG offline in the shadow root; MathJax is not part of the initial bundle | e2e | IU-038 |
-| TC-240 | fsrs.optimize on DS-04 recovers parameters with log loss not worse than the generating parameters' loss + tolerance; progress and cancel work | integration | IU-039 |
-| TC-241 | Journey suite WF-01…WF-07 on three engines | e2e | IU-050 |
-| TC-242 | axe on every screen in both languages and themes; Lighthouse reports the app as installable; manual screen-reader pass documented | e2e | IU-050 |
+| TC-234 | stats.get {deckId?, range} on a seeded fixture with a known revlog: today (studied, time, again, correct % young/mature), forecast per day over the range, reviews per day by type, card counts by state and the interval and ease/difficulty buckets equal hand-computed values for a deck subtree (home deck of filtered cards) and for the collection; no revlog read; invalid range → VALIDATION, unknown deck → NOT_FOUND | integration | IU-048 |
+| TC-235 | Statistics screen for DS-02: scope picker (collection and a deck), range switch (1 month, 3 months, 1 year) and every panel render with text alternatives; the chart chunk is requested only when the screen opens and is not in the initial bundle; axe clean in light and dark | e2e | IU-048 |
+| TC-236 | Backups screen: create a backup, see it listed, download it, restore it (confirmation; the restore of IU-016 runs); run Check collection and Check media and see their reports; the reminder banner appears when no backup file was saved for 30 days and leads to saving one; axe clean | e2e | IU-049 |
+| TC-237 | settings.get returns the app settings and the collection options with defaults; settings.set validates and persists partial changes (VALIDATION for unknown keys and out-of-range values); a changed learn-ahead limit and next-day hour reach the queue and the rollover; settings survive a backup and restore | integration | IU-052 |
+| TC-238 | Settings screen: theme and language persist across a reload; storage shows persistence and usage; wipe requires the typed confirmation, then deletes recall-<id>, recall-backups, recall-meta and the user-data caches, and the app restarts empty with the welcome card; axe clean in both themes | e2e | IU-052 |
+| TC-239 | Cards with \( \) and \[ \] render as SVG in the shadow root offline (network blocked) in review, preview and the template editor; a card without math loads no MathJax chunk; the initial bundle is unchanged (MathJax is its own chunk) | e2e | IU-038 |
+| TC-240 | fsrs.optimize on each DS-04 profile: the optimised parameters' log loss is lower than the default parameters' and not worse than the generating parameters' loss plus the tolerance; progress events arrive and cancel ends the run with CANCELLED and nothing saved; too few reviews → VALIDATION; runtime per profile recorded | integration | IU-039 |
+| TC-241 | Journey suite WF-01, WF-02, WF-03, WF-05, WF-06, WF-07 end to end on Chromium, Firefox and WebKit | e2e | IU-050 |
+| TC-242 | axe on every screen and dialog in en and de and in light and dark; Lighthouse reports the app installable and within the performance budget; the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented | e2e | IU-050 |
 | TC-243 | Deploy workflow runs only for v* tags; main merges no longer deploy | ci | IU-051 |
 | TC-244 | Field editor isolation (D-51): field HTML with <script>, event handlers, javascript: and remote URLs, iframes, forms and style elements is cleaned by the rich-text profile before it enters the editor and again on save; the editable area is in a closed shadow root; page and card CSS do not reach it | component | IU-042 |
 | TC-245 | The review screen's Card info link (browse?q=cid:N&info=1) opens the card info dialog; it also opens from the selection; find and replace, reset and set due run from the action menu; axe clean | e2e | IU-047 |
+| TC-246 | media.check lists missing files (with note ids) and unused files; media.deleteUnused deletes only still-unused files after an automatic backup | integration | IU-049 |
+| TC-247 | Settings store and screen: theme (data-theme, nightMode on cards), language override, show intervals, show remaining counts and timebox on the review screen, `?` opens the shortcut reference | component | IU-052 |
+| TC-248 | Math module: inline and display TeX to SVG; \href, \class, \style, \cssId, \unicode, \require and unknown macros create no link, attribute or request; code and pre are left alone | unit | IU-038 |
+| TC-249 | Optimiser core: training set rules, FSRS-6 forward pass equal to ts-fsrs, gradient against finite differences, parameter bounds | unit | IU-039 |
+| TC-250 | Deck options Optimise: progress, old and new log loss, save on confirmation only, cancel; axe clean | e2e | IU-039 |
 
 ## 7. Additions to the specification (applied in spec v0.10)
 
@@ -1426,6 +1446,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.4 | 0.19 | 2026-12-18 | P1 done (27 packages). P2 packages IU-041…IU-047 refined to full detail against the merged code and set Ready: implementation steps, negative cases, concrete must-not-change lists and fixed decisions. Owner decisions D-51 (field editor in a closed shadow root with a DOMPurify rich-text profile; new TC-244), D-52 (tags as string[]), D-53 (card info as a Browser dialog; new TC-245). IU-044 keeps both screens in views/notetypes/ and previews unsaved templates with the pure engine in the page; IU-046 registers browse.bulk actions and Browser extras per file so IU-047 adds its own; IU-047 changes only the Card info link of the review screen. API-005, API-008, API-017 and API-025 named in spec v0.19. Prompts for IU-041…IU-047 | IU-041…IU-047 | Owner request after P1 |
 | 1.5 | 0.20 | 2026-12-19 | IU-041, IU-045, IU-043 and IU-042 done (PRs #43…#46); their interpretations confirmed as spec D-54…D-57. IU-041's fixed decision on new-card positions follows D-54 (one position per note, as BR-062 now says) | IU-041, IU-042, IU-043, IU-045 | Implementation reports of IU-041, IU-045, IU-043, IU-042 |
 | 1.6 | 0.22 | 2026-12-19 | IU-044, IU-046 and IU-047 done (PRs #48…#50), so all P2 packages are done; their interpretations confirmed as spec D-59…D-61, owner decisions on IU-047 as D-58 (`originalPosition` on cards, reset one position per card, set due logs type 5). IU-047 changed `src/domain/model/types.ts` and `src/worker/store/repo/extra.ts` for D-58, outside its write set, by owner decision. The TC-244 timing fix (PR #51) is test-only. PLAN STATUS updated | IU-044, IU-046, IU-047 | Implementation reports of IU-044, IU-046, IU-047 |
+| 1.7 | 0.23 | 2026-12-19 | P3 packages IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 refined to full detail against the merged code and set Ready (IU-051 stays Blocked by OQ-002): implementation steps, shared files, merge order, concrete must-not-change lists and fixed decisions. FR-054 (Check media, previously in no package) joins IU-049; FR-008 (storage usage) moves from IU-049 to IU-052 (Settings › Storage, as FR-008 says); new tests TC-246…TC-250; owner decisions recorded as spec D-62; spec v0.23 adds API-026 `collection.wipe` and the shapes of API-010 and API-024 | IU-038, IU-039, IU-048, IU-049, IU-050, IU-052 | Owner request: prompts for P3 |
 
 ---
 
