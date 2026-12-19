@@ -24,7 +24,8 @@ describe('notetypes.list', () => {
     expect(result.map((nt) => nt.name)).toEqual([...result.map((nt) => nt.name)].sort((a, b) => a.localeCompare(b)));
     expect(result.find((nt) => nt.name === 'Basic')).toMatchObject({ type: 0, fields: ['Front', 'Back'] });
     expect(result.find((nt) => nt.name === 'Cloze')).toMatchObject({ type: 1, fields: ['Text', 'Back Extra'] });
-    expect(Object.keys(result[0] ?? {}).sort()).toEqual(['fields', 'id', 'name', 'type']);
+    // IU-043 adds the note count (FR-035).
+    expect(Object.keys(result[0] ?? {}).sort()).toEqual(['fields', 'id', 'name', 'notes', 'type']);
   });
 
   it('rejects params that are not an object', async () => {
