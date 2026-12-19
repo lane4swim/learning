@@ -1,0 +1,55 @@
+/* Browser extras (IU-047): card info and the scheduling dialogs. */
+.dialog:has(.extras-card-info) {
+  width: min(44rem, 100%);
+}
+
+.extras-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.extras-facts dt {
+  color: var(--color-text-muted);
+}
+
+.extras-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.extras-history {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.extras-history caption {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+  text-align: start;
+}
+
+.extras-history th,
+.extras-history td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: start;
+}
+
+.extras-history__wrap {
+  overflow-x: auto;
+}
+
+.extras-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
+.extras-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
