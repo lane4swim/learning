@@ -1,0 +1,99 @@
+/* Settings screen (SCR-013). Inputs and touch targets follow §10.9 (16 px, 44 px). */
+.settings__sections {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.settings__group {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.settings__group h3 {
+  margin: 0;
+}
+
+.settings__group p {
+  margin: 0;
+}
+
+.settings__group--danger {
+  border-color: var(--color-danger);
+}
+
+.settings__fieldset {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings__fieldset legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.settings__field {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.settings__field label {
+  font-weight: 600;
+}
+
+.settings__field input,
+.settings__field select,
+.settings__wipe input {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.settings__field input {
+  width: 8rem;
+}
+
+.settings__check {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+.settings__check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.settings__hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.settings__error {
+  color: var(--color-danger);
+}
+
+.settings__wipe {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.settings__wipe p {
+  margin: 0;
+}

@@ -35,7 +35,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --color-bg: #111827;
     --color-surface: #1f2937;
     --color-text: #e5e7eb;
@@ -46,6 +46,19 @@
     --color-accent-soft: #24364f;
     --color-focus: #93c5fd;
   }
+}
+
+/* The dark theme chosen in Settings (IU-052); same values as the block above. */
+:root[data-theme='dark'] {
+  --color-bg: #111827;
+  --color-surface: #1f2937;
+  --color-text: #e5e7eb;
+  --color-text-muted: #a3acb9;
+  --color-border: #374151;
+  --color-accent: #9db9e8;
+  --color-accent-text: #0b1220;
+  --color-accent-soft: #24364f;
+  --color-focus: #93c5fd;
 }
 
 @media (prefers-reduced-motion: reduce) {

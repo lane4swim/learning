@@ -10,13 +10,22 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --count-new: #93c5fd;
     --count-learn: #fca5a5;
     --count-review: #86efac;
     --color-danger: #fca5a5;
     --color-danger-text: #0b1220;
   }
+}
+
+/* The dark theme chosen in Settings (IU-052); same values as the block above. */
+:root[data-theme='dark'] {
+  --count-new: #93c5fd;
+  --count-learn: #fca5a5;
+  --count-review: #86efac;
+  --color-danger: #fca5a5;
+  --color-danger-text: #0b1220;
 }
 
 .view__header {
