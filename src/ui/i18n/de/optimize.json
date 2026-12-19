@@ -1,0 +1,19 @@
+{
+  "button": "Parameter optimieren",
+  "hint": "Passt die FSRS-Parameter dieser Voreinstellung an den Wiederholungsverlauf ihrer Karten an. Es ändert sich nichts, bis Sie das Ergebnis übernehmen.",
+  "dirty": "Speichern oder verwerfen Sie Ihre Änderungen vor dem Optimieren.",
+  "tooFew": "Zum Optimieren sind mindestens {min, number} Wiederholungen nötig; die Karten dieser Voreinstellung haben {reviews, number}.",
+  "running": "FSRS-Parameter werden optimiert",
+  "preparing": "Wiederholungsverlauf wird gelesen…",
+  "percent": "{value} % erledigt",
+  "cancel": "Abbrechen",
+  "resultTitle": "Optimierte Parameter",
+  "reviews": "Berechnet aus {reviews, number} Wiederholungen.",
+  "current": "Log-Loss, aktuelle Parameter",
+  "optimised": "Log-Loss, optimierte Parameter",
+  "defaults": "Log-Loss, Standardparameter",
+  "lowerIsBetter": "Je niedriger der Log-Loss, desto besser sagen die Parameter Ihre Antworten voraus.",
+  "keep": "Aktuelle behalten",
+  "use": "Parameter übernehmen",
+  "saved": "Optimierte Parameter gespeichert."
+}
