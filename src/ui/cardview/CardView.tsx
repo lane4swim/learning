@@ -35,6 +35,8 @@ export interface CardViewProps {
 const defaultMediaUrl = (name: string) => `${import.meta.env.BASE_URL}media/${encodeURIComponent(name)}`;
 const SOUND = /\[sound:([^\]]+)\]/g;
 const TYPE_SLOT = /\[\[type:[^\]]*\]\]/g;
+/** FR-064: a math delimiter loads the MathJax chunk (IU-038). */
+const MATH_DELIMITER = /\\\(|\\\[/;
 let views = 0;
 
 function isTyping(target: EventTarget | null): boolean {
@@ -169,6 +171,16 @@ export function CardView(props: CardViewProps) {
     const noteCss = doc.createElement('style');
     noteCss.textContent = scoped.css;
     shadow.replaceChildren(base, noteCss, root);
+    let current = true;
+    if (MATH_DELIMITER.test(root.textContent)) {
+      import('./math/mathjax')
+        .then(({ typesetMath }) => {
+          if (current) typesetMath(root, shadow);
+        })
+        .catch((error: unknown) => {
+          console.error('Math rendering failed', error);
+        });
+    }
 
     const faces = [scoped.fontFaces, content.fontFaces].filter((f) => f !== '').join('\n');
     let fonts: HTMLStyleElement | null = null;
@@ -197,6 +209,7 @@ export function CardView(props: CardViewProps) {
     };
     doc.addEventListener('keydown', onKey);
     return () => {
+      current = false;
       doc.removeEventListener('keydown', onKey);
       unsubscribe();
       audio.stop();
