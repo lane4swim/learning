@@ -1,0 +1,19 @@
+{
+  "button": "Optimise parameters",
+  "hint": "Fits this preset's FSRS parameters to the review history of its cards. Nothing changes until you choose to use the result.",
+  "dirty": "Save or discard your changes before optimising.",
+  "tooFew": "Optimising needs at least {min, number} reviews; the cards of this preset have {reviews, number}.",
+  "running": "Optimising FSRS parameters",
+  "preparing": "Reading the review history…",
+  "percent": "{value} % done",
+  "cancel": "Cancel",
+  "resultTitle": "Optimised parameters",
+  "reviews": "Computed from {reviews, number} reviews.",
+  "current": "Log loss, current parameters",
+  "optimised": "Log loss, optimised parameters",
+  "defaults": "Log loss, default parameters",
+  "lowerIsBetter": "A lower log loss means the parameters predict your answers better.",
+  "keep": "Keep current",
+  "use": "Use parameters",
+  "saved": "Optimised parameters saved."
+}
