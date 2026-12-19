@@ -1,5 +1,5 @@
-# Recall (working title) — Implementation Plan v1.5
-Based on Specification v0.20 (`docs/specification.md`) · 2026-12-19 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Recall (working title) — Implementation Plan v1.6
+Based on Specification v0.22 (`docs/specification.md`) · 2026-12-19 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -109,12 +109,12 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3) and all P2 packages (plan v1.4). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Recall — plan v1.4 (spec v0.19) — 2026-12-18
-Packages: 42 total · Ready 7 · Draft 6 · Blocked 2 · Done 27 (IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037, IU-040)
+PLAN STATUS — Recall — plan v1.6 (spec v0.22) — 2026-12-19
+Packages: 42 total · Ready 0 · Draft 6 · Blocked 2 · Done 34 (P0, P1 and P2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037, IU-040…IU-047)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 171/171
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: P2 starts with IU-041 (critical path) and IU-045 (step P2.1, parallel); then IU-042 and IU-043; then IU-044 and IU-046; then IU-047. Prompts in docs/prompts/. The owner's informal iPhone check of the P1 build is still open. P3 packages are refined in a later plan revision
+Next step: P2 is implemented (PRs #43…#50). Its exit needs the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build (the informal iPhone check of the P1 build is also still open). Then a plan revision refines the P3 packages (IU-038, IU-039, IU-048, IU-049, IU-052, then IU-050) to full detail against the merged code. Follow-ups from P2: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions
 ```
 
 ## 4. Plan overview
@@ -914,7 +914,7 @@ Status: Done (PR #45) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M 
 | Open items | None |
 
 #### IU-044 Note types and template editor screens
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step P2.3 · Parallel-safe with: IU-046
+Status: Done (PR #48) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step P2.3 · Parallel-safe with: IU-046
 
 | Field | Content |
 |---|---|
@@ -950,7 +950,7 @@ Status: Done (PR #44) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-05 · Size M 
 | Open items | None |
 
 #### IU-046 Browser: search, list and bulk actions
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size L · Step P2.3 · Parallel-safe with: IU-044
+Status: Done (PR #49) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size L · Step P2.3 · Parallel-safe with: IU-044
 
 | Field | Content |
 |---|---|
@@ -968,7 +968,7 @@ Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size L · Step 
 | Open items | None |
 
 #### IU-047 Browser extras: card info, find and replace, reset and reposition
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size M · Step P2.4 · Parallel-safe with: —
+Status: Done (PR #50) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size M · Step P2.4 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -1425,6 +1425,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.3 | 0.12 | 2026-12-18 | IU-006 done (PR #9). Gaps found while writing the P1 prompts: IU-033 calls collection.open at start and owns its strings (app.json) and src/main.tsx wiring; IU-032 adds the /about route (spec v0.12); IU-037 cleans SVG files with an own allowlist sanitiser (no DOM in workers) and reads media for the service worker through src/worker/store/media-read.ts; IU-014, IU-016 and IU-034 get their IndexedDB code under src/worker/store/ (backups.ts, restore.ts, repo/cursor.ts); package.json, tsconfig.node.json and playwright.config.ts listed as shared files where a package needs a dependency, a tools/ folder or a perf project. Prompts for IU-033 and all P1 packages | IU-006, IU-010, IU-012, IU-014, IU-015, IU-016, IU-023, IU-031, IU-032, IU-033, IU-034, IU-035, IU-037, IU-040 | Prompt drafting for P0 exit and P1 |
 | 1.4 | 0.19 | 2026-12-18 | P1 done (27 packages). P2 packages IU-041…IU-047 refined to full detail against the merged code and set Ready: implementation steps, negative cases, concrete must-not-change lists and fixed decisions. Owner decisions D-51 (field editor in a closed shadow root with a DOMPurify rich-text profile; new TC-244), D-52 (tags as string[]), D-53 (card info as a Browser dialog; new TC-245). IU-044 keeps both screens in views/notetypes/ and previews unsaved templates with the pure engine in the page; IU-046 registers browse.bulk actions and Browser extras per file so IU-047 adds its own; IU-047 changes only the Card info link of the review screen. API-005, API-008, API-017 and API-025 named in spec v0.19. Prompts for IU-041…IU-047 | IU-041…IU-047 | Owner request after P1 |
 | 1.5 | 0.20 | 2026-12-19 | IU-041, IU-045, IU-043 and IU-042 done (PRs #43…#46); their interpretations confirmed as spec D-54…D-57. IU-041's fixed decision on new-card positions follows D-54 (one position per note, as BR-062 now says) | IU-041, IU-042, IU-043, IU-045 | Implementation reports of IU-041, IU-045, IU-043, IU-042 |
+| 1.6 | 0.22 | 2026-12-19 | IU-044, IU-046 and IU-047 done (PRs #48…#50), so all P2 packages are done; their interpretations confirmed as spec D-59…D-61, owner decisions on IU-047 as D-58 (`originalPosition` on cards, reset one position per card, set due logs type 5). IU-047 changed `src/domain/model/types.ts` and `src/worker/store/repo/extra.ts` for D-58, outside its write set, by owner decision. The TC-244 timing fix (PR #51) is test-only. PLAN STATUS updated | IU-044, IU-046, IU-047 | Implementation reports of IU-044, IU-046, IU-047 |
 
 ---
 
