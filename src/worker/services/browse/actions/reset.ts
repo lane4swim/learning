@@ -2,9 +2,9 @@
 // cards go back to the new queue: out of a filtered deck, interval and ease cleared, the FSRS
 // memory state removed, and a manual revlog entry (ease 0, ivl 0) marks the reset, which the FSRS
 // history (BR-039) and the introduced count (BR-071) read. With restorePosition (default, as in
-// Anki) a card goes back to the original position it had before it left the new queue, if one is
-// stored (extra.originalPosition, written by setDue); otherwise to the end of the new queue, one
-// position per note (D-42). resetCounts also sets reps and lapses to 0. One undoable command.
+// Anki) a card goes back to its original position (`originalPosition`, D-58) if it has one;
+// otherwise it goes to the end of the new queue, one position per card as in Anki (D-58).
+// resetCounts also sets reps and lapses to 0. One undoable command.
 import type { Card, CollectionConfig, DailyStats, MetaRecord, RevlogEntry } from '../../../../domain/model/types';
 import { applyAnswer, revlogDay } from '../../../../domain/stats/aggregate';
 import { createReader, createRepo } from '../../../store/repo';
@@ -33,16 +33,6 @@ export function validate(args: unknown): ResetArgs {
   return { restorePosition: flag(record, 'restorePosition', true), resetCounts: flag(record, 'resetCounts', false) };
 }
 
-/** The card without the stored original position (and without an empty `extra`). */
-function withoutPosition(card: Card): Card {
-  if (card.extra?.originalPosition === undefined) return card;
-  const rest = { ...card.extra };
-  delete rest.originalPosition;
-  const next: Card = { ...card, extra: rest };
-  if (Object.keys(rest).length === 0) delete next.extra;
-  return next;
-}
-
 export async function run(bulk: BulkRun, args: ResetArgs): Promise<number> {
   const { ctx, nowMs } = bulk;
   const db = await collectionDb(ctx.services);
@@ -57,24 +47,20 @@ export async function run(bulk: BulkRun, args: ResetArgs): Promise<number> {
     const meta: MetaRecord | undefined = await repo.get('meta', 'config');
     const current = (meta?.value as CollectionConfig | undefined) ?? config;
     let nextPos = current.nextPos;
-    const positions = new Map<number, number>();
-    const endPosition = (nid: number): number => {
-      let position = positions.get(nid);
-      if (position === undefined) {
-        position = nextPos;
-        nextPos += 1;
-        positions.set(nid, position);
-      }
-      return position;
-    };
 
     const revlogIds = await repo.nextIds('revlog', nowMs, cards.length);
     for (const [i, card] of cards.entries()) {
-      const stored = card.extra?.originalPosition;
-      const due = args.restorePosition && typeof stored === 'number' ? stored : endPosition(card.nid);
+      const stored = card.originalPosition;
+      let due: number;
+      if (args.restorePosition && stored !== undefined) {
+        due = stored;
+      } else {
+        due = nextPos;
+        nextPos += 1;
+      }
       const home = card.odid !== 0 ? card.odid : card.did;
       const next: Card = {
-        ...withoutPosition(card),
+        ...card,
         did: home,
         odid: 0,
         odue: 0,
@@ -87,6 +73,7 @@ export async function run(bulk: BulkRun, args: ResetArgs): Promise<number> {
         ...(args.resetCounts ? { reps: 0, lapses: 0 } : {}),
       };
       delete next.fsrs;
+      delete next.originalPosition;
       undo.before('cards', card.id, card);
       await repo.save('cards', next, nowMs);
 

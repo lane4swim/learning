@@ -207,6 +207,8 @@ export interface Card extends WithExtra {
   flags: number;
   /** Anki: cards.data JSON. */
   fsrs?: { s: number; d: number; dr?: number; lrt?: number };
+  /** Queue position before the card left the new queue (Anki: cards.data `pos`, D-58). */
+  originalPosition?: number;
 }
 
 export interface RevlogEntry extends WithExtra {

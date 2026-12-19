@@ -82,6 +82,7 @@ export const KNOWN_KEYS: { readonly [S in StoreName]: readonly string[] } = {
     'odid',
     'flags',
     'fsrs',
+    'originalPosition',
   ],
   revlog: ['id', 'cid', 'ease', 'ivl', 'lastIvl', 'factor', 'time', 'type'],
   dailyStats: [

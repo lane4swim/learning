@@ -1,7 +1,7 @@
 // TC-233 (AC-IU-047-3; FR-094, API-017): browse.bulk reset (forget), reposition and setDue with
-// Anki's semantics. Reset puts cards back into the new queue at the end (one position per note,
-// D-42) or at their stored original position, optionally resetting reps and lapses, takes them
-// out of a filtered deck and logs a manual revlog entry; reposition renumbers selected new cards
+// Anki's semantics. Reset puts cards back into the new queue at the end (one position per card,
+// as in Anki, D-58) or at their original position, optionally resetting reps and lapses, takes
+// them out of a filtered deck and logs a manual revlog entry; reposition renumbers selected new cards
 // (start, step, randomise, shift the others); set due date takes "0", "1-7" or "3!" ("!" also
 // sets the interval) and logs a rescheduled entry. Each run is one undoable command.
 import 'fake-indexeddb/auto';
@@ -115,14 +115,14 @@ afterEach(() => {
 });
 
 describe('TC-233 reset (forget)', () => {
-  it('puts cards at the end of the new queue, one position per note, and logs a manual entry', async () => {
+  it('puts cards at the end of the new queue, one position per card, and logs a manual entry', async () => {
     const affected = await undoable('reset', [501, 502, 601], { restorePosition: false }, async () => {
       const a = await card(501);
       expect(a).toMatchObject({ type: 0, queue: 0, due: 10, ivl: 0, factor: 0, left: 0, reps: 5, lapses: 2 });
       expect(a.fsrs).toBeUndefined();
-      expect(await card(502)).toMatchObject({ type: 0, queue: 0, due: 10 });
-      expect(await card(601)).toMatchObject({ type: 0, queue: 0, due: 11, did: 30, odid: 0, odue: 0 });
-      expect((await config(services)).nextPos).toBe(12);
+      expect(await card(502)).toMatchObject({ type: 0, queue: 0, due: 11 });
+      expect(await card(601)).toMatchObject({ type: 0, queue: 0, due: 12, did: 30, odid: 0, odue: 0 });
+      expect((await config(services)).nextPos).toBe(13);
       const log = (await revlog()).sort((x, y) => x.cid - y.cid);
       expect(log.map((r) => [r.cid, r.type, r.ease, r.ivl, r.lastIvl, r.time])).toEqual([
         [501, 4, 0, 0, 10, 0],
@@ -143,11 +143,12 @@ describe('TC-233 reset (forget)', () => {
 
   it('restores the original position a card had before set due date took it out of the new queue', async () => {
     await bulk('setDue', [502], { days: '5' });
-    expect(await card(502)).toMatchObject({ type: 2, queue: 2, due: today + 5, extra: { originalPosition: 7 } });
+    expect(await card(502)).toMatchObject({ type: 2, queue: 2, due: today + 5, originalPosition: 7 });
     await bulk('reset', [502, 501], { restorePosition: true });
     const restored = await card(502);
     expect(restored).toMatchObject({ type: 0, queue: 0, due: 7 });
-    expect(restored.extra?.originalPosition).toBeUndefined();
+    expect(restored.originalPosition).toBeUndefined();
+    expect(restored.extra).toBeUndefined();
     // A card without a stored position goes to the end.
     expect(await card(501)).toMatchObject({ queue: 0, due: 10 });
   });

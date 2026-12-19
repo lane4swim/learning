@@ -3,7 +3,7 @@
 // many days). The cards become review cards due today + days, out of a filtered deck. Review and
 // relearning cards keep their interval unless "!" is given; other cards get an interval of the
 // days (at least 1). A card without an ease gets its preset's starting ease. A new card keeps its
-// queue position in extra.originalPosition, so Reset can restore it. A rescheduled revlog entry
+// queue position in `originalPosition` (D-58), so Reset can restore it. A rescheduled revlog entry
 // (type 5, ease 0) records the change. One undoable command.
 import type { Card, DailyStats, Deck, Preset, RevlogEntry } from '../../../../domain/model/types';
 import { dayNumber } from '../../../../domain/scheduler/day';
@@ -71,9 +71,7 @@ export async function run(bulk: BulkRun, args: SetDueArgs): Promise<number> {
       const home = card.odid !== 0 ? card.odid : card.did;
       const factor = card.factor === 0 ? await startingEase(home) : card.factor;
       const next: Card = { ...card, did: home, odid: 0, odue: 0, type: 2, queue: 2, due: today + days, ivl, factor };
-      if (card.type === 0) {
-        next.extra = { ...card.extra, originalPosition: card.odid !== 0 ? card.odue : card.due };
-      }
+      if (card.type === 0) next.originalPosition = card.odid !== 0 ? card.odue : card.due;
       undo.before('cards', card.id, card);
       await repo.save('cards', next, nowMs);
 
