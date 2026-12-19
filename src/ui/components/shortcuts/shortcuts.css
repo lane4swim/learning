@@ -1,0 +1,31 @@
+.shortcuts {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.shortcuts__group h4 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.shortcuts__list {
+  margin: 0;
+}
+
+.shortcuts__item {
+  display: grid;
+  grid-template-columns: minmax(8rem, 40%) 1fr;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.shortcuts__item dt,
+.shortcuts__item dd {
+  margin: 0;
+}
+
+.shortcuts kbd {
+  font-family: inherit;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
