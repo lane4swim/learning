@@ -1,0 +1,104 @@
+/* Statistics charts (SCR-009). Colours follow the design tokens; series colours keep 3:1 against
+   the surface in light and dark (WCAG 1.4.11). */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart__axis {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.chart__tick {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.chart__bar,
+.chart__seg--1 {
+  fill: var(--stats-review, #2b6cb0);
+}
+
+.chart__seg--0 {
+  fill: var(--stats-learn, #c05621);
+}
+
+.chart__seg--2 {
+  fill: var(--stats-relearn, #b91c1c);
+}
+
+.chart__seg--3 {
+  fill: var(--stats-filtered, #6b46c1);
+}
+
+.chart__seg--4 {
+  fill: var(--stats-manual, #4a5568);
+}
+
+.chart--heatmap {
+  max-width: 44rem;
+}
+
+.chart__heat--0 {
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+  stroke-width: 0.5;
+}
+
+.chart__heat--1 {
+  fill: #b5cdef;
+}
+
+.chart__heat--2 {
+  fill: #7fa6dd;
+}
+
+.chart__heat--3 {
+  fill: #3f73c2;
+}
+
+.chart__heat--4 {
+  fill: #1e4a8c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .chart__bar,
+  .chart__seg--1 {
+    fill: var(--stats-review, #7fb0f0);
+  }
+
+  .chart__seg--0 {
+    fill: var(--stats-learn, #f0a35e);
+  }
+
+  .chart__seg--2 {
+    fill: var(--stats-relearn, #f28b82);
+  }
+
+  .chart__seg--3 {
+    fill: var(--stats-filtered, #b69cf0);
+  }
+
+  .chart__seg--4 {
+    fill: var(--stats-manual, #a0aec0);
+  }
+
+  .chart__heat--1 {
+    fill: #24426b;
+  }
+
+  .chart__heat--2 {
+    fill: #305f9c;
+  }
+
+  .chart__heat--3 {
+    fill: #5b8fd6;
+  }
+
+  .chart__heat--4 {
+    fill: #a9c8f2;
+  }
+}
