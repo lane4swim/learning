@@ -1,8 +1,8 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.4",
-  "specVersion": "0.19",
-  "date": "2026-12-18",
+  "planVersion": "1.5",
+  "specVersion": "0.20",
+  "date": "2026-12-19",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -4633,7 +4633,7 @@
     {
       "id": "IU-041",
       "title": "Notes service: add, update, delete, tags, duplicates",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
@@ -4755,7 +4755,7 @@
         "One readwrite transaction per command, awaiting only IndexedDB requests inside it (§8.4.3); hashing and rendering happen before it.",
         "Duplicates warn, never block (FR-048); edits never delete cards (FR-049); a deletion keeps the revlog (Anki behaviour) and is undoable (FR-050, §11.3).",
         "Tags are string[] in records (§8.4, D-52); the tag `marked` is matched case-insensitively, as cardActions does.",
-        "New cards get due = config.nextPos, incremented per card in note and template order (BR-062)."
+        "New cards get due = config.nextPos, one position per note shared by its cards (BR-062, D-54)."
       ],
       "developerDiscretion": [
         "notes.get result shape beyond {note, cardIds}",
@@ -4767,7 +4767,7 @@
     {
       "id": "IU-042",
       "title": "Add/Edit note screen, field editor, media and preview",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
@@ -4929,7 +4929,7 @@
     {
       "id": "IU-043",
       "title": "Note type service: fields, templates, CSS",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-06",
@@ -5140,7 +5140,7 @@
     {
       "id": "IU-045",
       "title": "Deck options: presets service and screen",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P2",
       "epic": "EP-05",
