@@ -1,5 +1,6 @@
-// stats.rebuild (BR-071, FR-009). stats.get comes with IU-048.
+// stats.rebuild (BR-071, FR-009) and stats.get (API-021, IU-048).
 import { RecallError } from '../../../shared/errors';
+import { getStats, statsParams } from '../../services/stats';
 import { rebuildStats } from '../../services/statsRebuild';
 import type { MethodTable } from '../types';
 
@@ -18,4 +19,5 @@ export const methods: MethodTable = {
     if (!isEmptyParams(params)) throw new RecallError('VALIDATION', 'stats.rebuild takes no parameters');
     return rebuildStats(ctx);
   },
+  'stats.get': (params, ctx) => getStats(ctx.services, statsParams(params)),
 };
