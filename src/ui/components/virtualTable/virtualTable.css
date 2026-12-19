@@ -1,0 +1,103 @@
+/* Virtual table (FR-102): a sticky header row and absolutely positioned body rows of fixed height
+   inside one scroll container; only the rows in view exist. Rows are 44 px (§10.9). */
+.virtual-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.virtual-table:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.virtual-table__scroller {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 12rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  contain: strict;
+}
+
+.virtual-table__head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  width: max-content;
+  min-width: 100%;
+  background: var(--color-bg);
+}
+
+.virtual-table__row {
+  display: grid;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.virtual-table__body {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+
+.virtual-table__body .virtual-table__row {
+  position: absolute;
+  left: 0;
+  box-sizing: border-box;
+  cursor: default;
+  contain: layout paint;
+}
+
+.virtual-table__row--head {
+  min-height: var(--touch-target);
+  font-weight: 700;
+}
+
+.virtual-table__row--selected {
+  background: var(--color-accent-soft);
+}
+
+.virtual-table__row--active {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.virtual-table__cell {
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.virtual-table__check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.virtual-table__check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.virtual-table__sort {
+  min-height: var(--touch-target);
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.virtual-table__sort:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
