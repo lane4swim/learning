@@ -1,0 +1,286 @@
+/* SCR-006 note types and SCR-007 note type editor (IU-044). Controls are at least 44 px high and
+   inputs at least 16 px (§10.9). One column on phones; panels beside the preview from 1024 px. */
+.notetypes__actions,
+.notetypes__savebar,
+.notetypes__card-type-actions,
+.notetypes__item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.notetypes__actions {
+  margin-bottom: var(--space-4);
+}
+
+.notetypes__list,
+.notetypes__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notetypes__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.notetypes__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.notetypes__name {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.notetypes__count,
+.notetypes__hint {
+  color: var(--color-text-muted);
+}
+
+.notetypes__back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-bottom: var(--space-3);
+}
+
+.notetypes__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 1024px) {
+  .notetypes__layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .notetypes__preview {
+    position: sticky;
+    top: var(--space-3);
+  }
+}
+
+.notetypes__panels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.notetypes__panel,
+.notetypes__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.notetypes__panel h3,
+.notetypes__preview h3 {
+  margin: 0;
+}
+
+.notetypes__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.notetypes__field-row,
+.notetypes__add-field,
+.notetypes__card-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.notetypes__field-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.notetypes__add-field > .field,
+.notetypes__card-types > .field {
+  flex: 1 1 12rem;
+}
+
+.notetypes__field-options summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+.notetypes__field-options[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.notetypes__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
+.notetypes__check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+}
+
+.notetypes__option-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.notetypes__option-inputs > .field {
+  flex: 1 1 10rem;
+}
+
+.notetypes__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notetypes__tab {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.notetypes__tab[aria-selected='true'] {
+  border-color: var(--color-border);
+  background: var(--color-surface, transparent);
+  font-weight: 700;
+}
+
+.notetypes__tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.notetypes__tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.notetypes__code {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 12rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: inherit;
+  color: inherit;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: max(16px, 1rem);
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.notetypes__code:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.notetypes__code[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.notetypes__errors:empty {
+  display: none;
+}
+
+.notetypes__error {
+  margin: 0;
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+}
+
+.notetypes__preview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.notetypes__preview-controls > .field {
+  flex: 1 1 12rem;
+}
+
+.notetypes__sides {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.notetypes__sides legend {
+  float: left;
+  margin-right: var(--space-2);
+  padding: 0;
+  line-height: var(--touch-target);
+}
+
+.notetypes__card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.notetypes__savebar {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+  padding: var(--space-3) 0;
+  background: var(--color-bg);
+}
+
+.notetypes__unsaved {
+  margin-right: auto;
+  color: var(--color-text-muted);
+}
+
+.dialog__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
