@@ -54,7 +54,7 @@ function prefersDark(): boolean {
 }
 
 function infoTarget(cardId: number): RouteTarget {
-  return { name: 'browse', query: { q: `cid:${String(cardId)}` } };
+  return { name: 'browse', query: { q: `cid:${String(cardId)}`, info: '1' } };
 }
 
 function SessionCounts({ counts }: { counts: Counts }) {
