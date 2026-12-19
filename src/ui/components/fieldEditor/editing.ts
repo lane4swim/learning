@@ -70,6 +70,13 @@ export function applySelection(range: Range): void {
   const selection = range.startContainer.ownerDocument?.getSelection();
   if (!selection) return;
   try {
+    // WebKit takes shadow-tree positions through setBaseAndExtent, not through addRange.
+    selection.setBaseAndExtent(range.startContainer, range.startOffset, range.endContainer, range.endOffset);
+    return;
+  } catch {
+    // Fall through to addRange.
+  }
+  try {
     selection.removeAllRanges();
     selection.addRange(range);
   } catch {
@@ -77,10 +84,37 @@ export function applySelection(range: Range): void {
   }
 }
 
+const sameRange = (a: AbstractRange, b: AbstractRange): boolean =>
+  a.startContainer === b.startContainer &&
+  a.startOffset === b.startOffset &&
+  a.endContainer === b.endContainer &&
+  a.endOffset === b.endOffset;
+
+/**
+ * Makes the browser's selection cover `range` (unless it already does). True when it does now,
+ * so the browser's own editing commands apply there; false where the engine (or jsdom) cannot
+ * select inside the shadow tree, and the Range-based fallbacks take over.
+ */
+export function ensureSelection(root: ShadowRoot, editable: HTMLElement, range: Range): boolean {
+  const live = readSelection(root, editable);
+  if (live && sameRange(live, range)) return true;
+  applySelection(range);
+  const after = readSelection(root, editable);
+  return after !== null && sameRange(after, range);
+}
+
+/** Moves the caret back by `count` characters (Selection.modify, in all three engines). */
+export function caretBack(root: ShadowRoot, count: number): void {
+  const own = (root as ShadowRoot & { getSelection?: () => Selection | null }).getSelection?.() ?? null;
+  const selection: Partial<Selection> | null = own ?? root.ownerDocument.getSelection();
+  if (typeof selection?.modify !== 'function') return;
+  for (let i = 0; i < count; i += 1) selection.modify('move', 'backward', 'character');
+}
+
 // execCommand is deprecated but still the only way to edit with the browser's undo stack; every
 // command has a Range-based fallback below.
 /* eslint-disable @typescript-eslint/no-deprecated */
-function execute(doc: Document, command: string, value?: string): boolean {
+export function execute(doc: Document, command: string, value?: string): boolean {
   if (typeof doc.execCommand !== 'function') return false;
   try {
     return doc.execCommand(command, false, value);
@@ -121,11 +155,11 @@ export function format(
   editable: HTMLElement,
   range: Range,
   command: FormatCommand | 'foreColor' | 'createLink',
-  value?: string,
+  value: string | undefined,
+  native: boolean,
 ): Range {
   const doc = editable.ownerDocument;
-  applySelection(range);
-  if (execute(doc, command, value)) {
+  if (native && execute(doc, command, value)) {
     return readSelectionFallback(editable) ?? range;
   }
   const tag = WRAP[command as FormatCommand];

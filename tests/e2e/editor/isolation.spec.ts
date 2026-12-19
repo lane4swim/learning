@@ -71,7 +71,8 @@ test('TC-244 hostile field HTML is cleaned on load and on save; outside CSS does
   // Saving an edit stores only what the profile allows.
   await typeInto(page, fieldHost(page, 'Back'), 'the dog');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page).toHaveURL(/\/add$/); // back to the previous screen
+  await expect(page).toHaveURL(/\/add$/); // back to the previous screen, a fresh page load here
+  await page.waitForFunction(() => window.__recall !== undefined);
   await expect.poll(async () => (await getNote(page, noteId)).note.fields[1]).toBe('the dog');
   const stored = (await getNote(page, noteId)).note.fields[0] ?? '';
   expect(stored).not.toMatch(/script|onerror|onmouseover|style|iframe|javascript:|form|input|tracker/i);

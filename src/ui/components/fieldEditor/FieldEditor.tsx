@@ -7,7 +7,18 @@ import { useSignal, type ReadonlySignal } from '@preact/signals';
 import type { Ref } from 'preact';
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { t } from '../../i18n';
-import { applySelection, format, insertCloze, insertNodes, readSelection, type FormatCommand } from './editing';
+import {
+  applySelection,
+  caretBack,
+  ensureSelection,
+  execute,
+  format,
+  insertCloze,
+  insertNodes,
+  rangeHtml,
+  readSelection,
+  type FormatCommand,
+} from './editing';
 import { clozeNumber, displayToField, fieldToDisplay, mediaUrl, sanitizeField } from './sanitizeField';
 import { EDITOR_CSS } from './shadowCss';
 import './fieldEditor.css';
@@ -49,6 +60,16 @@ interface Parts {
 }
 
 const isImage = (file: File): boolean => file.type.startsWith('image/');
+
+/** Files of a paste or drop: `files`, or the file items where a browser lists them only there. */
+function transferFiles(data: DataTransfer): File[] {
+  const files = [...((data.files as FileList | undefined) ?? [])];
+  if (files.length > 0) return files;
+  return [...((data.items as DataTransferItemList | undefined) ?? [])]
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null);
+}
 
 const KEY_COMMANDS: Readonly<Record<string, FormatCommand | undefined>> = {
   KeyB: 'bold',
@@ -101,6 +122,25 @@ export function FieldEditor(props: FieldEditorProps) {
       applySelection(next);
     };
 
+    /**
+     * Focuses the area and puts the browser's selection where the edit goes. `native` says
+     * whether the browser's editing commands can work there (else the Range fallbacks do).
+     */
+    const prepare = (): { area: HTMLDivElement; at: Range; native: boolean } | null => {
+      const p = parts.current;
+      const at = range();
+      if (!p || !at) return null;
+      focusArea();
+      return { area: p.editable, at, native: ensureSelection(p.root, p.editable, at) };
+    };
+
+    /** After a browser command: remember where its selection ended up. */
+    const settle = (): void => {
+      const p = parts.current;
+      if (p) saved.current = readSelection(p.root, p.editable) ?? saved.current;
+      emit();
+    };
+
     const insertImages = async (files: readonly File[]): Promise<void> => {
       const store = latest.current.onImage;
       if (!store) return;
@@ -112,12 +152,15 @@ export function FieldEditor(props: FieldEditorProps) {
           latest.current.onImageError?.(error);
           continue;
         }
-        const area = editable();
-        const at = range();
-        if (!area || !at) return;
-        const img = area.ownerDocument.createElement('img');
+        const target = prepare();
+        if (!target) return;
+        if (target.native && execute(target.area.ownerDocument, 'insertImage', mediaUrl(name))) {
+          settle();
+          continue;
+        }
+        const img = target.area.ownerDocument.createElement('img');
         img.setAttribute('src', mediaUrl(name));
-        keep(insertNodes(at, [img]));
+        keep(insertNodes(target.at, [img]));
         emit();
       }
     };
@@ -136,19 +179,35 @@ export function FieldEditor(props: FieldEditorProps) {
         keep(all);
       },
       command(name, value) {
-        const area = editable();
-        const at = range();
-        if (!area || !at) return;
-        focusArea();
-        keep(format(area, at, name, value));
-        emit();
+        const target = prepare();
+        if (!target) return;
+        const next = format(target.area, target.at, name, value, target.native);
+        if (target.native) settle();
+        else {
+          keep(next);
+          emit();
+        }
       },
       cloze(sameNumber) {
-        const at = range();
-        if (!at) return;
+        const target = prepare();
+        if (!target) return;
         const n = latest.current.nextCloze?.(sameNumber) ?? clozeNumber([current.current ?? ''], sameNumber);
-        focusArea();
-        keep(insertCloze(at, n));
+        const open = `{{c${String(n)}::`;
+        const doc = target.area.ownerDocument;
+        if (target.native) {
+          // The browser's own insertion keeps its caret and undo stack (WebKit cannot take a
+          // caret set inside a shadow tree by script).
+          if (
+            target.at.collapsed
+              ? execute(doc, 'insertText', `${open}}}`)
+              : execute(doc, 'insertHTML', `${open}${rangeHtml(target.at)}}}`)
+          ) {
+            if (target.at.collapsed && parts.current) caretBack(parts.current.root, 2);
+            settle();
+            return;
+          }
+        }
+        keep(insertCloze(target.at, n));
         emit();
       },
       insertFiles: insertImages,
@@ -203,7 +262,17 @@ export function FieldEditor(props: FieldEditorProps) {
       latest.current.onInput(html);
     };
     const insertHtml = (html: string): void => {
-      const at = readSelection(root, editable) ?? saved.current;
+      const live = readSelection(root, editable);
+      if (live) {
+        const holder = doc.createElement('div');
+        holder.append(fieldToDisplay(html));
+        if (execute(doc, 'insertHTML', holder.innerHTML)) {
+          saved.current = readSelection(root, editable) ?? saved.current;
+          emit();
+          return;
+        }
+      }
+      const at = live ?? saved.current;
       const range = at ?? doc.createRange();
       if (!at) {
         range.selectNodeContents(editable);
@@ -226,7 +295,7 @@ export function FieldEditor(props: FieldEditorProps) {
     };
     const transfer = (data: DataTransfer | null, event: Event): void => {
       if (!data) return;
-      const files = [...data.files].filter(isImage);
+      const files = transferFiles(data).filter(isImage);
       const html = data.getData('text/html');
       const text = data.getData('text/plain');
       if (files.length === 0 && html === '' && event.type === 'drop') return; // plain text drop: the browser's

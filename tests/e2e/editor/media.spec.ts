@@ -51,7 +51,11 @@ async function pasteImage(host: Locator, name: string, bytes: Buffer): Promise<v
       if (!editable) throw new Error('no editor');
       const transfer = new DataTransfer();
       transfer.items.add(new File([Uint8Array.from(data)], fileName, { type: 'image/png' }));
-      editable.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+      // Firefox copies a constructed ClipboardEvent's DataTransfer without its files, so the
+      // event carries the transfer as its clipboardData property, as a real paste does.
+      const paste = new Event('paste', { bubbles: true, cancelable: true, composed: true });
+      Object.defineProperty(paste, 'clipboardData', { value: transfer });
+      editable.dispatchEvent(paste);
     },
     { fileName: name, data: [...bytes] },
   );
