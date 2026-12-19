@@ -1,7 +1,7 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.6",
-  "specVersion": "0.22",
+  "planVersion": "1.7",
+  "specVersion": "0.23",
   "date": "2026-12-19",
   "mustRequirements": [
     "FR-001",
@@ -5539,12 +5539,12 @@
     {
       "id": "IU-048",
       "title": "Statistics service and screen",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-08",
       "size": "M",
-      "objective": "SCR-009 shows today, forecast, reviews per day, counts and distributions for a deck or the collection, with charts loaded on demand.",
+      "objective": "SCR-009 shows today, the due forecast, reviews per day with a calendar heatmap, card counts and the interval and ease/difficulty distributions for a deck subtree or the whole collection; daily figures come from the aggregates (BR-071), never from a revlog scan, and the charts are own SVG components in a lazily loaded chunk.",
       "requirements": [
         "FR-105",
         "FR-106",
@@ -5564,56 +5564,72 @@
         {
           "id": "TC-234",
           "level": "integration",
-          "title": "stats.get for deck and collection scope equals values computed from fixtures",
+          "title": "stats.get {deckId?, range} on a seeded fixture with a known revlog: today (studied, time, again, correct % young/mature), forecast per day over the range, reviews per day by type, card counts by state and the interval and ease/difficulty buckets equal hand-computed values for a deck subtree (home deck of filtered cards) and for the collection; no revlog read; invalid range → VALIDATION, unknown deck → NOT_FOUND",
           "redReason": "stats.get missing"
         },
         {
           "id": "TC-235",
           "level": "e2e",
-          "title": "Statistics screen renders all panels for DS-02; chart code is a separate chunk not in the initial bundle",
+          "title": "Statistics screen for DS-02: scope picker (collection and a deck), range switch (1 month, 3 months, 1 year) and every panel render with text alternatives; the chart chunk is requested only when the screen opens and is not in the initial bundle; axe clean in light and dark",
           "redReason": "screen missing"
         }
       ],
       "acceptanceCriteria": [
         {
           "id": "AC-IU-048-1",
-          "given": "DS-02",
-          "when": "stats.get runs for a deck and the collection",
-          "then": "today, forecast and counts equal the expected values",
+          "given": "a fixture with known reviews and cards",
+          "when": "stats.get runs for a deck subtree and for the collection",
+          "then": "every panel's figures equal the expected values and no revlog entry is read",
           "tests": [
             "TC-234"
           ],
           "refs": [
             "FR-105",
             "FR-106",
-            "FR-110"
+            "FR-107",
+            "FR-108",
+            "FR-110",
+            "BR-071"
           ]
         },
         {
           "id": "AC-IU-048-2",
           "given": "the statistics screen",
-          "when": "it is opened",
-          "then": "all panels render and the chart library loads only then",
+          "when": "it is opened and the scope and range change",
+          "then": "all panels render with text alternatives and the chart code loads only then",
           "tests": [
             "TC-235"
           ],
           "refs": [
             "NFR-PERF-005",
-            "US-015"
+            "US-015",
+            "SCR-009"
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/worker/services/stats.ts: `getStats(ctx, {deckId?, range})` with range `1m | 3m | 1y` (forecast and reviews window; the heatmap always covers one year). Scope: the deck and its descendants by home deck (`odid || did`, as BR-071 records answers), or the whole collection. Read-only through `createReader` (no lock, no transaction of its own beyond IndexedDB reads).",
+        "Daily panels (today, reviews per day by type, heatmap) read `dailyStats` through its `day` index for the window and sum the records of the scope's decks; today is `today()` of the collection config (src/domain/stats/aggregate.ts).",
+        "Card panels read `cards`: forecast through the `sched` index per deck (queue 2 and 3 by day; queue 1 counts as today), counts by state (new, learning, relearning, young < 21 d, mature, suspended, buried), interval buckets and ease buckets (SM-2 factor) or difficulty buckets (FSRS memory state) in one cursor pass over the scope's cards. Pure bucketing and summing in src/domain/stats/ (new file, e.g. panels.ts) with unit tests.",
+        "src/worker/rpc/methods/stats.ts: add `stats.get` next to the existing `stats.rebuild`; validate deckId (integer, NOT_FOUND when unknown) and range.",
+        "src/ui/views/stats/: the screen (scope picker with the deck tree, range switch, panels: Today, Forecast, Reviews, Calendar, Card counts, Intervals, Ease/Difficulty), loading and empty states; charts as own SVG components in src/ui/views/stats/charts/, imported with `import()` so they form their own chunk; every chart has a text alternative (a visually hidden table or summary).",
+        "Strings in src/ui/i18n/{en,de}/stats.json."
+      ],
       "writeSet": [
         "src/worker/services/stats.ts",
-        "src/worker/rpc/methods/stats.ts",
+        "src/domain/stats/panels.ts",
+        "src/domain/stats/panels.test.ts",
+        "src/worker/rpc/methods/stats.ts (add stats.get; stats.rebuild unchanged)",
         "src/ui/views/stats/",
         "src/ui/i18n/en/stats.json",
         "src/ui/i18n/de/stats.json",
+        "tests/integration/stats/get.test.ts",
         "tests/e2e/stats.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/domain/stats/aggregate.ts and src/worker/services/statsRebuild.ts (IU-035)",
+        "the store schema and indexes (src/worker/store/migrations/)",
+        "package.json (no chart dependency)"
       ],
       "dependsOn": [
         {
@@ -5630,33 +5646,39 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Daily figures only from `dailyStats` (BR-071); the forecast and the distributions from `cards` through its indexes; stats.get never reads the revlog (NFR-PERF-007).",
+        "Deck scope is the deck and its descendants by home deck (`odid || did`).",
+        "Charts are own SVG components without a new dependency, in a lazily loaded chunk (NFR-PERF-005).",
+        "A card is mature when its interval is ≥ 21 days (BR-071).",
+        "FR-109 (Could: true retention table, retrievability distribution) is not part of this package."
       ],
       "developerDiscretion": [
-        "Chart library (AGPL-compatible, lazy-loaded) or own SVG charts"
+        "Bucket widths of the distributions",
+        "Panel layout and chart styling within the design tokens",
+        "The exact `Stats` field names (record them in the report for spec API-021)"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": []
     },
     {
       "id": "IU-049",
-      "title": "Backups screen, check collection and storage display",
-      "status": "Draft",
+      "title": "Backups screen, check collection and check media",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",
       "size": "M",
-      "objective": "SCR-014 lists, creates, restores and downloads local backups and shows the backup-file reminder; 'Check collection' repairs damage and rebuilds derived data; storage usage is shown.",
+      "objective": "SCR-014 lists, creates, restores and downloads the local backups, and a banner reminds the user to save a backup file after 30 days; 'Check collection' repairs damage and rebuilds the derived data; 'Check media' lists missing and unused media and deletes unused files.",
       "requirements": [
         "FR-117",
         "FR-118"
       ],
       "trace": [
-        "FR-008",
         "FR-009",
+        "FR-054",
         "SCR-014",
         "API-002",
+        "API-010",
         "API-023",
         "TC-008",
         "US-014"
@@ -5665,13 +5687,19 @@
         {
           "id": "TC-008",
           "level": "integration",
-          "title": "TC-008: Check collection repairs a deliberately corrupted fixture and rebuilds searchText, csum and dailyStats",
-          "redReason": "check missing"
+          "title": "Check collection on a deliberately corrupted fixture (orphaned cards, notes of a missing note type, cards in a missing deck, invalid due/odue, wrong field counts, stale searchText/csum, wrong dailyStats) reports each fix, rebuilds searchText, csum and dailyStats, clears the undo stack, and a second run reports nothing to fix",
+          "redReason": "collection.check missing"
+        },
+        {
+          "id": "TC-246",
+          "level": "integration",
+          "title": "media.check lists missing files (referenced by notes, with the note ids) and unused files (stored, referenced by no note or note type); media.deleteUnused deletes only files that are still unused, after an automatic backup",
+          "redReason": "media.check missing"
         },
         {
           "id": "TC-236",
           "level": "e2e",
-          "title": "Create a backup, restore it, download it; the reminder banner appears after 30 days (injected clock)",
+          "title": "Backups screen: create a backup, see it listed, download it, restore it (confirmation; the restore of IU-016 runs); run Check collection and Check media and see their reports; the reminder banner appears when no backup file was saved for 30 days and leads to saving one; axe clean",
           "redReason": "screen missing"
         }
       ],
@@ -5680,7 +5708,7 @@
           "id": "AC-IU-049-1",
           "given": "a corrupted fixture",
           "when": "Check collection runs",
-          "then": "the report lists the fixes and the integrity check passes afterwards",
+          "then": "the report lists every fix and a second run finds nothing to fix",
           "tests": [
             "TC-008"
           ],
@@ -5691,9 +5719,21 @@
         },
         {
           "id": "AC-IU-049-2",
+          "given": "missing and unused media",
+          "when": "Check media runs and the user deletes the unused files",
+          "then": "the lists are correct and only unused files are deleted",
+          "tests": [
+            "TC-246"
+          ],
+          "refs": [
+            "FR-054"
+          ]
+        },
+        {
+          "id": "AC-IU-049-3",
           "given": "the backups screen",
-          "when": "the user creates, restores and downloads backups",
-          "then": "each works and the reminder follows FR-118",
+          "when": "the user creates, downloads and restores backups and 30 days pass without a saved backup file",
+          "then": "each action works and the reminder follows FR-118",
           "tests": [
             "TC-236"
           ],
@@ -5704,17 +5744,30 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/worker/services/check.ts: `checkCollection(ctx)` → CheckReport {fixed: {orphanedCards, notesWithoutNotetype, cardsWithoutDeck, invalidDue, invalidOdue, fieldCounts, missingCards}, rebuilt: {notes, dailyStats}, durationMs}. Calls `backupBeforeDestructive(ctx)` first; reads in chunks of BULK_CHUNK and writes each chunk in one command (`runCommand`), with progress and cancel between chunks; repairs as Anki's Check Database (orphaned cards and notes without a note type are deleted, cards of a missing deck move to the Default deck, invalid `due` of new cards is renumbered at the end, `odue`/`odid` outside a filtered deck are restored, fields padded or truncated to the note type, missing cards generated); recomputes `sfld`/`csum`/`searchText` with `deriveNoteFields`; then rebuilds the aggregates with `rebuildStats` (IU-035) and calls `clearUndo`.",
+        "Media check in the same service: references from note fields and note type templates/CSS (the reference extraction of the media and render code), compared with the `media` store; `deleteUnused({names})` re-checks each name inside the deleting command and calls `backupBeforeDestructive` first.",
+        "src/worker/rpc/methods/check.ts: `collection.check {}` (API-002), `media.check {}` → {missing: [{name, noteIds}], unused: [name]}, `media.deleteUnused {names[]}` → {deleted} (API-010). Writer only (READ_ONLY in a read-only tab, as every write).",
+        "src/ui/views/backups/: list from `backup.list` (date, kind, size, with/without media), Create backup (`backup.create`), Download (`backup.download` and the file delivery of IU-017), Restore (confirmation, then the restore flow of IU-016), last saved file and status from `backup.status`; a Maintenance section with Check collection and Check media (progress, cancel, report, delete unused with confirmation).",
+        "src/ui/components/banner/BackupReminderBanner.tsx: shown in the writer tab when `backup.status` reports `reminderDue`; actions 'Save backup file' (download the newest backup, then `backup.markSaved` as the export screen does) and 'Later' (hidden for this session). Mounted in the banners of src/ui/app/App.tsx (shared, one line).",
+        "Strings in src/ui/i18n/{en,de}/backups.json (screen and banner)."
+      ],
       "writeSet": [
         "src/worker/services/check.ts",
         "src/worker/rpc/methods/check.ts",
         "src/ui/views/backups/",
+        "src/ui/components/banner/BackupReminderBanner.tsx",
+        "src/ui/components/banner/BackupReminderBanner.test.tsx",
         "src/ui/i18n/en/backups.json",
         "src/ui/i18n/de/backups.json",
+        "tests/integration/check/",
         "tests/e2e/backups.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/worker/services/autoBackup.ts, src/worker/services/io/backup/ and src/worker/rpc/methods/backup.ts (IU-012, IU-014, IU-016, IU-017): the backups screen only calls their methods",
+        "src/worker/services/statsRebuild.ts (called, not changed)",
+        "src/worker/services/media.ts and src/worker/rpc/methods/media.ts (IU-037)",
+        "src/ui/views/export/ and src/ui/views/import/"
       ],
       "dependsOn": [
         {
@@ -5722,29 +5775,50 @@
           "type": "hard"
         },
         {
+          "id": "IU-016",
+          "type": "hard"
+        },
+        {
           "id": "IU-017",
+          "type": "hard"
+        },
+        {
+          "id": "IU-035",
+          "type": "hard"
+        },
+        {
+          "id": "IU-037",
           "type": "hard"
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Check collection and Check media live in a Maintenance section of the backups screen (SCR-014); Settings links to it.",
+        "Check collection takes an automatic backup first, repairs in chunked commands, rebuilds the aggregates with IU-035's rebuild and clears the undo stack (§11.3); it is not undoable.",
+        "Repairs follow Anki's Check Database; nothing a user wrote is deleted except orphaned cards and notes whose note type is gone, and each deletion is counted in the report.",
+        "media.deleteUnused deletes only names that are still unused when the command runs, after an automatic backup.",
+        "The reminder uses `backup.status.reminderDue` (FR-118, 30 days); the banner is not shown in read-only tabs."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Layout of the list and the reports",
+        "How the banner's 'Later' is remembered within the session",
+        "Exact CheckReport field names (record them in the report for spec API-002)"
       ],
       "completionCriterion": "DoD-default.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "src/ui/app/App.tsx (mount BackupReminderBanner in the banners; one line and its import)",
+        "src/ui/components/banner/banner.css (only if the banner needs a variant)"
+      ]
     },
     {
       "id": "IU-052",
-      "title": "Settings screen and wipe",
-      "status": "Draft",
+      "title": "Settings screen, collection options and wipe",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",
       "size": "M",
-      "objective": "SCR-013 sets theme, language, collection options and editor preferences, shows storage persistence, the shortcut reference, and wipes all data after typed confirmation.",
+      "objective": "SCR-013 sets the theme (light, dark, system; night mode on cards), the UI language, and the collection options (next day starts at, learn ahead limit, timebox, show intervals on buttons, show remaining counts, FSRS on/off); it shows storage persistence and usage, opens the keyboard shortcut reference (also with `?`), and wipes all local data after typed confirmation.",
       "requirements": [
         "FR-120",
         "FR-121",
@@ -5753,46 +5827,80 @@
         "FR-007"
       ],
       "trace": [
+        "FR-008",
         "FR-123",
         "SCR-013",
         "API-024",
+        "API-026",
         "§8.8"
       ],
       "tests": [
         {
           "id": "TC-237",
           "level": "integration",
-          "title": "settings.get/set persist; theme and language changes apply immediately; collection options reach the scheduler",
+          "title": "settings.get returns the app settings and the collection options with defaults; settings.set validates and persists partial changes (VALIDATION for unknown keys and out-of-range values); a changed learn-ahead limit and next-day hour reach the queue and the rollover; settings survive a backup and restore",
           "redReason": "settings service missing"
+        },
+        {
+          "id": "TC-247",
+          "level": "component",
+          "title": "Settings store and screen: theme applies data-theme on the document and nightMode classes to cards; language override switches every string immediately and persists; show intervals, show remaining counts and timebox take effect on the review screen; `?` opens the shortcut reference outside text inputs",
+          "redReason": "settings store missing"
         },
         {
           "id": "TC-238",
           "level": "e2e",
-          "title": "Wipe with typed confirmation deletes recall-<id>, recall-backups, recall-meta and data caches; the app restarts empty",
+          "title": "Settings screen: theme and language persist across a reload; storage shows persistence and usage; wipe requires the typed confirmation, then deletes recall-<id>, recall-backups, recall-meta and the user-data caches, and the app restarts empty with the welcome card; axe clean in both themes",
           "redReason": "wipe missing"
         }
       ],
       "acceptanceCriteria": [
         {
           "id": "AC-IU-052-1",
-          "given": "the settings screen",
-          "when": "the user changes theme, language and options",
-          "then": "changes persist across reloads and storage persistence is displayed",
+          "given": "the settings service",
+          "when": "options are read and changed",
+          "then": "valid changes persist and reach the scheduler, invalid ones are rejected",
           "tests": [
             "TC-237"
           ],
           "refs": [
-            "FR-120",
-            "FR-121",
             "FR-122",
-            "FR-007"
+            "API-024"
           ]
         },
         {
           "id": "AC-IU-052-2",
+          "given": "the settings screen",
+          "when": "the user changes theme, language and the review options or presses `?`",
+          "then": "the change applies immediately, persists across reloads, and the shortcut reference opens",
+          "tests": [
+            "TC-247",
+            "TC-238"
+          ],
+          "refs": [
+            "FR-120",
+            "FR-121",
+            "FR-123"
+          ]
+        },
+        {
+          "id": "AC-IU-052-3",
+          "given": "the storage section",
+          "when": "it is shown",
+          "then": "persistence (granted or may be evicted) and usage/quota are displayed",
+          "tests": [
+            "TC-238"
+          ],
+          "refs": [
+            "FR-007",
+            "FR-008"
+          ]
+        },
+        {
+          "id": "AC-IU-052-4",
           "given": "a collection with backups",
           "when": "the user wipes with the typed confirmation",
-          "then": "all three databases and caches are gone and the welcome card shows",
+          "then": "all recall databases and user-data caches are gone and the welcome card shows",
           "tests": [
             "TC-238"
           ],
@@ -5802,18 +5910,38 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/worker/services/settings.ts: `getSettings` → {settings: {theme: 'system'|'light'|'dark', language: 'auto'|'en'|'de'}, options: {rollover 0–23, learnAheadMinutes 0–1440 (config.collapseTime in seconds), timeboxMinutes 0–1440 (config.timeLim in seconds), showIntervals (estTimes), showRemaining (dueCounts), fsrs}}; `setSettings({settings?, options?})` validates and writes `meta` key `settings` and the collection config in one command (not undoable). FSRS on/off is only read here; switching it calls `presets.setFsrs` (IU-045). Unknown keys already in the stored settings are kept.",
+        "src/worker/rpc/methods/settings.ts: `settings.get`, `settings.set` (API-024).",
+        "src/worker/store/wipe.ts + src/worker/services/wipe.ts + src/worker/rpc/methods/wipe.ts: `collection.wipe {}` (API-026, writer only): closes the worker's connections, deletes every `recall-*` database (indexedDB.databases(), else the names the pointer knows; other tabs close on versionchange), deletes every CacheStorage cache that is not the precache (`recall-precache-*`), then resolves; the page clears the app's localStorage entries and reloads.",
+        "src/ui/state/settingsStore.ts: loads settings after the collection opens; read-only signals `theme`, `nightMode` (resolved from theme and prefers-color-scheme), `locale`, `options`; actions `set…`; applies `data-theme` and `color-scheme` on <html> and `i18n().override(locale)`; may mirror theme and language in localStorage so the first paint matches.",
+        "Theme CSS: `:root[data-theme='dark']` gets the dark tokens and the existing `prefers-color-scheme: dark` blocks apply only when `data-theme` is not `light` (src/ui/styles/tokens.css, src/ui/views/decks/decks.css, src/ui/views/add/editor.css; shared, selectors only).",
+        "src/ui/views/study/StudyScreen.tsx (shared): nightMode from settingsStore instead of prefersDark(); interval labels only when showIntervals; counts only when showRemaining; a timebox toast ('N cards in M minutes') each time the timebox elapses.",
+        "src/ui/components/shortcuts/: the shortcut reference dialog (review, Browser, editor keys as implemented) opened by `?` outside text inputs and from Settings; mounted in src/ui/app/App.tsx (shared, one line).",
+        "src/ui/views/settings/: sections Appearance, Review, Storage (FR-007 persistence with the install hint on iOS, FR-008 usage/quota from `storage.status`), Maintenance (link to the backups screen), Shortcuts, Danger zone (wipe: dialog with a typed confirmation word from the strings).",
+        "Strings in src/ui/i18n/{en,de}/settings.json."
+      ],
       "writeSet": [
         "src/worker/services/settings.ts",
         "src/worker/rpc/methods/settings.ts",
+        "src/worker/store/wipe.ts",
+        "src/worker/services/wipe.ts",
+        "src/worker/rpc/methods/wipe.ts",
         "src/ui/state/settingsStore.ts",
+        "src/ui/state/settingsStore.test.ts",
+        "src/ui/components/shortcuts/",
         "src/ui/views/settings/",
         "src/ui/i18n/en/settings.json",
         "src/ui/i18n/de/settings.json",
+        "tests/integration/settings/",
         "tests/e2e/settings.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/worker/services/presets.ts and src/ui/views/options/ (IU-045): FSRS switching goes through presets.setFsrs",
+        "src/worker/services/queue.ts, rollover.ts and study.ts: they already read the config",
+        "src/worker/store/pointer.ts and src/worker/store/backups.ts (call their exports; add none)",
+        "src/sw/ (the worker deletes the caches)",
+        "src/ui/cardview/ (CardView already takes nightMode)"
       ],
       "dependsOn": [
         {
@@ -5823,37 +5951,65 @@
         {
           "id": "IU-006",
           "type": "hard"
+        },
+        {
+          "id": "IU-022",
+          "type": "hard"
+        },
+        {
+          "id": "IU-045",
+          "type": "hard"
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "App settings live in the collection's `meta` record `settings` (spec §8.4, ENT-Settings), so they travel with backups; collection options are the collection config.",
+        "Settings changes are not undoable and do not take an automatic backup.",
+        "FSRS on/off uses presets.setFsrs (API-005); the settings service does not write `config.fsrs` itself.",
+        "Wipe deletes every recall-* database, the user-data caches (all caches except the precache) and the app's localStorage entries, then reloads; it is offered only in the writer tab; the typed confirmation word is localised.",
+        "FR-125 (Could: editor paste preferences) is not part of this package; the screen has no editor section in release 1."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Screen layout and section order",
+        "The confirmation word",
+        "Whether theme and language are mirrored in localStorage for the first paint",
+        "Timebox toast wording within the strings"
       ],
       "completionCriterion": "DoD-default.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "src/ui/app/App.tsx (load the settings store; mount the shortcut reference)",
+        "src/ui/styles/tokens.css, src/ui/views/decks/decks.css, src/ui/views/add/editor.css (data-theme selectors only)",
+        "src/ui/views/study/StudyScreen.tsx (nightMode from the store, showIntervals, showRemaining, timebox toast)",
+        "src/ui/i18n/index.ts (only if the override needs a hook for persistence)"
+      ]
     },
     {
       "id": "IU-038",
       "title": "MathJax rendering",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-04",
       "size": "S",
-      "objective": "Math in cards renders offline with a lazily loaded MathJax (SVG output) inside the card view.",
+      "objective": "Math in cards (\\(…\\) and \\[…\\]) renders offline as SVG inside the card view's shadow root with a bundled MathJax that is loaded only when a card contains math and cannot create links, styles or network requests from card content.",
       "requirements": [],
       "trace": [
         "FR-064",
-        "NFR-PERF-005"
+        "NFR-PERF-005",
+        "NFR-PRIV-001",
+        "BR-054"
       ],
       "tests": [
         {
+          "id": "TC-248",
+          "level": "unit",
+          "title": "The math module typesets inline and display TeX to SVG; \\href, \\class, \\style, \\cssId, \\unicode, \\require and unknown macros produce no link, attribute or request (error output instead); text outside delimiters and code inside <code>/<pre> is left alone",
+          "redReason": "math module missing"
+        },
+        {
           "id": "TC-239",
           "level": "e2e",
-          "title": "\\( \\) and \\[ \\] render as SVG offline in the shadow root; MathJax is not part of the initial bundle",
+          "title": "Cards with \\( \\) and \\[ \\] render as SVG in the shadow root offline (network blocked) in review, preview and the template editor; a card without math loads no MathJax chunk; the initial bundle is unchanged (MathJax is its own chunk)",
           "redReason": "MathJax not integrated"
         }
       ],
@@ -5862,23 +6018,55 @@
           "id": "AC-IU-038-1",
           "given": "a card with inline and display math",
           "when": "it is shown offline",
-          "then": "the math renders and the initial bundle size is unchanged",
+          "then": "the math renders as SVG in the shadow root and no request leaves the origin",
           "tests": [
+            "TC-248",
             "TC-239"
           ],
           "refs": [
             "FR-064",
+            "NFR-PRIV-001"
+          ]
+        },
+        {
+          "id": "AC-IU-038-2",
+          "given": "the production build",
+          "when": "the app starts and a card without math is shown",
+          "then": "no MathJax code is loaded and the initial bundle size is unchanged",
+          "tests": [
+            "TC-239"
+          ],
+          "refs": [
             "NFR-PERF-005"
+          ]
+        },
+        {
+          "id": "AC-IU-038-3",
+          "given": "TeX that tries links, classes, styles or extensions",
+          "when": "it is typeset",
+          "then": "no link, attribute or request results",
+          "tests": [
+            "TC-248"
+          ],
+          "refs": [
+            "BR-054"
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "Dependency: MathJax 3 or 4 as an npm package (Apache-2.0), TeX input and SVG output only, with a fixed list of TeX packages imported statically (base, ams, newcommand, noundefined, boldsymbol, color, cancel, mhchem if it loads statically); no autoload, require, html, unicode or bbox-with-style package; no font or extension loading at run time. Licence and size in the PR.",
+        "src/ui/cardview/math/: `typesetMath(root: ShadowRoot | Element)`: finds delimited TeX in text nodes outside code/pre/style, converts each with MathJax's TeX→SVG conversion (local font cache, one shared document instance) and replaces the text with the SVG; adds the SVG style sheet to the shadow root once; errors render as the escaped source with an error class.",
+        "src/ui/cardview/CardView.tsx (shared, a few lines): after `shadow.replaceChildren(...)`, when the rendered HTML contains `\\(` or `\\[`, `import('./math')` and typeset the root; a newer render cancels a pending typeset; card content stays sanitised first (BR-054).",
+        "Tests: unit tests next to the module (jsdom); E2E with network blocked by route and a check of the requested chunks."
+      ],
       "writeSet": [
         "src/ui/cardview/math/",
-        "tests/e2e/mathjax.spec.ts"
+        "tests/e2e/cardview/mathjax.spec.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/ui/cardview/sanitize.ts and its allowlist",
+        "the CSP in vite.config.ts",
+        "src/domain/template/ (rendering stays text in, HTML out)"
       ],
       "dependsOn": [
         {
@@ -5887,37 +6075,62 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "MathJax (Apache-2.0) is the bundled library, TeX input and SVG output, typeset in the page inside the card's shadow root after sanitising (FR-064, BR-054).",
+        "Loaded with import() only when the card contains a math delimiter (NFR-PERF-005).",
+        "Packages that can create links, classes, styles, ids or load code (html, autoload, require, unicode, bbox styles) are not included; nothing is fetched at run time (NFR-PRIV-001).",
+        "The CSP stays as it is; if MathJax needs more than style-src 'unsafe-inline', stop and report."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "MathJax 3 or 4",
+        "The exact list of safe TeX packages beyond base and ams",
+        "Error display"
       ],
       "completionCriterion": "DoD-default.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json / package-lock.json (MathJax)",
+        "src/ui/cardview/CardView.tsx (lazy typeset hook after the shadow content is set)",
+        "src/ui/cardview/cardview.css or shadowCss.ts (only if MathJax output needs a base rule)",
+        "vite.config.ts (only if the MathJax chunk needs a manualChunks entry)"
+      ]
     },
     {
       "id": "IU-039",
       "title": "FSRS parameter optimiser",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-05",
       "size": "M",
-      "objective": "Users optimise FSRS parameters from their own revlog in the worker (chunked, cancellable); AS-007 is checked on DS-04 first.",
+      "objective": "Users optimise a preset's FSRS-6 parameters from their own revlog in the worker (chunked, with progress, cancellable) and choose whether to save them; the optimiser is own TypeScript in the domain core, checked against DS-04 first (AS-007).",
       "requirements": [],
       "trace": [
         "FR-087",
         "AS-007",
         "API-022",
-        "DS-04"
+        "DS-04",
+        "D-26",
+        "D-37",
+        "NFR-MAINT-001"
       ],
       "tests": [
         {
           "id": "TC-240",
           "level": "integration",
-          "title": "fsrs.optimize on DS-04 recovers parameters with log loss not worse than the generating parameters' loss + tolerance; progress and cancel work",
+          "title": "fsrs.optimize on each DS-04 profile: the optimised parameters' log loss is lower than the default parameters' and not worse than the generating parameters' loss plus the tolerance; progress events arrive and cancel ends the run with CANCELLED and nothing saved; too few reviews → VALIDATION; runtime per profile recorded",
           "redReason": "optimiser missing"
+        },
+        {
+          "id": "TC-249",
+          "level": "unit",
+          "title": "Optimiser core: the training set (first review per card and day, manual entries type 4/5 skipped, reviews after a reset start a new history), the FSRS-6 forward pass equal to ts-fsrs's memory states for the same parameters, the gradient matching finite differences, and parameter clamping to the FSRS-6 bounds",
+          "redReason": "optimiser core missing"
+        },
+        {
+          "id": "TC-250",
+          "level": "e2e",
+          "title": "Deck options: 'Optimise' on a preset with enough reviews shows progress, the old and new log loss, and saves the parameters only on confirmation; cancel works; axe clean",
+          "redReason": "button missing"
         }
       ],
       "acceptanceCriteria": [
@@ -5925,49 +6138,92 @@
           "id": "AC-IU-039-1",
           "given": "DS-04 histories",
           "when": "optimise runs",
-          "then": "the log loss meets the tolerance and the run can be cancelled",
+          "then": "the log loss beats the defaults and meets the tolerance against the generating parameters, and the runtime is recorded",
           "tests": [
-            "TC-240"
+            "TC-240",
+            "TC-249"
           ],
           "refs": [
             "FR-087",
-            "AS-007"
+            "AS-007",
+            "DS-04"
+          ]
+        },
+        {
+          "id": "AC-IU-039-2",
+          "given": "a running optimisation",
+          "when": "the user cancels or confirms",
+          "then": "cancel stops it with nothing saved, confirm saves the parameters to the preset as one undoable change",
+          "tests": [
+            "TC-240",
+            "TC-250"
+          ],
+          "refs": [
+            "API-022"
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "src/domain/scheduler/fsrs/optimize/: pure TypeScript, no browser APIs. `buildTrainingSet(revlog, cards)` (Anki's rules: per card in id order, one review per day for the long-term model, manual and rescheduled entries skipped, a reset starts a new history); `logLoss(params, set)` with the FSRS-6 formulas (21 parameters, same-day terms w17–w19, trainable decay w20) matching ts-fsrs 5.4.2; analytic gradient (reverse mode through each card's sequence); Adam with the FSRS bounds and a fixed epoch/batch schedule; initial stability pretraining from first ratings. Time and randomness passed in (seeded shuffle).",
+        "src/worker/services/fsrsOptimize.ts: reads the revlog of the preset's cards in chunks (by `cid` index or id order), builds the set, runs epochs in slices with `ctx.progress({phase: 'fsrs.optimize', done, total})` and `ctx.throwIfCancelled()` between slices; returns {params, logLoss, defaultLogLoss, reviews}; minimum review count (e.g. 400, Anki's threshold) else VALIDATION. Saving is a separate `presets.save` by the UI (undoable through IU-045).",
+        "src/worker/rpc/methods/fsrsOptimize.ts: `fsrs.optimize {presetId}` (API-022) as a new method file (methods/fsrs.ts stays unchanged).",
+        "src/ui/views/options/optimize/: the Optimise control for the FSRS section (progress, cancel, result with old and new log loss, Save) mounted in the options view's FSRS section (shared, one line); strings in src/ui/i18n/{en,de}/optimize.json.",
+        "Record AS-007: runtime on DS-04 per profile in CI engines and an estimate for 100k reviews in the report (and docs/perf/fsrs-optimizer.md)."
+      ],
       "writeSet": [
         "src/domain/scheduler/fsrs/optimize/",
-        "src/worker/services/fsrsOptimize.ts"
+        "src/worker/services/fsrsOptimize.ts",
+        "src/worker/rpc/methods/fsrsOptimize.ts",
+        "src/ui/views/options/optimize/",
+        "src/ui/i18n/en/optimize.json",
+        "src/ui/i18n/de/optimize.json",
+        "tests/integration/fsrs/optimize.test.ts",
+        "tests/e2e/options-optimize.spec.ts",
+        "docs/perf/fsrs-optimizer.md"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "src/domain/scheduler/fsrs/ outside optimize/ (the scheduler and simulate.ts are used, not changed)",
+        "src/worker/rpc/methods/fsrs.ts and src/worker/services/fsrsStates.ts",
+        "src/worker/services/presets.ts (save through presets.save)",
+        "tests/fixtures/ds04/ and tools/gen-ds04/ (DS-04 is fixed; D-26)",
+        "package.json (no new dependency)"
       ],
       "dependsOn": [
         {
           "id": "IU-045",
           "type": "hard"
+        },
+        {
+          "id": "IU-023",
+          "type": "hard"
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Own TypeScript optimiser in src/domain/scheduler/fsrs/optimize/, no WebAssembly (the CSP has no 'wasm-unsafe-eval') and no new dependency.",
+        "FSRS-6 with 21 parameters; results are clamped to the FSRS-6 bounds and saved as `fsrsParams6` (D-37).",
+        "AS-007 acceptance: on DS-04 the optimised log loss is lower than the defaults' and within the tolerance of the generating parameters' loss; the tolerance and runtimes are recorded.",
+        "The optimiser never saves by itself; the user confirms and the UI saves through presets.save (undoable)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Optimiser schedule (epochs, batch size, learning rate) within the runtime budget",
+        "The tolerance value (justified in the report)",
+        "Whether to show the review count used"
       ],
       "completionCriterion": "DoD-default.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "src/ui/views/options/index.tsx (mount the Optimise control in the FSRS section next to FsrsSwitch; one line and its import)"
+      ]
     },
     {
       "id": "IU-050",
       "title": "Release 1 verification: journeys, performance, privacy, accessibility",
-      "status": "Draft",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",
       "size": "L",
-      "objective": "The release-1 build passes the E2E journeys of all workflows, the performance budgets on DS-06, the privacy and accessibility checks, the bundle budget and the coverage thresholds.",
+      "objective": "The release-1 build passes the E2E journeys of all workflows on three engines, the performance budgets on DS-06, the privacy check, the accessibility checks in both languages and themes, the Lighthouse installable and performance check, the bundle budget and the coverage thresholds; the results are written to docs/perf/release-1.md.",
       "requirements": [],
       "trace": [
         "WF-01",
@@ -5993,31 +6249,32 @@
         "TC-093",
         "SC-1",
         "SC-2",
-        "SC-3"
+        "SC-3",
+        "SC-4"
       ],
       "tests": [
         {
           "id": "TC-080",
           "level": "nfr",
-          "title": "TC-080…TC-082: performance budgets on DS-06 in CI engines; owner's iPhone run via the bench page recorded",
+          "title": "TC-080…TC-082 in the perf project on DS-06: answer latency p95 (NFR-PERF-001), cold start to deck list (NFR-PERF-002), CSV import and backup restore throughput (NFR-PERF-004), peak memory during backup and restore where the engine reports it (NFR-PERF-006), statistics screen within 1 s (NFR-PERF-007); the bench page lets the owner record the iPhone figures",
           "redReason": "budgets not measured"
         },
         {
           "id": "TC-093",
           "level": "e2e",
-          "title": "TC-093: no request leaves the origin during a full study session with DS-03 decks containing remote images",
+          "title": "No request leaves the origin during a full study session with DS-03 decks containing remote images, audio and CSS urls (all requests recorded; only same-origin URLs)",
           "redReason": "privacy test missing"
         },
         {
           "id": "TC-241",
           "level": "e2e",
-          "title": "Journey suite WF-01…WF-07 on three engines",
+          "title": "Journey suite WF-01, WF-02, WF-03, WF-05, WF-06, WF-07 end to end on Chromium, Firefox and WebKit",
           "redReason": "suite missing"
         },
         {
           "id": "TC-242",
           "level": "e2e",
-          "title": "axe on every screen in both languages and themes; Lighthouse reports the app as installable; manual screen-reader pass documented",
+          "title": "axe on every screen and dialog in en and de and in light and dark; Lighthouse reports the app installable and within the performance budget; the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented",
           "redReason": "a11y suite missing"
         }
       ],
@@ -6026,7 +6283,7 @@
           "id": "AC-IU-050-1",
           "given": "DS-06",
           "when": "the performance suite runs",
-          "then": "every budget is met in CI and the iPhone figures are recorded",
+          "then": "every budget is met in the CI engines and the iPhone figures are recorded",
           "tests": [
             "TC-080"
           ],
@@ -6034,6 +6291,7 @@
             "NFR-PERF-001",
             "NFR-PERF-002",
             "NFR-PERF-004",
+            "NFR-PERF-006",
             "NFR-PERF-007",
             "TC-080"
           ]
@@ -6069,7 +6327,7 @@
           "id": "AC-IU-050-4",
           "given": "the release candidate",
           "when": "axe, Lighthouse, bundle and coverage checks run",
-          "then": "no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip, coverage thresholds met",
+          "then": "there are no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip and the coverage thresholds are met",
           "tests": [
             "TC-242"
           ],
@@ -6081,14 +6339,26 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "tests/e2e/journeys/: one spec per workflow (WF-01 study, WF-02 add and edit, WF-03 import and export, WF-05 backup and restore, WF-06 browse and bulk edit, WF-07 settings and statistics), using the screens only (seeding through window.__recall only where a workflow starts from data).",
+        "tests/e2e/privacy.spec.ts (TC-093): record every request of the page, workers and the service worker during a study session over DS-03 decks; assert same origin.",
+        "tests/e2e/a11y/: axe over every route and the main dialogs in en/de × light/dark (theme and language through the settings of IU-052).",
+        "tests/perf/release/: bench page and specs for TC-080…TC-082 on DS-06 (generator of IU-015), run by `npm run perf`; figures to docs/perf/release-1.md together with the owner's iPhone run.",
+        "scripts/check-bundle.mjs (initial JS gzip budget from the build manifest) and coverage thresholds for src/domain/{scheduler,template,search,backup,csv} in vitest.config.ts; Lighthouse CI step in .github/workflows/ci.yml with the installable and performance assertions (shared).",
+        "docs/perf/release-1.md: all results, the manual VoiceOver pass and open findings."
+      ],
       "writeSet": [
         "tests/e2e/journeys/",
-        "tests/perf/",
+        "tests/e2e/privacy.spec.ts",
+        "tests/e2e/a11y/",
+        "tests/perf/release/",
+        "scripts/check-bundle.mjs",
+        "scripts/check-bundle.test.ts",
         "docs/perf/release-1.md"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "Application code under src/: a failing budget or journey is a finding for the owning package, reported, not fixed here unless a one-line fix is agreed",
+        "Existing tests (never weaken, skip or delete)"
       ],
       "dependsOn": [
         {
@@ -6133,14 +6403,23 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Budgets as in spec §6.1 (NFR-PERF-001…007) on DS-06; CI engines prove them, the owner's iPhone run is recorded, not gated (SC-4).",
+        "This package adds tests, checks and reports only; findings go to follow-up fixes with the owner's approval.",
+        "Firefox and WebKit run in CI; local runs use Chromium only (CLAUDE.md)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Journey granularity within each workflow",
+        "Lighthouse tooling (CLI or the CI action) within the licence check",
+        "Bench page design"
       ],
       "completionCriterion": "DoD-default.",
-      "openItems": []
+      "openItems": [],
+      "sharedFiles": [
+        "package.json (scripts: bundle check in `check`, Lighthouse devDependency if used)",
+        "vitest.config.ts (coverage thresholds)",
+        ".github/workflows/ci.yml (bundle, coverage and Lighthouse steps)",
+        "playwright.config.ts (only if the perf project needs the release bench)"
+      ]
     },
     {
       "id": "IU-051",
@@ -6194,7 +6473,7 @@
           "id": "AC-IU-051-2",
           "given": "the release workflow",
           "when": "a v1.0.0 tag is pushed",
-          "then": "only then is the site deployed; manifest and About show the chosen name",
+          "then": "only then is the site deployed; manifest, page title, About and the strings show the chosen name",
           "tests": [
             "TC-243"
           ],
@@ -6204,15 +6483,22 @@
           ]
         }
       ],
-      "implementationSteps": [],
+      "implementationSteps": [
+        "docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.",
+        "Product name (OQ-002): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.",
+        ".github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.",
+        "Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it)."
+      ],
       "writeSet": [
         "docs/release/",
         ".github/workflows/deploy.yml",
         "public/manifest.webmanifest",
-        "public/icons/"
+        "public/icons/",
+        "tests/ci/deploy-trigger.test.ts"
       ],
       "mustNotChange": [
-        "Modules owned by other packages unless listed in the write set"
+        "Application behaviour",
+        "The CI workflow other than what TC-243 needs"
       ],
       "dependsOn": [
         {
@@ -6221,18 +6507,19 @@
         }
       ],
       "fixedDecisions": [
-        "ADR-010",
-        "Spec rules referenced in Traceability"
+        "Deploy only from v* tags from release 1 on (D-31).",
+        "The product name comes from the owner (OQ-002, D-27)."
       ],
       "developerDiscretion": [
-        "Internal structure and layout"
+        "Checklist layout"
       ],
-      "completionCriterion": "DoD-default.",
+      "completionCriterion": "DoD-default; v1.0.0 tagged and deployed.",
       "openItems": [
-        {
-          "id": "OQ-002",
-          "blocking": true
-        }
+        "OQ-002 (blocking): product name and branding"
+      ],
+      "sharedFiles": [
+        "index.html (title)",
+        "src/ui/i18n/{en,de}/*.json (only the product name)"
       ]
     },
     {

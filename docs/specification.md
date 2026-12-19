@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.22 |
+| **Version** | 0.23 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-19 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -44,6 +44,7 @@
 | 0.20 | 2026-12-19 | D-54…D-57 confirm the interpretations of IU-041 (notes service), IU-045 (deck options), IU-043 (note type service) and IU-042 (Add/Edit screen, field editor); BR-062: one new-card position per note (D-54, as D-42 for imports). §15.4: IU-041, IU-042, IU-043 and IU-045 done | D-54…D-57, BR-062, D-51, §10.5, §15.4 | Implementation of IU-041, IU-045, IU-043 and IU-042 (PRs #43…#46) |
 | 0.21 | 2026-12-19 | D-58 owner decisions from the review of IU-047: the card record gets `originalPosition` (Anki `cards.data` `pos`, §8.4.2), Reset gives one new-card position per card as Anki does, and Set due date logs a rescheduled revlog entry (type 5) | D-58, §8.4.2, FR-094 | Review of IU-047 (PR #50) |
 | 0.22 | 2026-12-19 | D-59…D-61 confirm the interpretations of IU-044 (note type screens), IU-046 (Browser) and IU-047 (Browser extras); API-017 names its parameters, the registered actions and `browse.today`; API-025 adds `deck`, `homeDeck` and `today`. §15.4: IU-044, IU-046 and IU-047 done, so all P2 packages are done | D-59…D-61, API-017, API-025, §15.4 | Implementation of IU-044, IU-046 and IU-047 (PRs #48…#50) |
+| 0.23 | 2026-12-19 | Plan v1.7 refines P3: API-010 (media check) and API-024 (settings) get their shapes, API-026 `collection.wipe` is added (all `[PROPOSED]` until the P3 implementation reports confirm them); tests TC-246…TC-250 adopted; §15.4 marks IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 Ready (IU-049 now covers FR-054 Check media, IU-052 covers FR-008 storage usage) |
 
 ---
 
@@ -1035,7 +1036,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-007 | `notes.add` | `{notetypeId, deckId, fields[], tags[]}` → `{noteId, cardIds[], duplicate: bool}` | FR-045, FR-048 |
 | API-008 | `notes.update/delete/get/tags/renameTag` | `update` `{noteId, fields[], tags[]}` → `{cardIds[], cardsAdded, warnings[]}`; `delete` `{noteIds[]}`; `get` `{noteId}` → `{note, cardIds[]}`; `tags` `{prefix?, limit?}` → distinct tags for autocomplete; `renameTag` `{from, to}` renames a tag and its children | FR-049, FR-050 |
 | API-009 | `media.add` | `{name, bytes}` → `{storedName}` | FR-052, FR-053 |
-| API-010 | `media.check/deleteUnused` | … | FR-054 |
+| API-010 | `media.check/deleteUnused` | `check {}` → `{missing: [{name, noteIds[]}], unused: [name]}`; `deleteUnused {names[]}` → `{deleted}` (only names still unused; automatic backup first) `[PROPOSED]` | FR-054 |
 | API-011 | `study.start` | `{deckId}` → `{sessionId, counts, card: RenderedCard \| null, waitUntil?}`; `study.next` `{sessionId}` → as API-012 | FR-068 |
 | API-012 | `study.answer` | `{sessionId, cardId, rating: 1-4, timeMs}` → `{counts, next: RenderedCard \| null, waitUntil?}` | FR-070 |
 | API-013 | `study.bury/suspend/flag/mark` | `{cardId \| noteId, bury?/suspend?/mark?: boolean (default true), flag?: 0…7}`; false reverses, flag 0 removes the flag (D-45) | FR-074…FR-076, FR-080 |
@@ -1049,8 +1050,9 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-021 | `stats.get` | `{deckId?, range}` → `Stats` | FR-105…FR-110 |
 | API-022 | `fsrs.computeStates` / `fsrs.optimize` | computeStates: `{presetId?}` → progress* → `{cards, fromHistory, fromSm2, none}` (D-37); optimize: `{presetId}` → progress* → `{params[], logLoss}` | FR-086, FR-087 |
 | API-023 | `backup.create/list/restore/download/status/markSaved` | … ; `markSaved` records a backup delivered by the export screen (D-44) | FR-117, FR-118 |
-| API-024 | `settings.get/set` | … | FR-120…FR-125 |
+| API-024 | `settings.get/set` | `get {}` → `{settings: {theme: system \| light \| dark, language: auto \| en \| de}, options: {rollover, learnAheadMinutes, timeboxMinutes, showIntervals, showRemaining, fsrs}}`; `set {settings?, options?}` validates partial changes and returns the same shape; `fsrs` is read-only here (switch with `presets.setFsrs`); not undoable `[PROPOSED]` | FR-120…FR-125 |
 | API-025 | `card.info` | `{cardId}` → `{card, note, deck, homeDeck?, revlog[], memoryState, retrievability, today}` (revlog newest first; memoryState and retrievability null without FSRS state; D-61) | FR-101 |
+| API-026 | `collection.wipe` | `{}` → `{}` after every `recall-*` database and every cache except the precache are deleted; writer only; the page then clears its localStorage entries and reloads (FR-124, §8.8) `[PROPOSED]` | FR-124 |
 
 `RenderedCard`: `{cardId, side: 'front' | 'back', html, css, bodyClasses[], audio: string[], typeAnswer?: {expected?: string, comparison?: string}, nextIntervals?: [again, hard, good, easy] (labels)}`.
 
@@ -1397,7 +1399,7 @@ flowchart LR
 | TC-096 | An SVG with scripts and event handlers added via the editor, CSV import and backup restore is stored cleaned and reported | FR-136 | Integration |
 | TC-097 | Stroke-order component: correct stroke sequence, next/previous/replay, keyboard and touch *(later release)* | FR-137 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
-| TC-101…TC-245 | Package tests of the implementation plan (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases; titles and levels as in the current plan version, e.g. TC-125 is E2E since plan v1.2) | per package | per package |
+| TC-101…TC-250 | Package tests of the implementation plan (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases; titles and levels as in the current plan version, e.g. TC-125 is E2E since plan v1.2) | per package | per package |
 
 ---
 
@@ -1452,8 +1454,8 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-035 | Daily statistics aggregates | P1 | — | IU-006 | Done (PR #18) |
 | IU-036 | Stroke-order component {{strokes:…}} | later | — | IU-031 | Blocked |
 | IU-037 | Media store and service-worker media route | P1 | FR-053, FR-061, FR-135, FR-136 | IU-006, IU-004 | Done (PR #20) |
-| IU-038 | MathJax rendering | P3 | — | IU-031 | Draft |
-| IU-039 | FSRS parameter optimiser | P3 | — | IU-045 | Draft |
+| IU-038 | MathJax rendering | P3 | — | IU-031 | Ready |
+| IU-039 | FSRS parameter optimiser | P3 | — | IU-045 | Ready |
 | IU-040 | Deck list, deck overview and deck management | P1 | FR-025, FR-026, FR-033 | IU-020, IU-033 | Done (PR #25) |
 | IU-041 | Notes service: add, update, delete, tags, duplicates | P2 | FR-048, FR-049, FR-050, FR-051 | IU-030, IU-025 | Done (PR #43) |
 | IU-042 | Add/Edit note screen, field editor, media and preview | P2 | FR-045, FR-046, FR-052, FR-067, FR-078 | IU-041, IU-031, IU-022 | Done (PR #46) |
@@ -1462,11 +1464,11 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-045 | Deck options: presets service and screen | P2 | FR-029, FR-030 | IU-023, IU-040 | Done (PR #44) |
 | IU-046 | Browser: search, list and bulk actions | P2 | FR-096, FR-099, FR-102 | IU-034, IU-042, IU-014 | Done (PR #49) |
 | IU-047 | Browser extras: card info, find and replace, reset and reposition | P2 | — | IU-046 | Done (PR #50) |
-| IU-048 | Statistics service and screen | P3 | FR-105, FR-106, FR-110 | IU-035, IU-024, IU-005 | Draft |
-| IU-049 | Backups screen, check collection and storage display | P3 | FR-117, FR-118 | IU-014, IU-017 | Draft |
-| IU-050 | Release 1 verification: journeys, performance, privacy, accessibility | P3 | — | IU-022, IU-032, IU-038, IU-039, IU-044, IU-045, IU-047, IU-048, IU-049, IU-052 | Draft |
+| IU-048 | Statistics service and screen | P3 | FR-105, FR-106, FR-110 | IU-035, IU-024, IU-005 | Ready |
+| IU-049 | Backups screen, check collection and check media | P3 | FR-117, FR-118 | IU-014, IU-017 | Ready |
+| IU-050 | Release 1 verification: journeys, performance, privacy, accessibility | P3 | — | IU-022, IU-032, IU-038, IU-039, IU-044, IU-045, IU-047, IU-048, IU-049, IU-052 | Ready |
 | IU-051 | Release 1 readiness: real devices, name, tag deploy | P3 | — | IU-050 | Blocked |
-| IU-052 | Settings screen and wipe | P3 | FR-120, FR-121, FR-122, FR-124, FR-007 | IU-033, IU-006 | Draft |
+| IU-052 | Settings screen, collection options and wipe | P3 | FR-120, FR-121, FR-122, FR-124, FR-007 | IU-033, IU-006 | Ready |
 
 IU numbers are stable; v0.10 split the earlier IU-001, IU-012, IU-022 and IU-031 and added new numbers instead of renumbering.
 
