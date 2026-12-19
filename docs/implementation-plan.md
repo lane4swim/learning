@@ -1,5 +1,5 @@
-# Recall (working title) — Implementation Plan v1.4
-Based on Specification v0.19 (`docs/specification.md`) · 2026-12-18 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Recall (working title) — Implementation Plan v1.5
+Based on Specification v0.20 (`docs/specification.md`) · 2026-12-19 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -860,7 +860,7 @@ Status: Done (PR #40) · Spec v0.12 · Plan v1.3 · Phase P1 · EP-05 · Size L 
 ### 5.3 P2 Authoring (refined in plan v1.4)
 
 #### IU-041 Notes service: add, update, delete, tags, duplicates
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step P2.1 · Parallel-safe with: IU-045
+Status: Done (PR #43) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step P2.1 · Parallel-safe with: IU-045
 
 | Field | Content |
 |---|---|
@@ -872,13 +872,13 @@ Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step 
 | Write set | `src/domain/model/tags.ts`, `src/worker/services/notes.ts`, `src/worker/rpc/methods/notes.ts`, `tests/integration/notes/` |
 | Must not change | src/worker/services/io/ (the import keeps its own writer), src/domain/template/ (use generateCards and the renderer as they are), src/worker/services/undoLog.ts format, src/worker/services/cardActions.ts |
 | Dependencies | IU-030 (hard), IU-025 (hard) |
-| Fixed decisions | One readwrite transaction per command, awaiting only IndexedDB requests inside it (§8.4.3); hashing and rendering happen before it; Duplicates warn, never block (FR-048); edits never delete cards (FR-049); a deletion keeps the revlog (Anki behaviour) and is undoable (FR-050, §11.3); Tags are string[] in records (§8.4, D-52); the tag `marked` is matched case-insensitively, as cardActions does; New cards get due = config.nextPos, incremented per card in note and template order (BR-062) |
+| Fixed decisions | One readwrite transaction per command, awaiting only IndexedDB requests inside it (§8.4.3); hashing and rendering happen before it; Duplicates warn, never block (FR-048); edits never delete cards (FR-049); a deletion keeps the revlog (Anki behaviour) and is undoable (FR-050, §11.3); Tags are string[] in records (§8.4, D-52); the tag `marked` is matched case-insensitively, as cardActions does; New cards get due = config.nextPos, one position per note shared by its cards (BR-062, D-54) |
 | Developer discretion | notes.get result shape beyond {note, cardIds}; Limit and order of notes.tags results |
 | Completion criterion | DoD-default. |
 | Open items | None |
 
 #### IU-042 Add/Edit note screen, field editor, media and preview
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size L · Step P2.2 · Parallel-safe with: IU-043
+Status: Done (PR #46) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size L · Step P2.2 · Parallel-safe with: IU-043
 
 | Field | Content |
 |---|---|
@@ -896,7 +896,7 @@ Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size L · Step 
 | Open items | None |
 
 #### IU-043 Note type service: fields, templates, CSS
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step P2.2 · Parallel-safe with: IU-042
+Status: Done (PR #45) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step P2.2 · Parallel-safe with: IU-042
 
 | Field | Content |
 |---|---|
@@ -932,7 +932,7 @@ Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-06 · Size M · Step 
 | Open items | None |
 
 #### IU-045 Deck options: presets service and screen
-Status: Ready · Spec v0.19 · Plan v1.4 · Phase P2 · EP-05 · Size M · Step P2.1 · Parallel-safe with: IU-041
+Status: Done (PR #44) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-05 · Size M · Step P2.1 · Parallel-safe with: IU-041
 
 | Field | Content |
 |---|---|
@@ -1424,6 +1424,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.2 | 0.11 | 2026-12-17 | IU-002…IU-005 done (PRs #4…#7, deployed). Owner decisions: `src/worker/main.ts` is a shared file (§3.7; IU-003, IU-033); TC-125 runs as E2E; routes `/notetypes` and `/help` (spec D-32), compact rail (spec D-33). Lighthouse installable check moved from IU-004 to IU-050 (TC-242). IU-006: collection id in TC-130, `crt` added to CollectionConfig (spec v0.11) and written by collection.open, unit-test files and `tests/integration/collection/` added to the write set, hashing and randomness injected into src/domain. IU-033: shared files and the follow-ups of IU-002/IU-003. Prompt IU-006 written | IU-002…IU-006, IU-033, IU-050 | Implementation reports of IU-002…IU-005 |
 | 1.3 | 0.12 | 2026-12-18 | IU-006 done (PR #9). Gaps found while writing the P1 prompts: IU-033 calls collection.open at start and owns its strings (app.json) and src/main.tsx wiring; IU-032 adds the /about route (spec v0.12); IU-037 cleans SVG files with an own allowlist sanitiser (no DOM in workers) and reads media for the service worker through src/worker/store/media-read.ts; IU-014, IU-016 and IU-034 get their IndexedDB code under src/worker/store/ (backups.ts, restore.ts, repo/cursor.ts); package.json, tsconfig.node.json and playwright.config.ts listed as shared files where a package needs a dependency, a tools/ folder or a perf project. Prompts for IU-033 and all P1 packages | IU-006, IU-010, IU-012, IU-014, IU-015, IU-016, IU-023, IU-031, IU-032, IU-033, IU-034, IU-035, IU-037, IU-040 | Prompt drafting for P0 exit and P1 |
 | 1.4 | 0.19 | 2026-12-18 | P1 done (27 packages). P2 packages IU-041…IU-047 refined to full detail against the merged code and set Ready: implementation steps, negative cases, concrete must-not-change lists and fixed decisions. Owner decisions D-51 (field editor in a closed shadow root with a DOMPurify rich-text profile; new TC-244), D-52 (tags as string[]), D-53 (card info as a Browser dialog; new TC-245). IU-044 keeps both screens in views/notetypes/ and previews unsaved templates with the pure engine in the page; IU-046 registers browse.bulk actions and Browser extras per file so IU-047 adds its own; IU-047 changes only the Card info link of the review screen. API-005, API-008, API-017 and API-025 named in spec v0.19. Prompts for IU-041…IU-047 | IU-041…IU-047 | Owner request after P1 |
+| 1.5 | 0.20 | 2026-12-19 | IU-041, IU-045, IU-043 and IU-042 done (PRs #43…#46); their interpretations confirmed as spec D-54…D-57. IU-041's fixed decision on new-card positions follows D-54 (one position per note, as BR-062 now says) | IU-041, IU-042, IU-043, IU-045 | Implementation reports of IU-041, IU-045, IU-043, IU-042 |
 
 ---
 
