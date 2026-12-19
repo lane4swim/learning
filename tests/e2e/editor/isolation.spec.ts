@@ -38,12 +38,14 @@ test('TC-244 hostile field HTML is cleaned on load and on save; outside CSS does
 
   await page.goto(`./edit/${String(noteId)}`);
   await expect(page.getByRole('heading', { level: 2, name: 'Edit note' })).toBeVisible();
-  // Page CSS that would restyle everything.
+  const front = fieldHost(page, 'Front');
+  await expect.poll(() => editorHtml(front)).toMatch(/Hund/);
+  // Page CSS that would restyle everything. Added once the editor has loaded the field: while the
+  // sanitiser parses the hostile HTML, Chrome logs the blocked inline handlers as CSP errors, and
+  // addStyleTag fails on any CSP error logged during the call.
   await page.addStyleTag({
     content: '* { color: rgb(255, 0, 0) !important; font-size: 5px !important; font-family: monospace !important }',
   });
-  const front = fieldHost(page, 'Front');
-  await expect.poll(() => editorHtml(front)).toMatch(/Hund/);
 
   // Closed root: page scripts see no shadow root, and only the editor's own style element.
   expect(await front.evaluate((host) => host.shadowRoot)).toBeNull();
