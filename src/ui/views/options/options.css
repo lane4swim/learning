@@ -1,0 +1,99 @@
+/* SCR-008 deck options (IU-045). Inputs are at least 16 px and 44 px high (§10.9). */
+.options__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+.options__presets > .field {
+  flex: 1 1 16rem;
+}
+
+.options__preset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.options__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.options__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.options__section legend {
+  padding: 0 var(--space-1);
+  font-weight: 700;
+}
+
+.options__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  min-height: var(--touch-target);
+}
+
+.options__check input[type='checkbox'] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.6rem 0;
+}
+
+.options__check label {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+
+.options__decks {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.options__params {
+  min-height: 5rem;
+  padding: var(--space-2) var(--space-3);
+  font-family: ui-monospace, monospace;
+}
+
+.options__warning {
+  color: var(--color-text);
+}
+
+.options__footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) 0;
+  background: var(--color-bg);
+}
+
+.options__progress {
+  overflow: hidden;
+  height: 0.5rem;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--color-border);
+}
+
+.options__progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-focus);
+}
