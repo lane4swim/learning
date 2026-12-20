@@ -35,6 +35,16 @@ textarea {
   font-size: var(--font-size-input);
 }
 
+/* Text fields and selects take their colours from the tokens (contrast ≥ 4.5:1); without a
+   background, Chromium paints its own dark control colour under the inherited text (#66). */
+input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])),
+select,
+textarea {
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) / 2);
+}
+
 a {
   color: var(--color-accent);
 }
