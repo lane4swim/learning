@@ -3,6 +3,7 @@
 // the lock store stays disconnected and the frame renders directly.
 import '../styles/tokens.css';
 import '../styles/base.css';
+import { BackupReminderBanner } from '../components/banner/BackupReminderBanner';
 import { MediaStorageBanner } from '../components/banner/MediaStorageBanner';
 import { ReadOnlyBanner } from '../components/banner/ReadOnlyBanner';
 import { UpdateBanner } from '../components/banner/UpdateBanner';
@@ -90,6 +91,9 @@ export function App({
       <ReadOnlyBanner store={stores.lock} />
       <InstallGuidance lock={stores.lock} media={media} />
       {rpc && <MediaStorageBanner rpc={rpc} store={media} active={stores.lock.screen.value === 'app'} />}
+      {rpc && (
+        <BackupReminderBanner rpc={rpc} active={stores.lock.screen.value === 'app' && !stores.lock.readOnly.value} />
+      )}
     </div>
   );
   const body = (

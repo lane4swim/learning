@@ -1,6 +1,6 @@
-// Placeholder for the backups screen (§10.1); the package that builds this screen replaces this folder.
-import { Placeholder } from '../Placeholder';
+// SCR-014 backups (IU-049). Without an RPC client (frame component tests) only the heading renders.
+import { BackupsScreen } from './BackupsScreen';
 
 export default function BackupsView() {
-  return <Placeholder title="views.backups" />;
+  return <BackupsScreen />;
 }
