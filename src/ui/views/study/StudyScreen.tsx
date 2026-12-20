@@ -13,8 +13,10 @@ import { t } from '../../i18n';
 import type { RpcClient } from '../../state/rpcClient';
 import { routeStore, type RouteTarget } from '../../state/routeStore';
 import { createSessionStore, type Rating, type SessionStore } from '../../state/sessionStore';
+import { settingsStore } from '../../state/settingsStore';
 import { toastStore } from '../../state/toastStore';
 import { Congrats } from '../congrats/Congrats';
+import { TimeboxNotice } from '../settings/TimeboxNotice';
 import { commandFor, type KeyPhase, type StudyCommand } from './keys';
 import '../decks/decks.css';
 import './study.css';
@@ -47,10 +49,6 @@ function reportError(error: unknown, retry?: () => Promise<void>): void {
       },
     },
   });
-}
-
-function prefersDark(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 function infoTarget(cardId: number): RouteTarget {
@@ -189,7 +187,13 @@ function ReviewMenu({ store, card, onEdit }: MenuProps) {
   );
 }
 
-function RatingBar({ store, intervals }: { store: SessionStore; intervals: readonly string[] | undefined }) {
+function RatingBar({
+  onRate,
+  intervals,
+}: {
+  onRate: (rating: Rating) => void;
+  intervals: readonly string[] | undefined;
+}) {
   const goodRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     goodRef.current?.focus({ preventScroll: true });
@@ -204,7 +208,7 @@ function RatingBar({ store, intervals }: { store: SessionStore; intervals: reado
           class={`button study__rating study__rating--${String(rating)}`}
           aria-keyshortcuts={rating === 3 ? `${String(rating)} Space Enter` : String(rating)}
           onClick={() => {
-            void store.answer(rating);
+            onRate(rating);
           }}
         >
           <span class="study__rating-label">{t(key)}</span>
@@ -231,8 +235,13 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
   const skeleton = useSignal(false);
   /** Audio may start only inside a user gesture (IOS-05): false until the first reveal or answer. */
   const gesture = useRef(false);
-  const nightMode = useMemo(prefersDark, []);
+  const settings = settingsStore();
+  const nightMode = settings.nightMode.value;
+  const options = settings.options.value;
   const showAnswerRef = useRef<HTMLButtonElement>(null);
+  /** Timebox (FR-122): answers since the timebox started, and when it started. */
+  const timebox = useRef({ cards: 0, startedMs: Date.now() });
+  const timeboxMessage = useSignal<string | null>(null);
 
   useEffect(() => {
     void store.start();
@@ -262,6 +271,23 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
     });
   });
 
+  const rate = (rating: Rating): void => {
+    gesture.current = true;
+    void store.answer(rating).then(() => {
+      const box = timebox.current;
+      box.cards += 1;
+      const limitMs = (settings.options.value?.timeboxMinutes ?? 0) * 60_000;
+      const elapsedMs = Date.now() - box.startedMs;
+      if (limitMs <= 0 || elapsedMs < limitMs) return;
+      // An inline status line, not a toast: toasts carry no message values (§10.8).
+      timeboxMessage.value = t('settings.timeboxReached', {
+        cards: box.cards,
+        minutes: Math.max(1, Math.round(elapsedMs / 60_000)),
+      });
+      timebox.current = { cards: 0, startedMs: Date.now() };
+    });
+  };
+
   const back = (): void => {
     routeStore().navigate({ name: 'deck', params: { id: String(deckId) } });
   };
@@ -282,8 +308,7 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
         void store.reveal();
         return;
       case 'rate':
-        gesture.current = true;
-        void store.answer(command.rating);
+        rate(command.rating);
         return;
       case 'bury':
         void store.bury(command.scope);
@@ -339,7 +364,7 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
         <h2 id="view-title" class="study__deck">
           {deckName.value ?? <span class="visually-hidden">{t('views.study')}</span>}
         </h2>
-        {counts && phase.name !== 'done' && <SessionCounts counts={counts} />}
+        {counts && phase.name !== 'done' && options?.showRemaining !== false && <SessionCounts counts={counts} />}
         <button
           type="button"
           class="icon-button"
@@ -360,6 +385,15 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
         </button>
         {card && <ReviewMenu store={store} card={card} onEdit={() => void edit()} />}
       </header>
+
+      {timeboxMessage.value !== null && (
+        <TimeboxNotice
+          message={timeboxMessage.value}
+          onClose={() => {
+            timeboxMessage.value = null;
+          }}
+        />
+      )}
 
       {phase.name === 'loading' ? (
         skeleton.value && (
@@ -436,7 +470,12 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
               {t('study.showAnswer')}
             </button>
           ) : (
-            <RatingBar store={store} intervals={phase.card.nextIntervals ?? phase.back.nextIntervals} />
+            <RatingBar
+              onRate={rate}
+              intervals={
+                options?.showIntervals === false ? undefined : (phase.card.nextIntervals ?? phase.back.nextIntervals)
+              }
+            />
           )}
         </footer>
       )}

@@ -157,7 +157,12 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .note-editor__error {
+  :root:not([data-theme='light']) .note-editor__error {
     color: #fca5a5;
   }
+}
+
+/* The dark theme chosen in Settings (IU-052); same values as the block above. */
+:root[data-theme='dark'] .note-editor__error {
+  color: #fca5a5;
 }

@@ -65,40 +65,78 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .chart__bar,
-  .chart__seg--1 {
+  :root:not([data-theme='light']) .chart__bar,
+  :root:not([data-theme='light']) .chart__seg--1 {
     fill: var(--stats-review, #7fb0f0);
   }
 
-  .chart__seg--0 {
+  :root:not([data-theme='light']) .chart__seg--0 {
     fill: var(--stats-learn, #f0a35e);
   }
 
-  .chart__seg--2 {
+  :root:not([data-theme='light']) .chart__seg--2 {
     fill: var(--stats-relearn, #f28b82);
   }
 
-  .chart__seg--3 {
+  :root:not([data-theme='light']) .chart__seg--3 {
     fill: var(--stats-filtered, #b69cf0);
   }
 
-  .chart__seg--4 {
+  :root:not([data-theme='light']) .chart__seg--4 {
     fill: var(--stats-manual, #a0aec0);
   }
 
-  .chart__heat--1 {
+  :root:not([data-theme='light']) .chart__heat--1 {
     fill: #24426b;
   }
 
-  .chart__heat--2 {
+  :root:not([data-theme='light']) .chart__heat--2 {
     fill: #305f9c;
   }
 
-  .chart__heat--3 {
+  :root:not([data-theme='light']) .chart__heat--3 {
     fill: #5b8fd6;
   }
 
-  .chart__heat--4 {
+  :root:not([data-theme='light']) .chart__heat--4 {
     fill: #a9c8f2;
   }
+}
+
+/* The dark theme chosen in Settings (IU-052); same values as the block above. */
+:root[data-theme='dark'] .chart__bar,
+:root[data-theme='dark'] .chart__seg--1 {
+  fill: var(--stats-review, #7fb0f0);
+}
+
+:root[data-theme='dark'] .chart__seg--0 {
+  fill: var(--stats-learn, #f0a35e);
+}
+
+:root[data-theme='dark'] .chart__seg--2 {
+  fill: var(--stats-relearn, #f28b82);
+}
+
+:root[data-theme='dark'] .chart__seg--3 {
+  fill: var(--stats-filtered, #b69cf0);
+}
+
+:root[data-theme='dark'] .chart__seg--4 {
+  fill: var(--stats-manual, #a0aec0);
+}
+
+:root[data-theme='dark'] .chart__heat--1 {
+  fill: #24426b;
+}
+
+:root[data-theme='dark'] .chart__heat--2 {
+  fill: #305f9c;
+}
+
+:root[data-theme='dark'] .chart__heat--3 {
+  fill: #5b8fd6;
+}
+
+:root[data-theme='dark'] .chart__heat--4 {
+  fill: #a9c8f2;
 }

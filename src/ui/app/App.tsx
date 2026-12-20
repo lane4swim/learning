@@ -8,6 +8,7 @@ import { MediaStorageBanner } from '../components/banner/MediaStorageBanner';
 import { ReadOnlyBanner } from '../components/banner/ReadOnlyBanner';
 import { UpdateBanner } from '../components/banner/UpdateBanner';
 import { InstallBanner } from '../components/installBanner/InstallBanner';
+import { ShortcutReference } from '../components/shortcuts/ShortcutReference';
 import { ToastRegion } from '../components/toast/ToastRegion';
 import { lockStore, type LockStore } from '../state/lockStore';
 import { mediaStorageStore, type MediaStorageStore } from '../state/mediaStorageStore';
@@ -15,6 +16,7 @@ import { routeStore } from '../state/routeStore';
 import type { RpcClient } from '../state/rpcClient';
 import { toastStore, type ToastStore } from '../state/toastStore';
 import { updateStore, type UpdateStore } from '../state/updateStore';
+import { SettingsSync } from '../views/settings/SettingsSync';
 import { StartupError, StartupScreen, TakeoverScreen } from '../views/takeover/StartupScreens';
 import { Frame } from './Frame';
 import type { ComponentChildren } from 'preact';
@@ -98,6 +100,8 @@ export function App({
     <>
       <Content lock={stores.lock} reload={reload} banners={banners} />
       <ToastRegion store={stores.toasts} />
+      <ShortcutReference />
+      {rpc && <SettingsSync rpc={rpc} active={stores.lock.screen.value === 'app'} />}
     </>
   );
   return rpc ? <RpcProvider rpc={rpc}>{body}</RpcProvider> : body;
