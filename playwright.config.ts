@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Playwright downloads). CI installs all three engines with `npx playwright install`.
 const chromiumPath = process.env.PW_CHROMIUM_PATH;
 const port = String(Number(process.env.E2E_PORT ?? 4173));
+const releasePort = String(Number(port) + 1);
 // `npm run perf` (RECALL_PERF=1) runs only the perf projects for tests/perf/ against the dev
 // server, which serves the bench pages; the default run never includes them (plan §3.1).
 const perf = process.env.RECALL_PERF === '1';
@@ -32,12 +33,26 @@ export default defineConfig({
         { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
         { name: 'webkit', use: { ...devices['Desktop Safari'] } },
       ],
-  webServer: {
-    command: perf
-      ? `npm run dev -- --port ${port} --strictPort`
-      : `npm run build -- --mode e2e && npm run preview -- --port ${port} --strictPort`,
-    url: `http://localhost:${port}/learning/`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  // The release bench (tests/perf/release/, IU-050) needs the service worker and the test hook of
+  // the `--mode e2e` build, so the perf run also previews that build on the next port.
+  webServer: [
+    {
+      command: perf
+        ? `npm run dev -- --port ${port} --strictPort`
+        : `npm run build -- --mode e2e && npm run preview -- --port ${port} --strictPort`,
+      url: `http://localhost:${port}/learning/`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    ...(perf
+      ? [
+          {
+            command: `npm run build -- --mode e2e && npm run preview -- --port ${releasePort} --strictPort`,
+            url: `http://localhost:${releasePort}/learning/`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 180_000,
+          },
+        ]
+      : []),
+  ],
 });

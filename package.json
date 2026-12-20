@@ -18,17 +18,18 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.sw.json --noEmit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --testTimeout=60000",
     "e2e": "playwright test",
     "perf": "RECALL_PERF=1 playwright test",
     "licenses": "node scripts/check-licenses.mjs",
+    "bundle": "node scripts/check-bundle.mjs dist",
     "gen:ds04": "node tools/gen-ds04/run.mjs",
     "gen:backup-fixture": "node tools/gen-backup-fixture/run.mjs",
     "gen:ds02": "node tools/gen-collections/run.mjs ds02",
     "gen:ds06": "node tools/gen-collections/run.mjs ds06",
     "test:ds06": "RECALL_DS06=1 vitest run tests/integration/datasets",
     "i18n": "node scripts/check-i18n.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run i18n && npm run build && npm run licenses"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run i18n && npm run build && npm run bundle && npm run licenses"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
