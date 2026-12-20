@@ -1,5 +1,5 @@
-# Recall (working title) — Implementation Plan v1.7
-Based on Specification v0.23 (`docs/specification.md`) · 2026-12-19 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Recall (working title) — Implementation Plan v1.8
+Based on Specification v0.24 (`docs/specification.md`) · 2026-12-20 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -109,12 +109,12 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4) and all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Recall — plan v1.7 (spec v0.23) — 2026-12-19
-Packages: 42 total · Ready 6 · Draft 0 · Blocked 2 · Done 34 (P0, P1 and P2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037, IU-040…IU-047)
+PLAN STATUS — Recall — plan v1.8 (spec v0.24) — 2026-12-20
+Packages: 42 total · Ready 1 · Draft 0 · Blocked 2 · Done 39 (P0, P1, P2 and P3.1: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-049, IU-052)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 177/177
 Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: P3 is refined (plan v1.7) and its prompts are in docs/prompts/. P3.1 runs IU-038, IU-039, IU-048, IU-049 and IU-052 in parallel (merge order in §5.4), then IU-050 (P3.2), then IU-051 once OQ-002 (product name) is answered. Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions
+Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). Next is IU-050 (P3.2, release 1 verification), then IU-051 once OQ-002 (product name) is answered. Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 1 s on DS-06) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
 ```
 
 ## 4. Plan overview
@@ -990,7 +990,7 @@ Status: Done (PR #50) · Spec v0.19 · Plan v1.4 · Phase P2 · EP-07 · Size M 
 Merge order within P3.1 (shared files, §3.7): IU-038 and IU-048 first (one shared file each or none), then IU-039 (options view), IU-049 (App.tsx), IU-052 last (App.tsx, StudyScreen.tsx, theme CSS). Each later package merges `main` into its branch and keeps both sides.
 
 #### IU-048 Statistics service and screen
-Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-08 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-049, IU-052
+Status: Done (PR #55) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-08 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-049, IU-052
 
 | Field | Content |
 |---|---|
@@ -1008,7 +1008,7 @@ Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-08 · Size M · Step 
 | Open items | None |
 
 #### IU-049 Backups screen, check collection and check media
-Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-052
+Status: Done (PR #57) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-052
 
 | Field | Content |
 |---|---|
@@ -1027,7 +1027,7 @@ Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step 
 | Open items | None |
 
 #### IU-052 Settings screen, collection options and wipe
-Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-049
+Status: Done (PR #58) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-039, IU-048, IU-049
 
 | Field | Content |
 |---|---|
@@ -1046,7 +1046,7 @@ Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size M · Step 
 | Open items | None |
 
 #### IU-038 MathJax rendering
-Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-04 · Size S · Step P3.1 · Parallel-safe with: IU-039, IU-048, IU-049, IU-052
+Status: Done (PR #54) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-04 · Size S · Step P3.1 · Parallel-safe with: IU-039, IU-048, IU-049, IU-052
 
 | Field | Content |
 |---|---|
@@ -1065,7 +1065,7 @@ Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-04 · Size S · Step 
 | Open items | None |
 
 #### IU-039 FSRS parameter optimiser
-Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-05 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-048, IU-049, IU-052
+Status: Done (PR #56) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-05 · Size M · Step P3.1 · Parallel-safe with: IU-038, IU-048, IU-049, IU-052
 
 | Field | Content |
 |---|---|
@@ -1447,6 +1447,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.5 | 0.20 | 2026-12-19 | IU-041, IU-045, IU-043 and IU-042 done (PRs #43…#46); their interpretations confirmed as spec D-54…D-57. IU-041's fixed decision on new-card positions follows D-54 (one position per note, as BR-062 now says) | IU-041, IU-042, IU-043, IU-045 | Implementation reports of IU-041, IU-045, IU-043, IU-042 |
 | 1.6 | 0.22 | 2026-12-19 | IU-044, IU-046 and IU-047 done (PRs #48…#50), so all P2 packages are done; their interpretations confirmed as spec D-59…D-61, owner decisions on IU-047 as D-58 (`originalPosition` on cards, reset one position per card, set due logs type 5). IU-047 changed `src/domain/model/types.ts` and `src/worker/store/repo/extra.ts` for D-58, outside its write set, by owner decision. The TC-244 timing fix (PR #51) is test-only. PLAN STATUS updated | IU-044, IU-046, IU-047 | Implementation reports of IU-044, IU-046, IU-047 |
 | 1.7 | 0.23 | 2026-12-19 | P3 packages IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 refined to full detail against the merged code and set Ready (IU-051 stays Blocked by OQ-002): implementation steps, shared files, merge order, concrete must-not-change lists and fixed decisions. FR-054 (Check media, previously in no package) joins IU-049; FR-008 (storage usage) moves from IU-049 to IU-052 (Settings › Storage, as FR-008 says); new tests TC-246…TC-250; owner decisions recorded as spec D-62; spec v0.23 adds API-026 `collection.wipe` and the shapes of API-010 and API-024 | IU-038, IU-039, IU-048, IU-049, IU-050, IU-052 | Owner request: prompts for P3 |
+| 1.8 | 0.24 | 2026-12-20 | IU-038, IU-048, IU-039, IU-049 and IU-052 done (PRs #54…#58), so step P3.1 is done; their interpretations confirmed as spec D-63…D-67, with the implemented shapes of API-002, API-010, API-021, API-022, API-024 and API-026. Changes outside the write sets, approved by the owner: IU-038's licence-text fallback in `scripts/gen-third-party.mjs`; IU-052's data-theme selectors in `src/ui/views/stats/stats.css` and `charts/charts.css` and the TC-250 Firefox race fix in `tests/e2e/options-optimize.spec.ts`. Next: IU-050 | IU-038, IU-039, IU-048, IU-049, IU-052 | Implementation of P3.1 (PRs #54…#58) |
 
 ---
 
