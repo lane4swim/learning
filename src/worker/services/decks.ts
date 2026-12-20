@@ -9,7 +9,7 @@ import type { WorkerServices } from '../rpc/types';
 import { createReader, createRepo, type Reader, type Repo } from '../store/repo';
 import { runCommand } from '../store/tx';
 import { collectionDb, deviceEnv } from './collection';
-import { loadCounts, type DayEnv } from './queue';
+import { loadCounts, QueueReads, type DayEnv } from './queue';
 
 export const DEFAULT_DECK_ID = 1;
 const DEFAULT_DECK_NAME = 'Default';
@@ -125,6 +125,8 @@ export async function loadDeckTree(
   const reader = createReader(db);
   const decks = await reader.getAll('decks');
   const at = envAt(now, env);
+  // One set of reads for all decks: a parent's queue needs its children's cards too (#61).
+  const reads = new QueueReads(reader);
   const nodes: DeckNode[] = [];
   for (const deck of decks) {
     nodes.push({
@@ -134,7 +136,7 @@ export async function loadDeckTree(
       dyn: deck.dyn,
       collapsed: deck.collapsed ?? false,
       cards: 0,
-      counts: await loadCounts(services, deck.id, at),
+      counts: await loadCounts(services, deck.id, at, reads),
       children: [],
     });
   }

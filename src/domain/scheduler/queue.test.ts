@@ -78,6 +78,23 @@ describe('TC-151 siblings and repeats (BR-024, BR-026)', () => {
     expect(ids(queueOf([sibNew, sibReview, sibInterday, other], { buryReviews: true }))).toEqual([11, 13, 14]);
   });
 
+  it('reports a new card skipped for a sibling only while the limits had room for it (#61)', () => {
+    // Notes 70…79: an intraday learning card and a new sibling each; bury new on.
+    const learning = Array.from({ length: 10 }, (_, i) => card(100 + i, DID, 'learn', NOW_S - 5, { nid: 70 + i }));
+    const news = Array.from({ length: 10 }, (_, i) => card(200 + i, DID, 'new', i + 1, { nid: 70 + i, ord: 1 }));
+    const reviews = Array.from({ length: 3 }, (_, i) => card(300 + i, DID, 'review', TODAY, { nid: 400 + i }));
+
+    // Room for new cards: each skipped sibling is reported, so a loader reads further.
+    expect(queueOf([...learning, ...news], { buryNew: true, newPerDay: 5 }).newSkippedBySibling).toEqual({
+      [DID]: 10,
+    });
+    // The reviews use up the review limit that new cards also count against: no new card could be
+    // taken, so a skipped sibling is no reason to read more new cards.
+    const full = queueOf([...learning, ...news, ...reviews], { buryNew: true, newPerDay: 5, revPerDay: 3 });
+    expect(queueCounts(full, NOW).new).toBe(0);
+    expect(full.newSkippedBySibling).toEqual({});
+  });
+
   it('an intraday learning card is always shown and keeps its siblings out with bury on', () => {
     const learning = card(15, DID, 'learn', NOW_S - 5, { nid: 50 });
     const q = queueOf([learning, sibReview, other], { buryReviews: true });

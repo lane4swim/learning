@@ -23,8 +23,50 @@ export async function readConfig(reader: Reader): Promise<CollectionConfig> {
   return meta.value;
 }
 
-async function loadInput(db: IDBPDatabase, deckId: number, env: DayEnv): Promise<QueueInput> {
+/**
+ * The candidate cards read from the `sched` index, kept for the queues built in one call: the
+ * deck list builds the queue of every deck, and a parent's subtree holds its children, so each
+ * deck's cards are read once and shared (#61). Reads only; the builder gets the same cards as
+ * without the cache.
+ */
+export class QueueReads {
+  private readonly fixed = new Map<string, Promise<Card[]>>();
+  private readonly news = new Map<number, { cards: Card[]; complete: boolean }>();
+
+  constructor(private readonly reader: Reader) {}
+
+  /** Intraday learning, and interday learning and reviews due by `today`, of one deck. */
+  due(did: number, today: number): Promise<Card[]> {
+    const key = `${String(did)}/${String(today)}`;
+    let cards = this.fixed.get(key);
+    if (!cards) {
+      cards = Promise.all([
+        this.reader.getAllFromIndex('cards', 'sched', range(did, 1, Number.POSITIVE_INFINITY)),
+        this.reader.getAllFromIndex('cards', 'sched', range(did, 3, today)),
+        this.reader.getAllFromIndex('cards', 'sched', range(did, 2, today)),
+      ]).then((parts) => parts.flat());
+      this.fixed.set(key, cards);
+    }
+    return cards;
+  }
+
+  /** The first `count` new cards of one deck in `sched` order (all of them without a count). */
+  async newCards(did: number, count: number | undefined): Promise<Card[]> {
+    const page = this.news.get(did) ?? { cards: [], complete: false };
+    const enough = count !== undefined && page.cards.length >= count;
+    if (!page.complete && !enough) {
+      const more = await readNewAfter(this.reader, did, page.cards, count);
+      page.cards = [...page.cards, ...more];
+      page.complete = count === undefined || page.cards.length < count;
+      this.news.set(did, page);
+    }
+    return count === undefined ? page.cards : page.cards.slice(0, count);
+  }
+}
+
+async function loadInput(db: IDBPDatabase, deckId: number, env: DayEnv, given?: QueueReads): Promise<QueueInput> {
   const reader = createReader(db);
+  const reads = given ?? new QueueReads(reader);
   const nowMs = env.now();
   const config = await readConfig(reader);
   const today = dayNumber(config, nowMs, env.timezoneOffset(nowMs));
@@ -34,12 +76,7 @@ async function loadInput(db: IDBPDatabase, deckId: number, env: DayEnv): Promise
   const subtree = tree.subtree(deckId);
   if (subtree.length === 0) throw new RecallError('NOT_FOUND', `Deck ${String(deckId)} does not exist`);
 
-  const fixed: Card[] = [];
-  for (const deck of subtree) {
-    fixed.push(...(await reader.getAllFromIndex('cards', 'sched', range(deck.id, 1, Number.POSITIVE_INFINITY))));
-    fixed.push(...(await reader.getAllFromIndex('cards', 'sched', range(deck.id, 3, today))));
-    fixed.push(...(await reader.getAllFromIndex('cards', 'sched', range(deck.id, 2, today))));
-  }
+  const fixed = (await Promise.all(subtree.map((deck) => reads.due(deck.id, today)))).flat();
   const base: QueueInput = {
     rootDeckId: deckId,
     decks,
@@ -65,8 +102,8 @@ async function loadInput(db: IDBPDatabase, deckId: number, env: DayEnv): Promise
   const loaded = new Map<number, Card[]>();
   for (;;) {
     for (const [did, count] of wanted) {
-      if (count === 0 || loaded.get(did)?.length === count) continue;
-      loaded.set(did, await reader.getAllFromIndex('cards', 'sched', range(did, 0, Number.POSITIVE_INFINITY), count));
+      if (count === 0 || (count !== undefined && (loaded.get(did)?.length ?? 0) >= count)) continue;
+      loaded.set(did, await reads.newCards(did, count));
     }
     const input: QueueInput = { ...base, cards: [...fixed, ...[...loaded.values()].flat()] };
     if (loadAll) return input;
@@ -74,13 +111,30 @@ async function loadInput(db: IDBPDatabase, deckId: number, env: DayEnv): Promise
     let more = false;
     for (const [did, count] of wanted) {
       const lost = skipped[did] ?? 0;
+      // A full page that lost cards to siblings while the limits had room: read on, at least
+      // doubling the page so that a long run of siblings takes few rounds (#61).
       if (count !== undefined && lost > 0 && loaded.get(did)?.length === count) {
-        wanted.set(did, count + lost);
+        wanted.set(did, count + Math.max(lost, count));
         more = true;
       }
     }
     if (!more) return input;
   }
+}
+
+/**
+ * The new cards of `did` in `sched` order after the `have` already read, up to `count` in all.
+ * Reads on from the last card's position, so no card is read twice except those that share
+ * that position (siblings do), which are dropped by id.
+ */
+async function readNewAfter(reader: Reader, did: number, have: Card[], count: number | undefined): Promise<Card[]> {
+  const last = have.at(-1);
+  if (!last) return reader.getAllFromIndex('cards', 'sched', range(did, 0, Number.POSITIVE_INFINITY), count);
+  const ids = new Set(have.filter((c) => c.due === last.due).map((c) => c.id));
+  const from = IDBKeyRange.bound([did, 0, last.due], [did, 0, Number.POSITIVE_INFINITY]);
+  const more = count === undefined ? undefined : count - have.length + ids.size;
+  const page = await reader.getAllFromIndex('cards', 'sched', from, more);
+  return page.filter((c) => !ids.has(c.id));
 }
 
 /** The study queue of a deck and its subdecks at the current time (FR-068). */
@@ -94,8 +148,13 @@ export async function loadQueue(
 }
 
 /** New / learning / review counts of a deck (FR-025, BR-025): the counts of its queue. */
-export async function loadCounts(services: WorkerServices, deckId: number, env: DayEnv = deviceEnv): Promise<Counts> {
+export async function loadCounts(
+  services: WorkerServices,
+  deckId: number,
+  env: DayEnv = deviceEnv,
+  reads?: QueueReads,
+): Promise<Counts> {
   const db = await collectionDb(services);
-  const input = await loadInput(db, deckId, env);
+  const input = await loadInput(db, deckId, env, reads);
   return queueCounts(buildQueue(input), input.nowMs);
 }

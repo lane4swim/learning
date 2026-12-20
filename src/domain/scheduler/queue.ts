@@ -49,7 +49,7 @@ export interface StudyQueue {
   main: QueueEntry[];
   /** Intraday learning cards (queue 1), by due time; shown when due (FR-073). */
   learning: Card[];
-  /** New cards per deck that were left out because a sibling was gathered (for loaders). */
+  /** New cards per deck left out for a gathered sibling while the limits had room (for loaders). */
   newSkippedBySibling: Record<number, number>;
 }
 
@@ -190,7 +190,8 @@ export function buildQueue(input: QueueInput): StudyQueue {
     const taken: Card[] = [];
     for (const card of cards) {
       if (bury(buryOptions(presetOf(card))) && seen.has(card.nid)) {
-        if (kind === 'new') skipped[card.did] = (skipped[card.did] ?? 0) + 1;
+        // Only a sibling that the limits had room for hides a card a loader should still read (#61).
+        if (kind === 'new' && limits.newBudget(card.did) > 0) skipped[card.did] = (skipped[card.did] ?? 0) + 1;
         continue;
       }
       if (!limits.take(card.did, kind === 'new' ? 'new' : 'review')) continue;
