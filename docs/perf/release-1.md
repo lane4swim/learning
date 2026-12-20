@@ -7,7 +7,8 @@ journeys (TC-241) and accessibility, installability, bundle and coverage (TC-242
 
 **Summary: not releasable yet.** Eight findings below (five budgets missed, two axe violations, Lighthouse
 blocked; F8 is an observation). None was fixed here: IU-050 adds tests and reports only, and each finding waits for
-the owner's decision.
+the owner's decision. Update: F5 and F6 were fixed by #70 and #69 (merged into this branch); the axe
+checks now pass. The other findings are tracked in #61–#65 and #68.
 
 ## Findings
 
@@ -17,14 +18,14 @@ the owner's decision.
 | F2  | TC-080 statistics screen    | DS-06 (2M revlog): **p95 44.9 s** (p50 40.4 s; first visit 45.6 s). Likely cause: the collection scope reads every card in one chunked pass (src/worker/services/stats.ts), not only the aggregates    | ≤ 1 s           | IU-048         |
 | F3  | TC-082 restore throughput   | 50k cards / 500k revlog, no media: **268 s and 275 s** (two runs); DS-06 (2M revlog): 1 051 s and 1 106 s                                                                                                  | ≤ 60 s          | IU-016         |
 | F4  | TC-081 CSV import           | 30 000 rows: **26.2 s and 24.2 s** (two runs)                                                                                                                                                              | ≤ 20 s          | IU-010         |
-| F5  | TC-242 axe, dark theme      | Add note screen: `color-contrast` on the note type and deck selects (`#e5e7eb` on `#6b6b6b`, 4.3:1). The selects set no background, so Chromium's own dark form-control colour shows through             | 4.5:1 (WCAG AA) | IU-042         |
-| F6  | TC-242 axe, German          | Note type editor: `label-content-name-mismatch` (WCAG 2.5.3) on the field move buttons: visible "Hoch"/"Runter", accessible name "Front nach oben"/"Front nach unten". English passes                   | WCAG 2.5.3      | IU-044         |
+| F5  | TC-242 axe, dark theme      | Add note screen: `color-contrast` on the note type and deck selects (`#e5e7eb` on `#6b6b6b`, 4.3:1). The selects set no background, so Chromium's own dark form-control colour shows through             | 4.5:1 (WCAG AA) | IU-042 — fixed (#70) |
+| F6  | TC-242 axe, German          | Note type editor: `label-content-name-mismatch` (WCAG 2.5.3) on the field move buttons: visible "Hoch"/"Runter", accessible name "Front nach oben"/"Front nach unten". English passes                   | WCAG 2.5.3      | IU-044 — fixed (#69) |
 | F7  | TC-242 Lighthouse           | Not run: `lighthouse@12.8.2` fails the licence check (`parse-cache-control@1.0.1`, no licence) and `npm audit` (10 high). Installability is checked over CDP instead (passes); see below                 | —               | IU-050 (tool)  |
 | F8  | TC-080 first card           | DS-06: the first "Show answer" after opening the deck took **29.6 s** to show the answer (later reveals p95 11 ms). Not a budget of its own; it follows from the queue build of F1                         | (NFR-PERF-001)  | IU-024         |
 
-Each of F1–F4 is a soft assertion in `tests/perf/release/release.bench.spec.ts`, and F5/F6
-fail `tests/e2e/a11y/screens.spec.ts` (en/dark, de/light, de/dark), so the checks stay red until
-the owning package fixes them.
+Each of F1–F4 is a soft assertion in `tests/perf/release/release.bench.spec.ts`, so the perf
+checks stay red until the owning package fixes them. F5/F6 failed `tests/e2e/a11y/screens.spec.ts`
+(en/dark, de/light, de/dark) until #69 and #70.
 
 ## Performance (TC-080…TC-082)
 
@@ -96,7 +97,8 @@ statistics. Result in Chromium: **6/6 pass**. Firefox and WebKit: CI.
   import, export, settings, backups, help, about, not found) and the main dialogs (create,
   rename and delete deck, add note type, add preset, card info, set due date, restore backup,
   check collection, delete all data), in en and de × light and dark, theme and language chosen
-  on the settings screen. en/light passes; the other three fail with F5 and F6 only.
+  on the settings screen. All four pass since #69 and #70 (before: the other three failed with F5
+  and F6 only).
 - **Installability** (`tests/e2e/a11y/installable.spec.ts`, FR-111): Chromium's own check
   (`Page.getInstallabilityErrors`) reports no errors and the manifest parses without errors.
   This replaces Lighthouse's installable audit, which Lighthouse 12 removed anyway.
@@ -134,3 +136,5 @@ Result: (owner: date, device, iOS version, findings)
 - `npm run e2e -- --project=chromium`: 104 passed, 4 failed — the three axe runs of F5/F6, and
   TC-229 (browser scroll over 200 000 cards, IU-046), which timed out while four workers ran in
   parallel and passes alone (4.1 min). Firefox and WebKit: CI.
+- After merging `main` with #69 and #70: `npm run check` passes (1 864 tests) and
+  `npm run e2e -- --project=chromium` passes (109 tests, TC-229 included).

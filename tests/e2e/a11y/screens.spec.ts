@@ -96,6 +96,14 @@ async function choose(page: Page, lang: Lang, theme: Theme): Promise<void> {
   await page.getByRole('combobox', { name: tr('en', 'settings.language') }).selectOption(lang);
   await expect(page.getByRole('heading', { level: 2, name: tr(lang, 'nav.settings') })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  // The screen applies a choice at once and stores it after; wait until the worker has both, so
+  // the next navigation cannot cut off a save in flight.
+  await expect
+    .poll(async () => {
+      const state = await call<{ settings: { theme: string; language: string } }>(page, 'settings.get', {});
+      return [state.settings.theme, state.settings.language];
+    })
+    .toEqual([theme, lang]);
 }
 
 for (const lang of ['en', 'de'] as const) {
