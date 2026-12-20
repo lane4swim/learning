@@ -16,7 +16,7 @@ function overview(extra: Record<string, unknown> = {}) {
     desc: '<b>Strong</b> verbs<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:x">link</a><p style="color:red" onclick="x()">Para</p>',
     dyn: 0,
     presetId: 3,
-    cards: 7,
+    hasCards: true,
     counts: { new: 3, learn: 1, review: 5 },
     ...extra,
   };
@@ -50,7 +50,7 @@ describe('TC-195 deck overview (SCR-003)', () => {
 
   it('says so when the deck has no cards, with a link to add notes', async () => {
     const rpc = scriptedRpc({
-      'decks.overview': () => overview({ cards: 0, desc: '', counts: { new: 0, learn: 0, review: 0 } }),
+      'decks.overview': () => overview({ hasCards: false, desc: '', counts: { new: 0, learn: 0, review: 0 } }),
     });
     renderWith(rpc, <DeckView route={route} />);
     expect(await screen.findByText('No cards — add notes')).toBeTruthy();

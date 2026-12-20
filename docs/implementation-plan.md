@@ -1,5 +1,5 @@
-# Recall (working title) — Implementation Plan v1.8
-Based on Specification v0.24 (`docs/specification.md`) · 2026-12-20 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Recall (working title) — Implementation Plan v1.9
+Based on Specification v0.25 (`docs/specification.md`) · 2026-12-20 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -1448,6 +1448,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.6 | 0.22 | 2026-12-19 | IU-044, IU-046 and IU-047 done (PRs #48…#50), so all P2 packages are done; their interpretations confirmed as spec D-59…D-61, owner decisions on IU-047 as D-58 (`originalPosition` on cards, reset one position per card, set due logs type 5). IU-047 changed `src/domain/model/types.ts` and `src/worker/store/repo/extra.ts` for D-58, outside its write set, by owner decision. The TC-244 timing fix (PR #51) is test-only. PLAN STATUS updated | IU-044, IU-046, IU-047 | Implementation reports of IU-044, IU-046, IU-047 |
 | 1.7 | 0.23 | 2026-12-19 | P3 packages IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 refined to full detail against the merged code and set Ready (IU-051 stays Blocked by OQ-002): implementation steps, shared files, merge order, concrete must-not-change lists and fixed decisions. FR-054 (Check media, previously in no package) joins IU-049; FR-008 (storage usage) moves from IU-049 to IU-052 (Settings › Storage, as FR-008 says); new tests TC-246…TC-250; owner decisions recorded as spec D-62; spec v0.23 adds API-026 `collection.wipe` and the shapes of API-010 and API-024 | IU-038, IU-039, IU-048, IU-049, IU-050, IU-052 | Owner request: prompts for P3 |
 | 1.8 | 0.24 | 2026-12-20 | IU-038, IU-048, IU-039, IU-049 and IU-052 done (PRs #54…#58), so step P3.1 is done; their interpretations confirmed as spec D-63…D-67, with the implemented shapes of API-002, API-010, API-021, API-022, API-024 and API-026. Changes outside the write sets, approved by the owner: IU-038's licence-text fallback in `scripts/gen-third-party.mjs`; IU-052's data-theme selectors in `src/ui/views/stats/stats.css` and `charts/charts.css` and the TC-250 Firefox race fix in `tests/e2e/options-optimize.spec.ts`. Next: IU-050 | IU-038, IU-039, IU-048, IU-049, IU-052 | Implementation of P3.1 (PRs #54…#58) |
+| 1.9 | 0.25 | 2026-12-20 | Spec v0.25 (D-68: decks report `hasCards` instead of a card count, issue #61); no package changes | IU-040 | Owner decision on PR #71 (issue #61) |
 
 ---
 

@@ -76,7 +76,7 @@ export function createDeckTreeStore(rpc: RpcClient): DeckTreeStore {
     nodes,
     empty: computed(() => {
       const loaded = tree.value.value;
-      return loaded !== undefined && loaded.every((node) => node.cards === 0);
+      return loaded !== undefined && loaded.every((node) => !node.hasCards);
     }),
     load,
     async toggleCollapsed(id) {

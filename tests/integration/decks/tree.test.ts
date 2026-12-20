@@ -20,7 +20,7 @@ interface DeckNode {
   label: string;
   dyn: 0 | 1;
   collapsed: boolean;
-  cards: number;
+  hasCards: boolean;
   counts: Counts;
   children: DeckNode[];
 }
@@ -117,12 +117,18 @@ describe('TC-192 decks.tree', () => {
     expect(byId.get(20)).toEqual({ new: 1, learn: 0, review: 0 });
   });
 
-  it('counts the cards of each deck and its subdecks (the welcome card needs "no cards")', async () => {
-    const byId = new Map(flatten(await call<DeckNode[]>('decks.tree', { now: NOW })).map((n) => [n.id, n.cards]));
-    expect(byId.get(1)).toBe(0);
-    expect(byId.get(12)).toBe(7);
-    expect(byId.get(10)).toBe(17);
-    expect(byId.get(30)).toBe(1);
+  it('says whether each deck or one of its subdecks holds cards (the welcome card needs "no cards", D-68)', async () => {
+    await seed(services, { decks: [deck(40, 'Empty', 1), deck(41, 'Outer', 1), deck(42, 'Outer::Inner', 1)] });
+    await seed(services, { cards: [card(900, 42, 'new', 1)] });
+    const byId = new Map(flatten(await call<DeckNode[]>('decks.tree', { now: NOW })).map((n) => [n.id, n.hasCards]));
+    expect(byId.get(1)).toBe(false);
+    expect(byId.get(40)).toBe(false);
+    expect(byId.get(12)).toBe(true);
+    expect(byId.get(10)).toBe(true);
+    expect(byId.get(20)).toBe(true); // a suspended card counts
+    expect(byId.get(30)).toBe(true);
+    expect(byId.get(41)).toBe(true); // only its subdeck holds a card
+    expect(byId.get(42)).toBe(true);
   });
 
   it('reads the candidate cards of each deck once, not once per ancestor (#61)', async () => {
@@ -162,7 +168,7 @@ describe('TC-192 decks.tree', () => {
       desc: '<b>Verbs</b><script>x()</script>',
       dyn: 0,
       presetId: 3,
-      cards: 7,
+      hasCards: true,
       counts: deckCounts({ rootDeckId: 12, ...collection, today, nowMs: NOW, collapseTime: 1200 }),
     });
     await expect(call('decks.overview', { id: 999 })).rejects.toMatchObject({ code: 'NOT_FOUND' });
