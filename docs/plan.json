@@ -1,8 +1,8 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.7",
-  "specVersion": "0.23",
-  "date": "2026-12-19",
+  "planVersion": "1.8",
+  "specVersion": "0.24",
+  "date": "2026-12-20",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -5539,7 +5539,7 @@
     {
       "id": "IU-048",
       "title": "Statistics service and screen",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-08",
@@ -5663,7 +5663,7 @@
     {
       "id": "IU-049",
       "title": "Backups screen, check collection and check media",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",
@@ -5813,7 +5813,7 @@
     {
       "id": "IU-052",
       "title": "Settings screen, collection options and wipe",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",
@@ -5986,7 +5986,7 @@
     {
       "id": "IU-038",
       "title": "MathJax rendering",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-04",
@@ -6097,7 +6097,7 @@
     {
       "id": "IU-039",
       "title": "FSRS parameter optimiser",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-05",
