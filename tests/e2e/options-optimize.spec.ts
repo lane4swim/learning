@@ -79,19 +79,23 @@ test('TC-250 optimise FSRS parameters: progress, cancel, old and new log loss, s
   await expect(optimise).toBeEnabled();
   expect(await axe(page)).toEqual([]);
 
-  // Cancel: the run stops and nothing is saved.
+  // Cancel: the run stops and nothing is saved. Cancel at once: a run takes only seconds, and a
+  // slow axe pass first (Firefox) could outlast it, leaving no Cancel button to press.
   await optimise.click();
   const running = page.getByRole('dialog', { name: 'Optimising FSRS parameters' });
   await expect(running).toBeVisible();
   await expect(running.getByRole('progressbar')).toBeVisible();
-  expect(await axe(page)).toEqual([]);
   await running.getByRole('button', { name: 'Cancel' }).click();
   await expect(running).toBeHidden();
   await expect(page.getByRole('dialog', { name: 'Optimised parameters' })).toBeHidden();
   expect(await stored()).toEqual(before);
 
-  // Keep current: the result is shown, nothing is saved.
+  // Keep current: the result is shown, nothing is saved. axe checks the progress dialog while the
+  // run goes on; should the run end during the scan, the page then shows the result dialog, which
+  // must be clean as well.
   await optimise.click();
+  await expect(running.getByRole('progressbar')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
   const result = page.getByRole('dialog', { name: 'Optimised parameters' });
   await expect(result).toBeVisible({ timeout: 120_000 });
   await expect(result).toContainText(/Computed from [\d,]+ reviews\./);
