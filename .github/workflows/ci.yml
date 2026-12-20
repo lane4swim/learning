@@ -1,4 +1,5 @@
-# CI (spec §13.3, plan IU-001): lint, type-check, unit tests, build, licences, audit, E2E on three engines.
+# CI (spec §13.3, plan IU-001): lint, type-check, unit tests, build, bundle budget, licences, coverage, audit,
+# E2E on three engines.
 # Pull requests upload the built site as an artifact; they never deploy (D-31).
 name: CI
 
@@ -26,6 +27,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # NFR-MAINT-001 (IU-050): line coverage ≥ 90 % for the domain core; `npm run check` above
+      # already runs the bundle budget (NFR-PERF-005, scripts/check-bundle.mjs).
+      - name: Coverage thresholds
+        run: npm run test:coverage
       - name: Dependency audit (high and critical)
         run: npm audit --audit-level=high
       - name: Upload built site

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recall release bench (TC-080…TC-082)</title>
+    <style>
+      body {
+        font:
+          16px/1.4 system-ui,
+          sans-serif;
+        margin: 1rem;
+      }
+      button {
+        min-height: 44px;
+        margin: 0.25rem 0.25rem 0.25rem 0;
+      }
+      iframe {
+        width: 100%;
+        height: 60vh;
+        border: 1px solid #888;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #f4f4f4;
+        padding: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Release bench (TC-080…TC-082)</h1>
+    <p>
+      Dev server only (<code>npm run dev -- --host</code>), for the owner's iPhone figures (SC-4, D-22). The app runs in
+      the frame below on this origin; the bench uses a fresh collection, so run it in a browser profile whose Recall
+      data may be replaced. Run the steps in order; copy the log into docs/perf/release-1.md.
+    </p>
+    <p>
+      <button id="csv" type="button">1. CSV import, 30k rows (NFR-PERF-004, ≤ 20 s)</button>
+      <button id="restore" type="button">2. Restore 50k cards / 500k revlog (NFR-PERF-004, ≤ 60 s)</button>
+      <button id="ds06" type="button">3. Restore DS-06 (needed for 4–6)</button>
+      <button id="stats" type="button">4. Statistics screen (NFR-PERF-007, ≤ 1 s)</button>
+      <button id="start" type="button">5. Start to deck list (NFR-PERF-002, ≤ 2 s)</button>
+      <button id="answer" type="button">6. Answer latency (NFR-PERF-001, ≤ 100 ms)</button>
+    </p>
+    <pre id="out"></pre>
+    <iframe id="app" title="Recall" src="/learning/"></iframe>
+    <script type="module" src="./bench.ts"></script>
+  </body>
+</html>

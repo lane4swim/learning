@@ -30,6 +30,18 @@ export default defineConfig({
         },
       },
     ],
-    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/**/*.test.*'] },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/**/*.test.*'],
+      // NFR-MAINT-001: ≥ 90 % line coverage for the domain core (checked by `npm run test:coverage`).
+      thresholds: {
+        'src/domain/scheduler/**': { lines: 90 },
+        'src/domain/template/**': { lines: 90 },
+        'src/domain/search/**': { lines: 90 },
+        'src/domain/backup/**': { lines: 90 },
+        'src/domain/csv/**': { lines: 90 },
+      },
+    },
   },
 });
