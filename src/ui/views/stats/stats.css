@@ -138,25 +138,46 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .stats__swatch {
+  :root:not([data-theme='light']) .stats__swatch {
     background: #f0a35e;
   }
 
-  .stats__swatch--1 {
+  :root:not([data-theme='light']) .stats__swatch--1 {
     background: #7fb0f0;
   }
 
-  .stats__swatch--2 {
+  :root:not([data-theme='light']) .stats__swatch--2 {
     background: #f28b82;
   }
 
-  .stats__swatch--3 {
+  :root:not([data-theme='light']) .stats__swatch--3 {
     background: #b69cf0;
   }
 
-  .stats__swatch--4 {
+  :root:not([data-theme='light']) .stats__swatch--4 {
     background: #a0aec0;
   }
+}
+
+/* The dark theme chosen in Settings (IU-052); same values as the block above. */
+:root[data-theme='dark'] .stats__swatch {
+  background: #f0a35e;
+}
+
+:root[data-theme='dark'] .stats__swatch--1 {
+  background: #7fb0f0;
+}
+
+:root[data-theme='dark'] .stats__swatch--2 {
+  background: #f28b82;
+}
+
+:root[data-theme='dark'] .stats__swatch--3 {
+  background: #b69cf0;
+}
+
+:root[data-theme='dark'] .stats__swatch--4 {
+  background: #a0aec0;
 }
 
 .stats__error {

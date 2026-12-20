@@ -130,6 +130,31 @@ test('TC-238 the wipe needs the typed word, then the app restarts empty with the
   expect(await page.evaluate(() => localStorage.getItem('recall.theme'))).not.toBe('dark');
 });
 
+test('TC-238 the statistics colours follow the chosen theme, not the device', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await page.goto('./');
+  await page.waitForFunction(() => window.__recall !== undefined);
+  const bytes = [...(await readFile(FIXTURE))];
+  await page.evaluate(async (data) => {
+    const file = new File([Uint8Array.from(data)], 'basic.recall', { type: 'application/zip' });
+    await window.__recall?.call('import.run', { kind: 'backup', file });
+  }, bytes);
+  const swatch = page.locator('.stats__swatch--1').first();
+
+  // Light theme on a dark device: the light colours (#2b6cb0).
+  await openSettings(page);
+  await page.getByRole('radio', { name: 'Light' }).check();
+  await page.goto('./stats');
+  await expect(swatch).toHaveCSS('background-color', 'rgb(43, 108, 176)');
+
+  // Dark theme on a light device: the dark colours (#7fb0f0).
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openSettings(page);
+  await page.getByRole('radio', { name: 'Dark' }).check();
+  await page.goto('./stats');
+  await expect(swatch).toHaveCSS('background-color', 'rgb(127, 176, 240)');
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`TC-238 the settings screen has no axe violations in the ${theme} theme`, async ({ page }) => {
     // As in the frame's axe test (TC-124): without motion, the colours switch at once instead of
