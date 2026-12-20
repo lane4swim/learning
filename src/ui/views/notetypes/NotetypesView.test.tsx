@@ -272,6 +272,26 @@ describe('note type editor (SCR-007)', () => {
     expect(saved.tmpls[0]?.afmt).toBe('{{FrontSide}}<hr id=answer>');
   });
 
+  it.each(['en', 'de'] as const)(
+    'gives every button a name that contains its visible text in %s (WCAG 2.5.3, #67)',
+    async (locale) => {
+      const { i18n } = await import('../../i18n');
+      i18n().override(locale);
+      try {
+        mount(fakeRpc(), '10');
+        await screen.findByRole('heading', { level: 2, name: /Basic/ });
+        const buttons = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-label'));
+        expect(buttons.length).toBeGreaterThan(0);
+        const mismatches = buttons
+          .map((b) => ({ text: b.textContent.trim(), name: b.getAttribute('aria-label') ?? '' }))
+          .filter(({ text, name }) => text !== '' && !name.toLowerCase().includes(text.toLowerCase()));
+        expect(mismatches).toEqual([]);
+      } finally {
+        i18n().override(null);
+      }
+    },
+  );
+
   it('sets the sort field and sticky option', async () => {
     const fake = await openEditor();
     fireEvent.click(screen.getByLabelText('Sort by Back'));
