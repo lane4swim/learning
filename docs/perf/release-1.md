@@ -1,30 +1,39 @@
 # Release 1 verification (IU-050)
 
 Results of the release-candidate checks: performance budgets (TC-080…TC-082), privacy (TC-093),
-journeys (TC-241) and accessibility, installability, bundle and coverage (TC-242). Run on
-2026-12-20 against `main` at 2de2966 plus the IU-050 tests. Machine: Linux container, 4 vCPU,
+journeys (TC-241) and accessibility, installability, bundle and coverage (TC-242). First run on
+2026-12-20 against `main` at 2de2966 plus the IU-050 tests; **re-run on 2026-12-21 against `main`
+at b15f4a3 (all fixes #69–#76 merged) plus #77 (D-70)**. Machine: Linux container, 4 vCPU,
 15 GB RAM, headless Chromium (Playwright `Desktop Chrome`). Firefox and WebKit run in CI only.
 
-**Summary: not releasable yet.** Eight findings below (five budgets missed, two axe violations, Lighthouse
-blocked; F8 is an observation). None was fixed here: IU-050 adds tests and reports only, and each finding waits for
-the owner's decision. Update: F5 and F6 were fixed by #70 and #69 (merged into this branch); the axe
-checks now pass. The other findings are tracked in #61–#65 and #68.
+**Summary (2026-12-21): every container check passes except two budgets.**
+
+- F1, F3, F4, F5, F6 and F8 are fixed, and F7 is decided (D-70).
+- **F2, statistics screen:** still over budget, at p95 1.41 s against ≤ 1 s, down from 44.9 s. The owner kept the #72 solution (2026-12-21).
+- **F9, new:** the search query `is:suspended` is close to its budget on this machine (p95 459–589 ms against ≤ 500 ms). It is not a regression; #79 tracks it, and PR #80 brings it to p95 285–310 ms.
+- Still pending from the owner: the iPhone figures and the VoiceOver pass.
+
+First run (2026-12-20): eight findings (five budgets missed, two axe violations, Lighthouse
+blocked; F8 an observation), tracked in #61–#68.
 
 ## Findings
 
 | #   | Check                       | Result                                                                                                                                                                                                                | Budget          | Owning package |
 | --- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | -------------- |
-| F1  | TC-080 cold start           | DS-06, deck list with counts: **p95 45.3 s** (p50 42.0 s). Likely cause: `decks.tree` builds the study queue of every deck to count it (`loadCounts` per deck, src/worker/services/decks.ts)   | ≤ 2.0 s         | IU-040         |
-| F2  | TC-080 statistics screen    | DS-06 (2M revlog): **p95 44.9 s** (p50 40.4 s; first visit 45.6 s). Likely cause: the collection scope reads every card in one chunked pass (src/worker/services/stats.ts), not only the aggregates    | ≤ 1 s           | IU-048         |
-| F3  | TC-082 restore throughput   | 50k cards / 500k revlog, no media: **268 s and 275 s** (two runs); DS-06 (2M revlog): 1 051 s and 1 106 s                                                                                                  | ≤ 60 s          | IU-016         |
-| F4  | TC-081 CSV import           | 30 000 rows: **26.2 s and 24.2 s** (two runs)                                                                                                                                                              | ≤ 20 s          | IU-010         |
+| F1  | TC-080 cold start           | DS-06, deck list with counts: **p95 45.3 s** (p50 42.0 s). Cause: `decks.tree` built the study queue of every deck to count it. **2026-12-21: p95 1.11 s** (p50 0.99 s) — passes | ≤ 2.0 s         | IU-040 — fixed (#71) |
+| F2  | TC-080 statistics screen    | DS-06 (2M revlog): **p95 44.9 s** (p50 40.4 s; first visit 45.6 s). Cause: the deck list's queue build ran first, and the collection scope read every card. **2026-12-21: p95 1.41 s** (p50 1.26 s; first visit 1.64 s) — still over budget; the owner kept the #72 solution | ≤ 1 s           | IU-048 — improved (#71, #72), open |
+| F3  | TC-082 restore throughput   | 50k cards / 500k revlog, no media: **268 s and 275 s** (two runs); DS-06 (2M revlog): 1 051 s and 1 106 s. **2026-12-21: 57.0 s** (52.0 s in the #76 run) — passes; DS-06 246 s | ≤ 60 s          | IU-016 — fixed (#76) |
+| F4  | TC-081 CSV import           | 30 000 rows: **26.2 s and 24.2 s** (two runs). **2026-12-21: 9.0 s** (7.5 s in the #75 run) — passes                                                                                             | ≤ 20 s          | IU-010 — fixed (#75) |
 | F5  | TC-242 axe, dark theme      | Add note screen: `color-contrast` on the note type and deck selects (`#e5e7eb` on `#6b6b6b`, 4.3:1). The selects set no background, so Chromium's own dark form-control colour shows through             | 4.5:1 (WCAG AA) | IU-042 — fixed (#70) |
 | F6  | TC-242 axe, German          | Note type editor: `label-content-name-mismatch` (WCAG 2.5.3) on the field move buttons: visible "Hoch"/"Runter", accessible name "Front nach oben"/"Front nach unten". English passes                   | WCAG 2.5.3      | IU-044 — fixed (#69) |
-| F7  | TC-242 Lighthouse           | Not run: `lighthouse@12.8.2` fails the licence check (`parse-cache-control@1.0.1`, no licence) and `npm audit` (10 high). Installability is checked over CDP instead (passes); see below                 | —               | IU-050 — decided (D-70, #68) |
-| F8  | TC-080 first card           | DS-06: the first "Show answer" after opening the deck took **29.6 s** to show the answer (later reveals p95 11 ms). Not a budget of its own; it follows from the queue build of F1                         | (NFR-PERF-001)  | IU-024         |
+| F7  | TC-242 Lighthouse           | Not run: `lighthouse@12.8.2` fails the licence check (`parse-cache-control@1.0.1`, no licence) and `npm audit` (10 high). Installability is checked over CDP instead (passes). Now a non-blocking CI job outside the lockfile; first local run 100/100/100 | —               | IU-050 — decided (D-70, #68) |
+| F8  | TC-080 first card           | DS-06: the first "Show answer" after opening the deck took **29.6 s** to show the answer (later reveals p95 11 ms). It followed from the queue build of F1. **2026-12-21: 6 ms**                         | (NFR-PERF-001)  | IU-024 — fixed (#71, #74) |
+| F9  | TC-054 search (NFR-PERF-003) | New on 2026-12-21. `is:suspended`, first page: p95 508 ms and 589 ms (p50 378 and 393 ms) in two runs; IU-034 recorded p95 347 ms. **Not a regression**: alternating runs of main and the IU-034 commit (3403f0f) on this machine give the same p50 (378–406 ms against 347–457 ms) and p95 459–589 ms against 422–493 ms, so it is noise on a slower machine. The query is close to its budget because more than 2,000 candidate cards made the executor read all 100,000 note keys first (#79); reading them in chunks (PR #80) gives p95 285–310 ms | ≤ 500 ms | IU-034 — #79 |
 
 Each of F1–F4 is a soft assertion in `tests/perf/release/release.bench.spec.ts`, so the perf
-checks stay red until the owning package fixes them. F5/F6 failed `tests/e2e/a11y/screens.spec.ts`
+checks stay red until the owning package fixes them. On 2026-12-21 only F2's assertion fails
+(TC-080); TC-081 and TC-082 pass. F9 fails TC-054's soft assertion in
+`tests/perf/search/search.bench.spec.ts`. F5/F6 failed `tests/e2e/a11y/screens.spec.ts`
 (en/dark, de/light, de/dark) until #69 and #70.
 
 ## Performance (TC-080…TC-082)
@@ -38,12 +47,12 @@ start at the click and stop one animation frame after the awaited element is in 
 
 | Budget                                                            | Measure                                                                                        | Chromium (container)                                                           | iPhone (owner)  |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------- |
-| NFR-PERF-001 answer latency p95 ≤ 100 ms                          | Good → next front, 50 answers after 3 warm-ups, deck "Languages" of DS-06 (200k cards)         | **p95 23 ms** (p50 16 ms) — passes                                              | to be recorded  |
-| NFR-PERF-002 cold start p95 ≤ 2.0 s                               | navigation start → deck list with counts, service worker in control, 10 loads after 1, DS-06   | **p95 45.3 s** (F1)                                                             | to be recorded  |
-| NFR-PERF-004 CSV import ≤ 20 s                                    | 30 000-row Basic CSV, Import → "Import finished"                                               | **26.2 s, 24.2 s** (F4)                                                         | to be recorded  |
-| NFR-PERF-004 restore ≤ 60 s                                       | 25 000 notes (50 000 cards), 500 000 revlog, no media (10.0 MB), Replace → "Restore finished"  | **268 s, 275 s** (F3)                                                          | to be recorded  |
-| NFR-PERF-006 peak memory ≤ 300 MB                                 | JS heap of page + worker (CDP, Chromium only) while restoring and backing up with media        | **passes**: restore 71.1 MB, backup 38.2 MB (500 MB media; restore 335 s, backup 35 s) | Web Inspector   |
-| NFR-PERF-007 statistics ≤ 1 s                                     | About → Stats, until "200,000 cards in total." and a chart; 5 visits after the first, DS-06    | **p95 44.9 s** (F2)                                                             | to be recorded  |
+| NFR-PERF-001 answer latency p95 ≤ 100 ms                          | Good → next front, 50 answers after 3 warm-ups, deck "Languages" of DS-06 (200k cards)         | **p95 18 ms** (p50 15 ms) — passes (2026-12-20: p95 23 ms)                      | to be recorded  |
+| NFR-PERF-002 cold start p95 ≤ 2.0 s                               | navigation start → deck list with counts, service worker in control, 10 loads after 1, DS-06   | **p95 1.11 s** (p50 0.99 s) — passes (2026-12-20: p95 45.3 s, F1)             | to be recorded  |
+| NFR-PERF-004 CSV import ≤ 20 s                                    | 30 000-row Basic CSV, Import → "Import finished"                                               | **9.0 s** — passes (2026-12-20: 26.2 s, 24.2 s, F4)                             | to be recorded  |
+| NFR-PERF-004 restore ≤ 60 s                                       | 25 000 notes (50 000 cards), 500 000 revlog, no media (10.0 MB), Replace → "Restore finished"  | **57.0 s** — passes (2026-12-20: 268 s, 275 s, F3)                              | to be recorded  |
+| NFR-PERF-006 peak memory ≤ 300 MB                                 | JS heap of page + worker (CDP, Chromium only) while restoring and backing up with media        | **passes**: restore 83.4 MB, backup 41.1 MB (500 MB media; restore 84 s, backup 27 s); 2026-12-20: 71.1 / 38.2 MB, restore 335 s | Web Inspector   |
+| NFR-PERF-007 statistics ≤ 1 s                                     | About → Stats, until "200,000 cards in total." and a chart; 5 visits after the first, DS-06    | **p95 1.41 s** (p50 1.26 s) — over budget (F2; 2026-12-20: p95 44.9 s)        | to be recorded  |
 
 Notes:
 
@@ -60,6 +69,13 @@ Notes:
   bench is run the same way, by hand).
 - `RECALL_PERF_PROFILE=<dir>` keeps the browser profile, so repeated TC-080 runs skip the DS-06
   restore.
+- The 2026-12-21 figures come from one run of `npm run perf -- tests/perf/release
+  --project=perf-chromium --workers=1` on a fresh profile (DS-06 restored through the import
+  screen in 246 s), then the search bench on its own. `npm run perf` without `--workers=1` runs the
+  search and release benches in parallel workers.
+- Container noise: answer latency showed early spikes in some runs on a newly started or restored
+  container (#73, closed as environmental). Restore lands at 52–57 s between runs, close to its
+  60 s budget.
 
 ### iPhone figures (SC-4, D-22)
 
@@ -109,10 +125,11 @@ statistics. Result in Chromium: **6/6 pass**. Firefox and WebKit: CI.
   unchanged. Score budgets follow once a baseline exists. First local run (container, Chromium,
   2026-12-21): performance 100, accessibility 100, best practices 100.
 - **Bundle** (NFR-PERF-005, `npm run bundle`, part of `npm run check`): initial JavaScript is the
-  entry script, its static imports and the worker started at load: **132.2 kB gzip** of
-  250 kB (index 47.7 kB, worker 84.4 kB). MathJax (572 kB) and the charts load on demand.
+  entry script, its static imports and the worker started at load: **132.7 kB gzip** of
+  250 kB on 2026-12-21 (2026-12-20: 132.2 kB; index 47.7 kB, worker 84.4 kB). MathJax (572 kB) and the charts load on demand.
 - **Coverage** (NFR-MAINT-001, `npm run test:coverage`, CI step): line coverage scheduler
-  99.74 %, template 99.62 %, search 99.68 %, backup 98.70 %, csv 100 %; thresholds 90 % each.
+  99.62 %, template 99.61 %, search 99.68 %, backup 98.70 %, csv 100 % on 2026-12-21
+  (2026-12-20: scheduler 99.74 %, template 99.62 %); thresholds 90 % each.
   Coverage runs with a 60 s test timeout, because four slow tests exceed the 5 s default under
   instrumentation.
 
@@ -140,3 +157,14 @@ Result: (owner: date, device, iOS version, findings)
   parallel and passes alone (4.1 min). Firefox and WebKit: CI.
 - After merging `main` with #69 and #70: `npm run check` passes (1 864 tests) and
   `npm run e2e -- --project=chromium` passes (109 tests, TC-229 included).
+
+## Gate (local, 2026-12-21)
+
+On `main` at b15f4a3 plus #77:
+
+- `npm run check`: passes (1 880 tests, 2 skipped; bundle 132.7 kB; i18n; licences).
+- `npm run test:coverage`: passes (figures above).
+- `npm audit --audit-level=high`: passes (5 moderate).
+- `npm run e2e -- --project=chromium`: **109 passed** (journeys, privacy TC-093, axe in en/de ×
+  light/dark, installability, TC-229 included). Firefox and WebKit: CI.
+- Perf (Chromium): TC-081 and TC-082 pass. TC-080 fails only on F2. TC-054 fails only on F9 (not a regression; fix in #79).
