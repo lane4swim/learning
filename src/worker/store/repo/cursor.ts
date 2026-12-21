@@ -81,6 +81,31 @@ export async function scanChunk<T>(
   return records;
 }
 
+/**
+ * The next `count` primary keys after `after` (exclusive), ascending or descending: the key-only
+ * counterpart of scanChunk, for walking a store in key order without reading it all at once.
+ */
+export async function scanKeyChunk(
+  db: IDBPDatabase,
+  store: Store,
+  options: { after?: number; count: number; direction: 'next' | 'prev' },
+): Promise<number[]> {
+  const { after, count, direction } = options;
+  if (direction === 'next') {
+    const range = after === undefined ? null : IDBKeyRange.lowerBound(after, true);
+    return (await db.getAllKeys(store, range, count)) as number[];
+  }
+  const tx = db.transaction(store);
+  const keys: number[] = [];
+  let cursor = await tx.store.openKeyCursor(after === undefined ? null : IDBKeyRange.upperBound(after, true), 'prev');
+  while (cursor && keys.length < count) {
+    keys.push(cursor.key as number);
+    if (keys.length < count) cursor = await cursor.continue();
+  }
+  await tx.done;
+  return keys;
+}
+
 /** Records by primary key, in the order of `ids` (undefined where missing). */
 export async function getMany<T>(
   db: IDBPDatabase,
