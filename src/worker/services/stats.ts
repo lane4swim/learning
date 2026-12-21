@@ -48,7 +48,8 @@ export interface Stats {
 }
 
 const RANGES = Object.keys(RANGE_DAYS) as StatsRange[];
-const CARD_CHUNK = 5000;
+// Large chunks: on 200k cards, 5000 per read cost 1.1–1.9 s, 20000 about 0.9 s (#62).
+const CARD_CHUNK = 20_000;
 
 let statsEnv: DayEnv | undefined;
 

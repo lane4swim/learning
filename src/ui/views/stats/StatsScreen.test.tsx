@@ -110,6 +110,19 @@ describe('StatsScreen', () => {
     expect(screen.getAllByRole('img').length).toBeGreaterThanOrEqual(5);
   });
 
+  it('asks for the statistics before the deck list of the scope picker (#62)', async () => {
+    // The worker answers calls in order, and decks.tree builds every deck's queue: the panels
+    // must not wait for the picker.
+    const { rpc, calls } = fakeRpc();
+    render(
+      <RpcProvider rpc={rpc}>
+        <StatsScreen />
+      </RpcProvider>,
+    );
+    await screen.findByRole('option', { name: 'Spanish' });
+    expect(calls.map((c) => c.method).slice(0, 2)).toEqual(['stats.get', 'decks.tree']);
+  });
+
   it('reloads for another range and scope', async () => {
     const { rpc, calls } = fakeRpc();
     render(
