@@ -36,7 +36,7 @@ function Overview({ deck }: { deck: DeckOverview }) {
           </Link>
         )}
       </div>
-      {deck.cards === 0 ? (
+      {!deck.hasCards ? (
         <div class="deck-overview__empty">
           <p>{t('decks.empty')}</p>
           <Link class="button button--primary" to={{ name: 'add' }}>

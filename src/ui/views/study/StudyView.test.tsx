@@ -33,7 +33,7 @@ function fakeRpc() {
       desc: '',
       dyn: 0,
       presetId: 1,
-      cards: 6,
+      hasCards: true,
       counts: { new: 3, learn: 1, review: 2 },
     }),
     'render.card': (p) => ({ ...front((p as { cardId: number }).cardId), side: 'back', html: 'Back side' }),

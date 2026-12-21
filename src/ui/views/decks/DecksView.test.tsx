@@ -11,13 +11,13 @@ const zero = { new: 0, learn: 0, review: 0 };
 
 function node(id: number, name: string, extra: Record<string, unknown> = {}, children: unknown[] = []) {
   const label = name.split('::').pop() ?? name;
-  return { id, name, label, dyn: 0, collapsed: false, cards: 0, counts: zero, children, ...extra };
+  return { id, name, label, dyn: 0, collapsed: false, hasCards: false, counts: zero, children, ...extra };
 }
 
 const TREE = [
   node(1, 'Default'),
-  node(10, 'Languages', { collapsed: true, cards: 9, counts: { new: 2, learn: 1, review: 3 } }, [
-    node(11, 'Languages::German', { cards: 9, counts: { new: 2, learn: 0, review: 3 } }),
+  node(10, 'Languages', { collapsed: true, hasCards: true, counts: { new: 2, learn: 1, review: 3 } }, [
+    node(11, 'Languages::German', { hasCards: true, counts: { new: 2, learn: 0, review: 3 } }),
   ]),
 ];
 

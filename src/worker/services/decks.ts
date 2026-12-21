@@ -9,7 +9,7 @@ import type { WorkerServices } from '../rpc/types';
 import { createReader, createRepo, type Reader, type Repo } from '../store/repo';
 import { runCommand } from '../store/tx';
 import { collectionDb, deviceEnv } from './collection';
-import { loadCounts, type DayEnv } from './queue';
+import { loadCounts, QueueReads, type DayEnv } from './queue';
 
 export const DEFAULT_DECK_ID = 1;
 const DEFAULT_DECK_NAME = 'Default';
@@ -56,8 +56,8 @@ export interface DeckNode {
   label: string;
   dyn: 0 | 1;
   collapsed: boolean;
-  /** Cards in the deck and its subdecks (all queues). */
-  cards: number;
+  /** The deck or one of its subdecks holds a card, in any queue (D-68). */
+  hasCards: boolean;
   counts: Counts;
   children: DeckNode[];
 }
@@ -70,7 +70,8 @@ export interface DeckOverview {
   dyn: 0 | 1;
   /** Preset of a normal deck; null for a filtered deck. */
   presetId: number | null;
-  cards: number;
+  /** The deck or one of its subdecks holds a card, in any queue (D-68). */
+  hasCards: boolean;
   counts: Counts;
 }
 
@@ -99,16 +100,21 @@ function buildForest<T extends { name: string; children: T[] }>(items: T[]): T[]
   return roots;
 }
 
-function sumCards(node: DeckNode, own: ReadonlyMap<number, number>): number {
-  node.cards = (own.get(node.id) ?? 0) + node.children.reduce((total, child) => total + sumCards(child, own), 0);
-  return node.cards;
+function markCards(node: DeckNode, own: ReadonlySet<number>): boolean {
+  const children = node.children.map((child) => markCards(child, own));
+  node.hasCards = own.has(node.id) || children.some(Boolean);
+  return node.hasCards;
 }
 
-/** Cards per deck through the `sched` index ([did, queue, due]); counts only, no records read. */
-async function ownCardCounts(db: IDBPDatabase, decks: readonly Deck[]): Promise<Map<number, number>> {
-  const counts = new Map<number, number>();
-  for (const deck of decks) counts.set(deck.id, await db.countFromIndex('cards', 'sched', cardsOfDeck(deck.id)));
-  return counts;
+/**
+ * The decks that hold a card themselves, through the `sched` index ([did, queue, due]): one key
+ * cursor per deck that stops at the first entry. Counting instead costs seconds on a large
+ * collection (D-68, #61).
+ */
+async function decksWithCards(db: IDBPDatabase, decks: readonly Deck[]): Promise<Set<number>> {
+  const index = db.transaction('cards', 'readonly').store.index('sched');
+  const first = await Promise.all(decks.map((deck) => index.openKeyCursor(cardsOfDeck(deck.id))));
+  return new Set(decks.filter((_, i) => first[i] !== null).map((deck) => deck.id));
 }
 
 function envAt(now: number | undefined, env: DayEnv): DayEnv {
@@ -125,6 +131,8 @@ export async function loadDeckTree(
   const reader = createReader(db);
   const decks = await reader.getAll('decks');
   const at = envAt(now, env);
+  // One set of reads for all decks: a parent's queue needs its children's cards too (#61).
+  const reads = new QueueReads(reader);
   const nodes: DeckNode[] = [];
   for (const deck of decks) {
     nodes.push({
@@ -133,14 +141,14 @@ export async function loadDeckTree(
       label: leafName(deck.name),
       dyn: deck.dyn,
       collapsed: deck.collapsed ?? false,
-      cards: 0,
-      counts: await loadCounts(services, deck.id, at),
+      hasCards: false,
+      counts: await loadCounts(services, deck.id, at, reads),
       children: [],
     });
   }
   const forest = buildForest(nodes);
-  const own = await ownCardCounts(db, decks);
-  for (const root of forest) sumCards(root, own);
+  const own = await decksWithCards(db, decks);
+  for (const root of forest) markCards(root, own);
   return forest;
 }
 
@@ -155,7 +163,7 @@ export async function deckOverview(
   const decks = await createReader(db).getAll('decks');
   const deck = decks.find((d) => d.id === id);
   if (!deck) throw new RecallError('NOT_FOUND', `Deck ${String(id)} does not exist`);
-  const own = await ownCardCounts(
+  const own = await decksWithCards(
     db,
     decks.filter((d) => isInside(d.nameKey, deck.nameKey)),
   );
@@ -165,7 +173,7 @@ export async function deckOverview(
     desc: deck.desc ?? '',
     dyn: deck.dyn,
     presetId: deck.dyn === 0 ? deck.conf : null,
-    cards: [...own.values()].reduce((a, b) => a + b, 0),
+    hasCards: own.size > 0,
     counts: await loadCounts(services, deck.id, envAt(now, env)),
   };
 }

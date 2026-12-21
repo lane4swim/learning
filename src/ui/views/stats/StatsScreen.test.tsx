@@ -57,7 +57,7 @@ const TREE: DeckNode[] = [
     label: 'Spanish',
     dyn: 0,
     collapsed: false,
-    cards: 3,
+    hasCards: true,
     counts: { new: 0, learn: 0, review: 0 },
     children: [],
   } as unknown as DeckNode,

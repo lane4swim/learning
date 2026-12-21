@@ -33,20 +33,38 @@ const NOTETYPES = [
 ];
 const zero = { new: 0, learn: 0, review: 0 };
 const TREE = [
-  { id: 1, name: 'Default', label: 'Default', dyn: 0, collapsed: false, cards: 0, counts: zero, children: [] },
+  { id: 1, name: 'Default', label: 'Default', dyn: 0, collapsed: false, hasCards: false, counts: zero, children: [] },
   {
     id: 20,
     name: 'Lang',
     label: 'Lang',
     dyn: 0,
     collapsed: false,
-    cards: 0,
+    hasCards: false,
     counts: zero,
     children: [
-      { id: 21, name: 'Lang::German', label: 'German', dyn: 0, collapsed: false, cards: 0, counts: zero, children: [] },
+      {
+        id: 21,
+        name: 'Lang::German',
+        label: 'German',
+        dyn: 0,
+        collapsed: false,
+        hasCards: false,
+        counts: zero,
+        children: [],
+      },
     ],
   },
-  { id: 30, name: 'Filtered', label: 'Filtered', dyn: 1, collapsed: false, cards: 0, counts: zero, children: [] },
+  {
+    id: 30,
+    name: 'Filtered',
+    label: 'Filtered',
+    dyn: 1,
+    collapsed: false,
+    hasCards: false,
+    counts: zero,
+    children: [],
+  },
 ];
 
 const TEXT_INSPECT = {
