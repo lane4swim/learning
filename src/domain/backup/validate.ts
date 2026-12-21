@@ -638,19 +638,20 @@ function checkReference(store: RecordStore, record: BackupRecord, refs: Referenc
 /**
  * Streams the JSON Lines entries and the media files: verifies size and SHA-256 of every entry,
  * the line limit, the schema of every record, ids and references, and the record counts of the
- * manifest. Records and media go to `sink` as they are checked.
+ * manifest. Records and media go to `sink` as they are checked. Without a hasher (`null`) the
+ * checksums are not verified: for a second pass over a file whose first pass verified them (#64).
  */
 export async function scanBackup(
   source: ByteSource,
   directory: BackupDirectory,
   refs: References,
-  deps: { hasher: () => Hasher; chunkSize: number; limits?: Limits },
+  deps: { hasher: (() => Hasher) | null; chunkSize: number; limits?: Limits },
   sink: ScanSink = {},
 ): Promise<void> {
   const limits = deps.limits ?? LIMITS;
   let done = 0;
-  const verify = async (name: string, hash: Hasher): Promise<void> => {
-    if ((await hash.digest()) !== directory.manifest.files[name]?.sha256) {
+  const verify = async (name: string, hash: Hasher | null): Promise<void> => {
+    if (hash && (await hash.digest()) !== directory.manifest.files[name]?.sha256) {
       fail('checksum', `${name} does not match its checksum`, name);
     }
   };
@@ -658,7 +659,7 @@ export async function scanBackup(
   for (const [store, name] of LINE_ENTRIES) {
     const entry = directory.entries.get(name);
     if (!entry) return fail('missingEntry', `The file has no entry ${name}`, name);
-    const hash = deps.hasher();
+    const hash = deps.hasher?.() ?? null;
     const lines = createLineReader(name, limits.maxLineBytes);
     let batch: BackupRecord[] = [];
     let count = 0;
@@ -679,7 +680,7 @@ export async function scanBackup(
       }
     };
     for await (const chunk of entryBytes(source, entry)) {
-      hash.update(chunk);
+      hash?.update(chunk);
       await take(lines.push(chunk));
     }
     await take(lines.end());
@@ -695,11 +696,11 @@ export async function scanBackup(
   for (const name of directory.media) {
     const entry = directory.entries.get(name);
     if (!entry) return fail('missingEntry', `The file has no entry ${name}`, name);
-    const hash = deps.hasher();
+    const hash = deps.hasher?.() ?? null;
     const bytes = sink.media ? new Uint8Array(entry.size) : null;
     let at = 0;
     for await (const chunk of entryBytes(source, entry)) {
-      hash.update(chunk);
+      hash?.update(chunk);
       bytes?.set(chunk, at);
       at += chunk.length;
     }

@@ -213,18 +213,16 @@ function createWriter(
   const offset = env.timezoneOffset(nowMs);
   const isIntroduced = createIntroducedTracker();
   const warnings: RestoreWarning[] = [];
+  // Home deck of every card written, for the daily aggregates of the review log: the file has the
+  // cards before the review log (§8.5), so the revlog chunks need not read cards back (#64).
+  const homeDeck = new Map<number, number>();
 
+  // Each command issues a chunk's requests together and awaits them as one batch (§8.4.3 rule 4):
+  // awaiting them one by one left the worker idle for a round trip per record (#64).
   async function writeRevlog(chunk: RevlogEntry[]): Promise<void> {
-    await runCommand(db, ['revlog', 'cards', 'dailyStats'], lock, async (tx) => {
+    await runCommand(db, ['revlog', 'dailyStats'], lock, async (tx) => {
       const repo = createRepo(tx);
-      const homeDeck = new Map<number, number | undefined>();
-      for (const entry of chunk) {
-        await repo.put('revlog', entry);
-        if (!homeDeck.has(entry.cid)) {
-          const card: Card | undefined = await repo.get('cards', entry.cid);
-          homeDeck.set(entry.cid, card ? (card.odid !== 0 ? card.odid : card.did) : undefined);
-        }
-      }
+      const written = Promise.all(chunk.map((entry) => repo.put('revlog', entry)));
       // Daily aggregates (BR-071) as stats.rebuild computes them (IU-035), chunk by chunk.
       const partial = new Map<string, DailyStats>();
       for (const entry of chunk) {
@@ -235,10 +233,10 @@ function createWriter(
         const key = `${String(day)}/${String(did)}`;
         partial.set(key, applyAnswer(partial.get(key), { day, did, entry, introduced }));
       }
-      for (const record of partial.values()) {
-        const existing = await repo.get('dailyStats', [record.day, record.did]);
-        await repo.put('dailyStats', addStats(existing, record));
-      }
+      const records = [...partial.values()];
+      const existing = await Promise.all(records.map((record) => repo.get('dailyStats', [record.day, record.did])));
+      await Promise.all(records.map((record, i) => repo.put('dailyStats', addStats(existing[i], record))));
+      await written;
     });
   }
 
@@ -257,12 +255,18 @@ function createWriter(
         );
         await runCommand(db, ['notes'], lock, async (tx) => {
           const repo = createRepo(tx);
-          for (const note of notes) await repo.put('notes', note);
+          await Promise.all(notes.map((note) => repo.put('notes', note)));
         });
       } else if (store === 'cards') {
         await runCommand(db, ['cards'], lock, async (tx) => {
           const repo = createRepo(tx);
-          for (const raw of records) await repo.put('cards', splitExtra('cards', raw));
+          await Promise.all(
+            records.map((raw) => {
+              const card: Card = splitExtra('cards', raw);
+              homeDeck.set(card.id, card.odid !== 0 ? card.odid : card.did);
+              return repo.put('cards', card);
+            }),
+          );
         });
       } else {
         await writeRevlog(records.map((raw) => splitExtra('revlog', raw)));
@@ -299,12 +303,14 @@ async function writeCollection(
 ): Promise<void> {
   await runCommand(db, ['meta', 'decks', 'presets', 'notetypes'], ctx.services.lock, async (tx) => {
     const repo = createRepo(tx);
-    await repo.put('meta', { key: 'config', value: collection.config as unknown as CollectionConfig });
-    await repo.put('meta', { key: 'settings', value: collection.settings });
-    await repo.put('meta', { key: 'collectionId', value: directory.manifest.collectionId });
-    for (const deck of collection.decks) await repo.put('decks', splitExtra('decks', deck));
-    for (const preset of collection.presets) await repo.put('presets', splitExtra('presets', preset));
-    for (const notetype of collection.notetypes) await repo.put('notetypes', splitExtra('notetypes', notetype));
+    await Promise.all([
+      repo.put('meta', { key: 'config', value: collection.config as unknown as CollectionConfig }),
+      repo.put('meta', { key: 'settings', value: collection.settings }),
+      repo.put('meta', { key: 'collectionId', value: directory.manifest.collectionId }),
+      ...collection.decks.map((deck) => repo.put('decks', splitExtra('decks', deck))),
+      ...collection.presets.map((preset) => repo.put('presets', splitExtra('presets', preset))),
+      ...collection.notetypes.map((notetype) => repo.put('notetypes', splitExtra('notetypes', notetype))),
+    ]);
   });
 }
 
@@ -374,12 +380,14 @@ export async function restoreBackup(
     ctx.throwIfCancelled();
     writer = createWriter(ctx, target.db, collection, env, nowMs);
     const fresh: References = { ...refs, notes: new Set(), cards: new Set(), revlog: new Set() };
+    // The validation pass verified every checksum; this pass checks the records again but does not
+    // hash the file a second time (#64). A File is a snapshot: a changed file fails to read.
     await guarded(() =>
       scanBackup(
         source,
         directory,
         fresh,
-        { hasher: streamingSha256, chunkSize: BULK_CHUNK },
+        { hasher: null, chunkSize: BULK_CHUNK },
         {
           records: (store, records) => writer.records(store, records),
           media: (name, bytes) => writer.media(name, bytes),
