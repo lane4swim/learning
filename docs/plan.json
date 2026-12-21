@@ -1,8 +1,8 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.9",
-  "specVersion": "0.25",
-  "date": "2026-12-20",
+  "planVersion": "1.10",
+  "specVersion": "0.26",
+  "date": "2026-12-21",
   "mustRequirements": [
     "FR-001",
     "FR-002",

@@ -189,6 +189,8 @@ describe('TC-160 study.start', () => {
     expect(start.counts).toEqual(find(tree, 30)?.counts);
     expect(start.counts).toEqual({ new: 2, learn: 1, review: 1 });
     expect(start.sessionId).toEqual(expect.any(String));
+    // The screen's heading, without a second queue build through decks.overview (#63).
+    expect(start.deckName).toBe('Lang');
     expect(start.card).toMatchObject({ cardId: 15, side: 'front' });
     expect(start.card?.html).toContain('front 5');
     // The learning card is on its last step (left 1001): Hard repeats it, Good graduates.

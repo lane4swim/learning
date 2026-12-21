@@ -37,6 +37,8 @@ export interface SessionStoreOptions {
 export interface SessionStore {
   readonly phase: ReadonlySignal<SessionPhase>;
   readonly counts: ReadonlySignal<Counts | null>;
+  /** Full name of the studied deck, from study.start (null until it answers). */
+  readonly deckName: ReadonlySignal<string | null>;
   /** A command is running; further commands are ignored until it ends. */
   readonly busy: ReadonlySignal<boolean>;
   /** The label of the command `undo` would revert (an RPC method name), or null. */
@@ -56,6 +58,7 @@ export interface SessionStore {
 
 interface Start {
   sessionId: string;
+  deckName: string;
   counts: Counts;
   card: RenderedCard | null;
   waitUntil?: number;
@@ -83,6 +86,7 @@ export function createSessionStore(rpc: RpcClient, deckId: number, options: Sess
   const block = options.registerBlocker ?? registerUpdateBlocker;
   const phase = signal<SessionPhase>({ name: 'loading' });
   const counts = signal<Counts | null>(null);
+  const deckName = signal<string | null>(null);
   const busy = signal(false);
   const undoLabel = signal<string | null>(null);
   let sessionId = '';
@@ -166,6 +170,7 @@ export function createSessionStore(rpc: RpcClient, deckId: number, options: Sess
   async function restart(): Promise<void> {
     const started = await rpc.call<Start>('study.start', { deckId });
     sessionId = started.sessionId;
+    deckName.value = started.deckName;
     show({
       counts: started.counts,
       next: started.card,
@@ -227,6 +232,7 @@ export function createSessionStore(rpc: RpcClient, deckId: number, options: Sess
   return {
     phase: computed(() => phase.value),
     counts: computed(() => counts.value),
+    deckName: computed(() => deckName.value),
     busy: computed(() => busy.value),
     undoLabel: computed(() => undoLabel.value),
     start: () =>

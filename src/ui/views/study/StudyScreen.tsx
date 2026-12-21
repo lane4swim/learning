@@ -231,7 +231,6 @@ export function StudyScreen({ deckId }: StudyScreenProps) {
 
 function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
   const store = useMemo(() => createSessionStore(rpc, deckId, { reportError }), [rpc, deckId]);
-  const deckName = useSignal<string | null>(null);
   const skeleton = useSignal(false);
   /** Audio may start only inside a user gesture (IOS-05): false until the first reveal or answer. */
   const gesture = useRef(false);
@@ -244,13 +243,8 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
   const timeboxMessage = useSignal<string | null>(null);
 
   useEffect(() => {
+    // The deck name comes with study.start: decks.overview would build the queue again (#63).
     void store.start();
-    rpc.call<{ name: string }>('decks.overview', { id: deckId }).then(
-      (deck) => {
-        deckName.value = deck.name;
-      },
-      () => undefined,
-    );
     const timer = setTimeout(() => {
       skeleton.value = true;
     }, SKELETON_DELAY_MS);
@@ -258,7 +252,7 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
       clearTimeout(timer);
       store.dispose();
     };
-  }, [store, rpc, deckId, deckName, skeleton]);
+  }, [store, skeleton]);
 
   const phaseName = useComputed(() => store.phase.value.name);
 
@@ -362,7 +356,7 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
     <section class="view study" aria-labelledby="view-title">
       <header class="study__bar">
         <h2 id="view-title" class="study__deck">
-          {deckName.value ?? <span class="visually-hidden">{t('views.study')}</span>}
+          {store.deckName.value ?? <span class="visually-hidden">{t('views.study')}</span>}
         </h2>
         {counts && phase.name !== 'done' && options?.showRemaining !== false && <SessionCounts counts={counts} />}
         <button
