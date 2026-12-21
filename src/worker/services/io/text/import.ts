@@ -305,6 +305,8 @@ class Writer {
   private nextCardId = 0;
   private nextDeckId = 0;
   position = 0;
+  /** Puts of the current chunk: issued without waiting, awaited together at its end (#65). */
+  private pending: Promise<unknown>[] = [];
   readonly report: TextImportReport;
 
   constructor(
@@ -391,6 +393,20 @@ class Writer {
       }
       await this.writeRow(row, found[0][0], found[1]);
     }
+    const pending = this.pending;
+    this.pending = [];
+    await Promise.all(pending);
+  }
+
+  /**
+   * Starts a put and returns at once (§8.4.3 rule 4: a request batch per chunk). Requests of one
+   * transaction run in order, so later reads see it; a failed one aborts the transaction.
+   */
+  private issue(request: Promise<unknown>): void {
+    // Handled here too: if the transaction aborts before writeChunk awaits the batch, the other
+    // requests reject without anyone listening.
+    request.catch(() => undefined);
+    this.pending.push(request);
   }
 
   private latest(note: Note): Note {
@@ -428,7 +444,7 @@ class Writer {
         return;
       }
     }
-    if (await this.add(row, deckId)) {
+    if (this.add(row, deckId)) {
       this.media.push(...row.media);
       if (existing) this.report.counts.duplicates += 1;
     }
@@ -441,20 +457,18 @@ class Writer {
     if (!ids.includes(note.id)) this.written.set(key, [...ids, note.id]);
   }
 
-  private async writeCards(nid: number, cards: Array<{ ord: number; did: number }>, deckId: number): Promise<void> {
+  private writeCards(nid: number, cards: Array<{ ord: number; did: number }>, deckId: number): void {
     if (cards.length === 0) return;
     const due = this.position++;
     for (const { ord, did } of cards) {
-      await this.repo.save(
-        'cards',
-        newCard(this.nextCardId++, nid, ord, did === ROW_DECK ? deckId : did, due),
-        this.nowMs,
+      this.issue(
+        this.repo.save('cards', newCard(this.nextCardId++, nid, ord, did === ROW_DECK ? deckId : did, due), this.nowMs),
       );
       this.report.counts.cards += 1;
     }
   }
 
-  private async add(row: PreparedRow, deckId: number): Promise<boolean> {
+  private add(row: PreparedRow, deckId: number): boolean {
     const generated = generateCards(row.notetype, row.fields, ROW_DECK);
     if (generated.error !== undefined || generated.cards.length === 0) {
       this.skip({ line: row.row.line, reason: 'noCards' });
@@ -469,9 +483,10 @@ class Writer {
       fields: row.fields,
       ...row.derived,
     };
-    const saved = await this.repo.save('notes', note, this.nowMs);
-    this.remember(saved);
-    await this.writeCards(saved.id, generated.cards, deckId);
+    // The in-memory copy needs no `mod`: it only decides duplicates and is saved again on update.
+    this.issue(this.repo.save('notes', note, this.nowMs));
+    this.remember(note);
+    this.writeCards(note.id, generated.cards, deckId);
     this.report.counts.added += 1;
     return true;
   }
@@ -490,12 +505,12 @@ class Writer {
       csum: row.derived.csum,
       searchText: searchText(fields),
     };
-    const saved = await this.repo.save('notes', note, this.nowMs);
-    this.remember(saved);
+    this.issue(this.repo.save('notes', note, this.nowMs));
+    this.remember(note);
     const have = new Set((await this.repo.getAllFromIndex('cards', 'nid', existing.id)).map((card) => card.ord));
     const generated = generateCards(row.notetype, fields, ROW_DECK);
-    await this.writeCards(
-      saved.id,
+    this.writeCards(
+      note.id,
       generated.cards.filter((card) => !have.has(card.ord)),
       deckId,
     );

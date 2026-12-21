@@ -1,6 +1,6 @@
 // TC-047, TC-170, TC-171, TC-173: CSV/TSV import through import.inspect / import.run (FR-022,
 // FR-017, BR-060…BR-062, WF-07, spec §8.6). Plan IU-010.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CollectionConfig } from '../../../src/domain/model/types';
 import type { WorkerServices } from '../../../src/worker/rpc/types';
 import { closeCollectionDb, collectionDb } from '../../../src/worker/services/collection';
@@ -346,5 +346,94 @@ describe('TC-173 BR-062 positions in file order', () => {
     ]);
     expect(after.cards.every((c) => c.type === 0 && c.queue === 0 && c.ivl === 0 && c.reps === 0)).toBe(true);
     expect(after.config.nextPos).toBe(103);
+  });
+});
+
+describe('write requests of a chunk are issued together (#65, NFR-PERF-004)', () => {
+  type Put = (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) => IDBRequest<IDBValidKey>;
+  const originalPut = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, 'put')?.value as Put;
+
+  /** Wraps IDBObjectStore.put; `fail(store, n)` makes the n-th put on a store throw like a bad key. */
+  function trackPuts(fail?: { store: string; call: number }) {
+    let pending = 0;
+    let peak = 0;
+    const calls = new Map<string, number>();
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+      const call = (calls.get(this.name) ?? 0) + 1;
+      calls.set(this.name, call);
+      if (fail?.store === this.name && fail.call === call) {
+        throw new DOMException('Test: invalid key', 'DataError');
+      }
+      const request = originalPut.apply(this, args);
+      pending += 1;
+      peak = Math.max(peak, pending);
+      const settle = () => {
+        pending -= 1;
+      };
+      request.addEventListener('success', settle);
+      request.addEventListener('error', settle);
+      return request;
+    });
+    return {
+      peak: () => peak,
+      restore: () => {
+        spy.mockRestore();
+      },
+    };
+  }
+
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => `front ${String(i)}\tback ${String(i)}`).join('\n');
+
+  it('a chunk of 40 rows has all 80 note and card puts in flight at once', async () => {
+    const services = await freshCollection('recall-65-pipeline');
+    const ctx = contextFor(services);
+    const options = await basicOptions(services);
+    const puts = trackPuts();
+    try {
+      const report = await runImport(ctx, textFile(rows(40)), options);
+      expect(report.counts).toMatchObject({ added: 40, cards: 40 });
+      expect(puts.peak()).toBeGreaterThanOrEqual(80);
+    } finally {
+      puts.restore();
+    }
+    const after = await snapshot(services);
+    expect(after.notes).toHaveLength(40);
+    expect(after.cards).toHaveLength(40);
+    expect(after.notes.every((note) => note.mod > 0)).toBe(true);
+    expect(after.cards.every((card) => card.mod > 0)).toBe(true);
+  });
+
+  it('a write that fails while others are in flight rolls the whole import back', async () => {
+    const services = await freshCollection('recall-65-rollback');
+    const ctx = contextFor(services);
+    const options = await basicOptions(services);
+    const before = await snapshot(services);
+    const puts = trackPuts({ store: 'cards', call: 25 });
+    try {
+      const error = (await runImport(ctx, textFile(rows(40)), options).catch((e: unknown) => e)) as { code?: string };
+      expect(error.code).toBeDefined();
+    } finally {
+      puts.restore();
+    }
+    const after = await snapshot(services);
+    expect(after.notes).toEqual(before.notes);
+    expect(after.cards).toEqual(before.cards);
+    expect(after.config.nextPos).toBe(before.config.nextPos);
+  });
+
+  it('a row updating a note added earlier in the same chunk sees that note and its cards', async () => {
+    const services = await freshCollection('recall-65-same-chunk');
+    const ctx = contextFor(services);
+    const options = await basicOptions(services, { duplicates: 'update' });
+    const report = await runImport(ctx, textFile('apple\tone\npear\ttwo\napple\tthree\n'), options);
+    expect(report.counts).toMatchObject({ added: 2, updated: 1, cards: 2 });
+    const after = await snapshot(services);
+    expect(readable(after).map((n) => n.fields)).toEqual(
+      expect.arrayContaining([
+        ['apple', 'three'],
+        ['pear', 'two'],
+      ]),
+    );
+    expect(after.cards).toHaveLength(2);
   });
 });
