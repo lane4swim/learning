@@ -10,7 +10,7 @@ at b15f4a3 (all fixes #69–#76 merged) plus #77 (D-70)**. Machine: Linux contai
 
 - F1, F3, F4, F5, F6 and F8 are fixed, and F7 is decided (D-70).
 - **F2, statistics screen:** still over budget, at p95 1.41 s against ≤ 1 s, down from 44.9 s. The owner kept the #72 solution (2026-12-21).
-- **F9, new:** the search query `is:suspended` misses its budget, at p95 508 ms and 589 ms against ≤ 500 ms.
+- **F9, new:** the search query `is:suspended` is close to its budget on this machine (p95 459–589 ms against ≤ 500 ms). It is not a regression; #79 tracks it, and PR #80 brings it to p95 285–310 ms.
 - Still pending from the owner: the iPhone figures and the VoiceOver pass.
 
 First run (2026-12-20): eight findings (five budgets missed, two axe violations, Lighthouse
@@ -28,7 +28,7 @@ blocked; F8 an observation), tracked in #61–#68.
 | F6  | TC-242 axe, German          | Note type editor: `label-content-name-mismatch` (WCAG 2.5.3) on the field move buttons: visible "Hoch"/"Runter", accessible name "Front nach oben"/"Front nach unten". English passes                   | WCAG 2.5.3      | IU-044 — fixed (#69) |
 | F7  | TC-242 Lighthouse           | Not run: `lighthouse@12.8.2` fails the licence check (`parse-cache-control@1.0.1`, no licence) and `npm audit` (10 high). Installability is checked over CDP instead (passes). Now a non-blocking CI job outside the lockfile; first local run 100/100/100 | —               | IU-050 — decided (D-70, #68) |
 | F8  | TC-080 first card           | DS-06: the first "Show answer" after opening the deck took **29.6 s** to show the answer (later reveals p95 11 ms). It followed from the queue build of F1. **2026-12-21: 6 ms**                         | (NFR-PERF-001)  | IU-024 — fixed (#71, #74) |
-| F9  | TC-054 search (NFR-PERF-003) | New on 2026-12-21. `is:suspended`, first page: **p95 508 ms and 589 ms** (p50 378 and 393 ms) in two runs; IU-034 recorded p95 347 ms. The other queries are 10–40 % slower than that record too, but the IU-034 commit (3403f0f) on the same machine is as slow for them and keeps `is:suspended` at p95 422 ms. So `is:suspended` regressed after IU-034 (search code unchanged; cause not investigated); the rest is the machine | ≤ 500 ms        | IU-034 (open, no issue yet) |
+| F9  | TC-054 search (NFR-PERF-003) | New on 2026-12-21. `is:suspended`, first page: p95 508 ms and 589 ms (p50 378 and 393 ms) in two runs; IU-034 recorded p95 347 ms. **Not a regression**: alternating runs of main and the IU-034 commit (3403f0f) on this machine give the same p50 (378–406 ms against 347–457 ms) and p95 459–589 ms against 422–493 ms, so it is noise on a slower machine. The query is close to its budget because more than 2,000 candidate cards made the executor read all 100,000 note keys first (#79); reading them in chunks (PR #80) gives p95 285–310 ms | ≤ 500 ms | IU-034 — #79 |
 
 Each of F1–F4 is a soft assertion in `tests/perf/release/release.bench.spec.ts`, so the perf
 checks stay red until the owning package fixes them. On 2026-12-21 only F2's assertion fails
@@ -167,4 +167,4 @@ On `main` at b15f4a3 plus #77:
 - `npm audit --audit-level=high`: passes (5 moderate).
 - `npm run e2e -- --project=chromium`: **109 passed** (journeys, privacy TC-093, axe in en/de ×
   light/dark, installability, TC-229 included). Firefox and WebKit: CI.
-- Perf (Chromium): TC-081 and TC-082 pass. TC-080 fails only on F2. TC-054 fails only on F9.
+- Perf (Chromium): TC-081 and TC-082 pass. TC-080 fails only on F2. TC-054 fails only on F9 (not a regression; fix in #79).
