@@ -1,7 +1,7 @@
 {
   "project": "Recall (working title)",
-  "planVersion": "1.10",
-  "specVersion": "0.26",
+  "planVersion": "1.11",
+  "specVersion": "0.27",
   "date": "2026-12-21",
   "mustRequirements": [
     "FR-001",
@@ -573,7 +573,7 @@
           "id": "AC-IU-004-1",
           "given": "the production build",
           "when": "the manifest and index.html are inspected",
-          "then": "all manifest members of §9.4 and the Apple tags are present (the Lighthouse installable check moved to IU-050 in plan v1.2)",
+          "then": "all manifest members of §9.4 and the Apple tags are present (the installability check moved to IU-050 in plan v1.2; D-70)",
           "tests": [
             "TC-115",
             "TC-116"
@@ -6223,7 +6223,7 @@
       "phase": "P3",
       "epic": "EP-09",
       "size": "L",
-      "objective": "The release-1 build passes the E2E journeys of all workflows on three engines, the performance budgets on DS-06, the privacy check, the accessibility checks in both languages and themes, the Lighthouse installable and performance check, the bundle budget and the coverage thresholds; the results are written to docs/perf/release-1.md.",
+      "objective": "The release-1 build passes the E2E journeys of all workflows on three engines, the performance budgets on DS-06, the privacy check, the accessibility checks in both languages and themes, the Chromium installability check and the Lighthouse report (D-70), the bundle budget and the coverage thresholds; the results are written to docs/perf/release-1.md.",
       "requirements": [],
       "trace": [
         "WF-01",
@@ -6242,7 +6242,7 @@
         "NFR-A11Y-001",
         "NFR-MAINT-001",
         "FR-111",
-        "§13.3 Lighthouse performance budget and installable check (moved from IU-004 in plan v1.2)",
+        "§13.3 Lighthouse report and installability check (moved from IU-004 in plan v1.2; D-70)",
         "TC-080",
         "TC-081",
         "TC-082",
@@ -6274,7 +6274,7 @@
         {
           "id": "TC-242",
           "level": "e2e",
-          "title": "axe on every screen and dialog in en and de and in light and dark; Lighthouse reports the app installable and within the performance budget; the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented",
+          "title": "axe on every screen and dialog in en and de and in light and dark; Chromium reports the app installable (DevTools protocol) and a CI-only Lighthouse job reports performance, accessibility and best-practice scores, non-blocking until budgets are set (D-70); the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented",
           "redReason": "a11y suite missing"
         }
       ],
@@ -6326,7 +6326,7 @@
         {
           "id": "AC-IU-050-4",
           "given": "the release candidate",
-          "when": "axe, Lighthouse, bundle and coverage checks run",
+          "when": "axe, the installability check, bundle and coverage checks run",
           "then": "there are no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip and the coverage thresholds are met",
           "tests": [
             "TC-242"
@@ -6344,7 +6344,7 @@
         "tests/e2e/privacy.spec.ts (TC-093): record every request of the page, workers and the service worker during a study session over DS-03 decks; assert same origin.",
         "tests/e2e/a11y/: axe over every route and the main dialogs in en/de × light/dark (theme and language through the settings of IU-052).",
         "tests/perf/release/: bench page and specs for TC-080…TC-082 on DS-06 (generator of IU-015), run by `npm run perf`; figures to docs/perf/release-1.md together with the owner's iPhone run.",
-        "scripts/check-bundle.mjs (initial JS gzip budget from the build manifest) and coverage thresholds for src/domain/{scheduler,template,search,backup,csv} in vitest.config.ts; Lighthouse CI step in .github/workflows/ci.yml with the installable and performance assertions (shared).",
+        "scripts/check-bundle.mjs (initial JS gzip budget from the build manifest) and coverage thresholds for src/domain/{scheduler,template,search,backup,csv} in vitest.config.ts; tests/e2e/a11y/installable.spec.ts (Chromium installability check over the DevTools protocol); a non-blocking Lighthouse job in .github/workflows/ci.yml that runs Lighthouse 12 through npx and uploads the report (shared, D-70).",
         "docs/perf/release-1.md: all results, the manual VoiceOver pass and open findings."
       ],
       "writeSet": [
@@ -6409,15 +6409,15 @@
       ],
       "developerDiscretion": [
         "Journey granularity within each workflow",
-        "Lighthouse tooling (CLI or the CI action) within the licence check",
+        "Lighthouse options within the CI-only job (D-70)",
         "Bench page design"
       ],
       "completionCriterion": "DoD-default.",
       "openItems": [],
       "sharedFiles": [
-        "package.json (scripts: bundle check in `check`, Lighthouse devDependency if used)",
+        "package.json (scripts: bundle check in `check`; no Lighthouse dependency, D-70)",
         "vitest.config.ts (coverage thresholds)",
-        ".github/workflows/ci.yml (bundle, coverage and Lighthouse steps)",
+        ".github/workflows/ci.yml (bundle and coverage steps; the non-blocking Lighthouse job, D-70)",
         "playwright.config.ts (only if the perf project needs the release bench)"
       ]
     },
