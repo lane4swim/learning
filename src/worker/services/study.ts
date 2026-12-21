@@ -34,6 +34,8 @@ const ANSWER_STORES = ['cards', 'revlog', 'dailyStats', 'decks', 'notes', 'undo'
 
 export interface StudyStart {
   sessionId: string;
+  /** Full name of the studied deck, for the screen's heading (API-011, D-69). */
+  deckName: string;
   counts: Counts;
   card: RenderedCard | null;
   /** Epoch ms at which a learning card can be shown, when only later learning cards are left. */
@@ -217,8 +219,14 @@ export async function startSession(
     queue: await loadQueue(services, deckId, env),
   };
   remember(services, created);
+  const deck = await createReader(await collectionDb(services)).get('decks', deckId);
   const first = await step(services, created, env);
-  const result: StudyStart = { sessionId: created.id, counts: first.counts, card: first.next };
+  const result: StudyStart = {
+    sessionId: created.id,
+    deckName: deck?.name ?? '',
+    counts: first.counts,
+    card: first.next,
+  };
   if (first.waitUntil !== undefined) result.waitUntil = first.waitUntil;
   return result;
 }

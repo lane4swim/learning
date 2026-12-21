@@ -26,15 +26,11 @@ function fakeRpc() {
   const calls: Array<{ method: string; params: unknown }> = [];
   let card = 1;
   const handlers: Record<string, (params: unknown) => unknown> = {
-    'study.start': () => ({ sessionId: 's', counts: { new: 3, learn: 1, review: 2 }, card: front(card) }),
-    'decks.overview': () => ({
-      id: 12,
-      name: 'Languages::German',
-      desc: '',
-      dyn: 0,
-      presetId: 1,
-      hasCards: true,
+    'study.start': () => ({
+      sessionId: 's',
+      deckName: 'Languages::German',
       counts: { new: 3, learn: 1, review: 2 },
+      card: front(card),
     }),
     'render.card': (p) => ({ ...front((p as { cardId: number }).cardId), side: 'back', html: 'Back side' }),
     'study.answer': () => {
@@ -190,8 +186,10 @@ describe('TC-211 review screen keyboard map', () => {
   });
 
   it('shows the deck name and the counts, announced politely', async () => {
-    await setup();
+    const { calls } = await setup();
     expect(await screen.findByText('Languages::German')).toBeTruthy();
+    // The name comes with study.start: decks.overview would build the queue a second time (#63).
+    expect(calls.map((c) => c.method)).not.toContain('decks.overview');
     const counts = screen.getByRole('status', { name: 'Cards left' });
     expect(counts.getAttribute('aria-live')).toBe('polite');
     expect(counts.textContent).toBe('312');
