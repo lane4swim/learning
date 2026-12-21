@@ -32,6 +32,7 @@ import {
   getMany,
   notesInRange,
   readKeys,
+  scanKeyChunk,
   scanChunk,
 } from '../store/repo/cursor';
 import { deviceEnv } from './collection';
@@ -209,16 +210,14 @@ const rangeOf = (ids: readonly number[]): { first: number; last: number } | unde
     ? undefined
     : { first: Math.min(ids[0] ?? 0, ids.at(-1) ?? 0), last: Math.max(ids[0] ?? 0, ids.at(-1) ?? 0) };
 
-/** `complete`: `nids` are all note ids, so every slice is a key range. */
-function listDriver(nids: number[], desc: boolean, cardFilter?: ReadonlySet<number>, complete = false): Driver {
+function listDriver(nids: number[], desc: boolean, cardFilter?: ReadonlySet<number>): Driver {
   const ordered = desc ? [...nids].reverse() : nids;
   let at = 0;
   return {
     next(size) {
       const ids = ordered.slice(at, at + size);
       at += ids.length;
-      const range = complete ? rangeOf(ids) : undefined;
-      return Promise.resolve({ entries: ids.map((nid) => ({ nid })), ...(range ? { range } : {}) });
+      return Promise.resolve({ entries: ids.map((nid) => ({ nid })) });
     },
     ...(cardFilter ? { cardFilter } : {}),
   };
@@ -253,6 +252,31 @@ function scanDriver(db: IDBPDatabase, desc: boolean): Driver {
   };
 }
 
+/**
+ * Every note in key order, its keys read chunk by chunk as the production asks for batches (#79):
+ * a first page needs a few thousand notes, not all of them. Each batch holds every note with a key
+ * between its first and last, so it is a key range for the card reads.
+ */
+function noteKeyDriver(db: IDBPDatabase, desc: boolean, cardFilter: ReadonlySet<number>): Driver {
+  let after: number | undefined;
+  let done = false;
+  return {
+    async next(size) {
+      if (done) return { entries: [] };
+      const ids = await scanKeyChunk(db, 'notes', {
+        ...(after === undefined ? {} : { after }),
+        count: size,
+        direction: desc ? 'prev' : 'next',
+      });
+      if (ids.length < size) done = true;
+      after = ids.at(-1);
+      const range = rangeOf(ids);
+      return { entries: ids.map((nid) => ({ nid })), ...(range ? { range } : {}) };
+    },
+    cardFilter,
+  };
+}
+
 async function driverFor(db: IDBPDatabase, plan: Plan, desc: boolean): Promise<Driver> {
   if (plan.kind === 'scan') return scanDriver(db, desc);
   const { access } = plan;
@@ -265,7 +289,7 @@ async function driverFor(db: IDBPDatabase, plan: Plan, desc: boolean): Promise<D
     const nids = [...new Set(cards.flatMap((c) => (c ? [c.nid] : [])))].sort((a, b) => a - b);
     return listDriver(nids, desc, cardFilter);
   }
-  return listDriver(await readKeys(db, 'notes', 'primary', [{}]), desc, cardFilter, true);
+  return noteKeyDriver(db, desc, cardFilter);
 }
 
 interface Production {

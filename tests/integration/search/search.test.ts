@@ -1,7 +1,7 @@
 // TC-191 (plan IU-034, BR-070, FR-096, FR-102): search.run returns the first page as soon as it is
 // full and the total later (a second call with limit 0); sorting by a non-indexed column collects
 // ids and sort keys only; every FR-096 column sorts in both directions; params are validated.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Card, Note } from '../../../src/domain/model/types';
 import { methods } from '../../../src/worker/rpc/methods/search';
 import { closeCollectionDb } from '../../../src/worker/services/collection';
@@ -137,6 +137,58 @@ function compareKeys(a: ReadonlyArray<string | number>, b: ReadonlyArray<string 
   }
   return 0;
 }
+
+describe('large candidate sets read note keys only as far as the page needs (#79)', () => {
+  /**
+   * Note keys returned by IDBObjectStore.getAllKeys on the notes store by the time `fn` resolves.
+   * The total goes on counting in the background after the page, so later requests are left out.
+   */
+  async function noteKeysRead(fn: () => Promise<unknown>): Promise<number> {
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys');
+    try {
+      await fn();
+      return spy.mock.calls.reduce((total, _call, i) => {
+        const store = spy.mock.contexts[i] as IDBObjectStore;
+        const request = spy.mock.results[i]?.value as IDBRequest<IDBValidKey[]>;
+        if (store.name !== 'notes' || request.readyState !== 'done') return total;
+        return total + request.result.length;
+      }, 0);
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  const review = (c: Card) => c.type === 2 || c.type === 3;
+
+  it('is:review (more candidates than the small-set path takes) reads a few chunks of note keys', async () => {
+    const all = x.cards.filter(review).sort(created);
+    expect(all.length).toBeGreaterThan(2000);
+    let result: SearchResult | undefined;
+    const read = await noteKeysRead(async () => {
+      result = await run({ query: 'is:review', mode: 'cards', limit: 50 });
+    });
+    expect((result?.rows as CardRow[]).map((r) => r.id)).toEqual(all.slice(0, 50).map((c) => c.id));
+    expect(read).toBeLessThan(x.notes.size / 4);
+  });
+
+  it('descending order reads no full list of note keys either and keeps the order', async () => {
+    const all = x.cards.filter(review).sort(created).reverse();
+    let result: SearchResult | undefined;
+    const read = await noteKeysRead(async () => {
+      result = await run({ query: 'is:review', mode: 'cards', sort: { column: 'created', desc: true }, limit: 50 });
+    });
+    expect((result?.rows as CardRow[]).map((r) => r.id)).toEqual(all.slice(0, 50).map((c) => c.id));
+    expect(read).toBeLessThan(x.notes.size / 4);
+  });
+
+  it('pages past the first chunks and counts the rest the same as before', async () => {
+    const all = x.cards.filter(review).sort(created);
+    const page = await run({ query: 'is:review', mode: 'cards', offset: 1500, limit: 100 });
+    expect((page.rows as CardRow[]).map((r) => r.id)).toEqual(all.slice(1500, 1600).map((c) => c.id));
+    const total = await run({ query: 'is:review', mode: 'cards', limit: 0 });
+    expect(total.total).toBe(all.length);
+  });
+});
 
 describe('TC-191 sorting (FR-096)', () => {
   const columns: Column[] = [
