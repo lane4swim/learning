@@ -59,8 +59,12 @@ export function createStatsStore(rpc: RpcClient): StatsStore {
     status: stats.status,
     error: stats.error,
     async load() {
-      const [tree] = await Promise.all([rpc.call<DeckNode[]>('decks.tree').catch(() => []), refresh()]);
+      // stats.get first: the worker answers in order, and decks.tree (only for the scope picker)
+      // builds every deck's queue, so the panels must not wait for it (#62).
+      const panels = refresh();
+      const tree = await rpc.call<DeckNode[]>('decks.tree').catch(() => []);
       decks.value = flatten(tree);
+      await panels;
     },
     setScope(next) {
       deckId.value = next;

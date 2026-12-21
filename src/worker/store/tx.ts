@@ -9,6 +9,22 @@ export interface WriterGuard {
 
 export type CommandTransaction = IDBPTransaction<unknown, string[], 'readwrite'>;
 
+let writes = 0;
+
+/**
+ * Changes whenever a write transaction of this instance starts or ends, so a cache of derived
+ * data can tell that the stores may have changed since it was filled (#62). Writes of another
+ * instance (tab) are not seen: only the writer instance may cache.
+ */
+export function writeVersion(): number {
+  return writes;
+}
+
+/** Marks a write outside runCommand (migrations). */
+export function noteWrite(): void {
+  writes += 1;
+}
+
 /** Largest number of records per request batch in bulk writes (§8.4.3 rule 4). */
 export const BULK_CHUNK = 2000;
 
@@ -30,6 +46,7 @@ export async function runCommand<R>(
   const tx = db.transaction(stores, 'readwrite', { durability: 'strict' });
   const done = tx.done;
   done.catch(() => undefined);
+  writes += 1;
   try {
     const result = await fn(tx);
     await done;
@@ -41,5 +58,7 @@ export async function runCommand<R>(
       // Already aborted by the failed request.
     }
     throw toRecallError(error);
+  } finally {
+    writes += 1;
   }
 }

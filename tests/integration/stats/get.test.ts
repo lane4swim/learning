@@ -3,7 +3,7 @@
 // holds decoy entries that would change the figures if it were read). Plan IU-048.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card, CollectionConfig, DailyStats, FilteredDeck, RevlogEntry } from '../../../src/domain/model/types';
 import { dayNumber } from '../../../src/domain/scheduler/day';
 import { emptyStats } from '../../../src/domain/stats/aggregate';
@@ -189,6 +189,72 @@ describe('TC-234 stats.get', () => {
     expect(result.forecast.slice(0, 3)).toEqual([3, 1, 1]);
     expect(result.reviews).toHaveLength(365);
     expect(result.reviews.reduce((n, r) => n + r.count, 0)).toBe(22);
+  });
+
+  describe('card panels cache (#62)', () => {
+    /** Counts the requests that read card records. */
+    function cardReads(): () => number {
+      const stores = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+      const indexes = vi.spyOn(IDBIndex.prototype, 'getAll');
+      return () =>
+        stores.mock.contexts.filter((store) => (store as IDBObjectStore).name === 'cards').length +
+        indexes.mock.contexts.filter((index) => (index as IDBIndex).objectStore.name === 'cards').length;
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('answers a repeated call without reading the cards until a command writes', async () => {
+      const reads = cardReads();
+      const first = await get({ range: '1y' });
+      const afterFirst = reads();
+      expect(afterFirst).toBeGreaterThan(0);
+
+      expect(await get({ range: '1y' })).toEqual(first);
+      expect(reads()).toBe(afterFirst);
+
+      // A deck scope is cached on its own.
+      await get({ deckId: parent, range: '1y' });
+      const afterDeck = reads();
+      expect(afterDeck).toBeGreaterThan(afterFirst);
+      await get({ deckId: parent, range: '1y' });
+      expect(reads()).toBe(afterDeck);
+
+      // Any command invalidates: suspend a new card.
+      const db = await collectionDb(services);
+      const fresh = (await db.getAll('cards')) as Card[];
+      const target = fresh.find((c) => c.queue === 0);
+      if (!target) throw new Error('fixture has a new card');
+      await runCommand(db, ['cards'], services.lock, async (tx) => {
+        await createRepo(tx).put('cards', { ...target, queue: -1 });
+      });
+      const after = await get({ range: '1y' });
+      expect(reads()).toBeGreaterThan(afterDeck);
+      expect(after.counts.new).toBe(first.counts.new - 1);
+      expect(after.counts.suspended).toBe(first.counts.suspended + 1);
+    });
+
+    it('recomputes on another day and does not cache in a read-only instance', async () => {
+      const reads = cardReads();
+      await get({ range: '1m' });
+      const once = reads();
+      setStatsEnv({ now: () => NOW + 86_400_000, timezoneOffset: () => OFFSET });
+      await get({ range: '1m' });
+      expect(reads()).toBeGreaterThan(once);
+
+      const readOnly: MethodContext = {
+        ...ctx,
+        services: {
+          ...services,
+          lock: { state: 'read-only', assertWriter: () => undefined },
+        } as unknown as WorkerServices,
+      };
+      const twice = reads();
+      await methods['stats.get']?.({ range: '1m' }, readOnly);
+      await methods['stats.get']?.({ range: '1m' }, readOnly);
+      expect(reads()).toBeGreaterThanOrEqual(twice + 2);
+    });
   });
 
   it('validates its parameters', async () => {

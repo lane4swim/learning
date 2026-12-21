@@ -3,7 +3,7 @@
 import type { IDBPDatabase, IDBPTransaction } from 'idb';
 import type { Progress } from '../../../shared/rpc';
 import { openDatabase, type DatabaseSchema } from '../db';
-import { BULK_CHUNK } from '../tx';
+import { BULK_CHUNK, noteWrite } from '../tx';
 
 export type UpgradeTransaction = IDBPTransaction<unknown, string[], 'versionchange'>;
 
@@ -124,6 +124,7 @@ async function runRewrites(
     const rewrite = rewriteOf(current);
     // One readwrite transaction per chunk; only IndexedDB requests are awaited inside (§8.4.3).
     const tx = db.transaction([rewrite.store, 'meta'], 'readwrite', { durability: 'strict' });
+    noteWrite();
     const store = tx.objectStore(rewrite.store);
     const range = current.after === null ? null : IDBKeyRange.lowerBound(current.after, true);
     const [keys, records] = await Promise.all([store.getAllKeys(range, chunkSize), store.getAll(range, chunkSize)]);
