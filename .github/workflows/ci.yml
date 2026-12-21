@@ -1,5 +1,5 @@
 # CI (spec §13.3, plan IU-001): lint, type-check, unit tests, build, bundle budget, licences, coverage, audit,
-# E2E on three engines.
+# E2E on three engines, and a Lighthouse report (non-blocking, D-70).
 # Pull requests upload the built site as an artifact; they never deploy (D-31).
 name: CI
 
@@ -64,3 +64,51 @@ jobs:
           name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
+
+  # TC-242 / D-70 (#68): Lighthouse report of the production build. Lighthouse runs through npx and
+  # never enters package-lock.json, so the licence check and npm audit above stay unchanged. The job
+  # only reports (continue-on-error) until the owner sets score budgets from a baseline.
+  # Installability (FR-111) is tests/e2e/a11y/installable.spec.ts: Lighthouse 12 has no such audit.
+  lighthouse:
+    name: Lighthouse report (non-blocking)
+    runs-on: ubuntu-latest
+    needs: check
+    continue-on-error: true
+    env:
+      LIGHTHOUSE_VERSION: 12.8.2
+      URL: http://localhost:4173/learning/
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf "$URL" > /dev/null && exit 0; sleep 1; done
+          echo "vite preview did not start" >&2
+          exit 1
+      - name: Lighthouse
+        run: |
+          mkdir -p lighthouse
+          npx --yes "lighthouse@${LIGHTHOUSE_VERSION}" "$URL" \
+            --only-categories=performance,accessibility,best-practices \
+            --output=html --output=json --output-path=lighthouse/report \
+            --chrome-flags="--headless=new --no-sandbox" --quiet
+      - name: Scores to the job summary
+        run: |
+          node -e '
+            const r = require("./lighthouse/report.report.json");
+            const rows = Object.values(r.categories).map((c) => `| ${c.title} | ${Math.round(c.score * 100)} |`);
+            console.log(["### Lighthouse " + r.lighthouseVersion, "", "| Category | Score |", "|---|---|", ...rows].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-${{ github.sha }}
+          path: lighthouse/
+          retention-days: 14

@@ -20,7 +20,7 @@ checks now pass. The other findings are tracked in #61–#65 and #68.
 | F4  | TC-081 CSV import           | 30 000 rows: **26.2 s and 24.2 s** (two runs)                                                                                                                                                              | ≤ 20 s          | IU-010         |
 | F5  | TC-242 axe, dark theme      | Add note screen: `color-contrast` on the note type and deck selects (`#e5e7eb` on `#6b6b6b`, 4.3:1). The selects set no background, so Chromium's own dark form-control colour shows through             | 4.5:1 (WCAG AA) | IU-042 — fixed (#70) |
 | F6  | TC-242 axe, German          | Note type editor: `label-content-name-mismatch` (WCAG 2.5.3) on the field move buttons: visible "Hoch"/"Runter", accessible name "Front nach oben"/"Front nach unten". English passes                   | WCAG 2.5.3      | IU-044 — fixed (#69) |
-| F7  | TC-242 Lighthouse           | Not run: `lighthouse@12.8.2` fails the licence check (`parse-cache-control@1.0.1`, no licence) and `npm audit` (10 high). Installability is checked over CDP instead (passes); see below                 | —               | IU-050 (tool)  |
+| F7  | TC-242 Lighthouse           | Not run: `lighthouse@12.8.2` fails the licence check (`parse-cache-control@1.0.1`, no licence) and `npm audit` (10 high). Installability is checked over CDP instead (passes); see below                 | —               | IU-050 — decided (D-70, #68) |
 | F8  | TC-080 first card           | DS-06: the first "Show answer" after opening the deck took **29.6 s** to show the answer (later reveals p95 11 ms). Not a budget of its own; it follows from the queue build of F1                         | (NFR-PERF-001)  | IU-024         |
 
 Each of F1–F4 is a soft assertion in `tests/perf/release/release.bench.spec.ts`, so the perf
@@ -102,10 +102,12 @@ statistics. Result in Chromium: **6/6 pass**. Firefox and WebKit: CI.
 - **Installability** (`tests/e2e/a11y/installable.spec.ts`, FR-111): Chromium's own check
   (`Page.getInstallabilityErrors`) reports no errors and the manifest parses without errors.
   This replaces Lighthouse's installable audit, which Lighthouse 12 removed anyway.
-- **Lighthouse performance**: not run (F7). Options for the owner: (a) a CI-only job that runs
-  Lighthouse through `npx` or the Lighthouse CI action, outside the lockfile and the licence
-  check; (b) accept the package and its audit findings; (c) rely on the perf suite above and the
-  bundle check.
+- **Lighthouse** (F7, owner decision D-70, #68): a separate, non-blocking CI job (`lighthouse` in
+  `.github/workflows/ci.yml`) runs Lighthouse 12.8.2 through `npx` against `vite preview` of the
+  production build. It writes the scores to the job summary and uploads the HTML and JSON
+  report. Lighthouse stays out of the lockfile, so the licence check and `npm audit` are
+  unchanged. Score budgets follow once a baseline exists. First local run (container, Chromium,
+  2026-12-21): performance 100, accessibility 100, best practices 100.
 - **Bundle** (NFR-PERF-005, `npm run bundle`, part of `npm run check`): initial JavaScript is the
   entry script, its static imports and the worker started at load: **132.2 kB gzip** of
   250 kB (index 47.7 kB, worker 84.4 kB). MathJax (572 kB) and the charts load on demand.
