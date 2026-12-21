@@ -20,6 +20,7 @@ import {
 import { RecallError } from '../../shared/errors';
 import type { WorkerServices } from '../rpc/types';
 import { createReader, type Reader } from '../store/repo';
+import { writeVersion } from '../store/tx';
 import { collectionDb, deviceEnv } from './collection';
 import { readConfig, type DayEnv } from './queue';
 
@@ -52,6 +53,36 @@ const RANGES = Object.keys(RANGE_DAYS) as StatsRange[];
 const CARD_CHUNK = 20_000;
 
 let statsEnv: DayEnv | undefined;
+
+/**
+ * Card panels by connection, kept until this instance writes (#62): reading every card costs
+ * about 0.9 s on 200k cards, while the daily panels come from the small aggregates. Keyed by
+ * scope, range and day; dropped as a whole when the write version changes. Only the writer
+ * instance caches, because it sees every write.
+ */
+type CardPanelsResult = ReturnType<typeof cardPanels>;
+const panelCache = new WeakMap<IDBPDatabase, { version: number; entries: Map<string, CardPanelsResult> }>();
+
+async function cachedCardPanels(
+  services: WorkerServices,
+  db: IDBPDatabase,
+  key: string,
+  compute: () => Promise<CardPanelsResult>,
+): Promise<CardPanelsResult> {
+  if (services.lock.state !== 'writer') return compute();
+  const version = writeVersion();
+  let cache = panelCache.get(db);
+  if (cache?.version !== version) {
+    cache = { version, entries: new Map() };
+    panelCache.set(db, cache);
+  }
+  const hit = cache.entries.get(key);
+  if (hit) return hit;
+  const panels = await compute();
+  // Kept only if no write started or ended while the cards were read.
+  if (writeVersion() === version) cache.entries.set(key, panels);
+  return panels;
+}
 
 /** Test hook: the clock and offset stats.get uses (undefined restores the device's). */
 export function setStatsEnv(next: DayEnv | undefined): void {
@@ -130,9 +161,14 @@ export async function getStats(
   }
   const nowMs = env.now();
   const day = dayNumber(config, nowMs, env.timezoneOffset(nowMs));
-  const [records, cards] = await Promise.all([scopeStats(reader, ids, day), scopeCards(db, reader, decks, ids)]);
+  const key = `${String(params.deckId)}/${params.range}/${String(day)}`;
+  const [records, panels] = await Promise.all([
+    scopeStats(reader, ids, day),
+    cachedCardPanels(services, db, key, async () =>
+      cardPanels(await scopeCards(db, reader, decks, ids), day, params.range),
+    ),
+  ]);
   const daily = dailyPanels(records, day, params.range);
-  const panels = cardPanels(cards, day, params.range);
   return {
     scope: { deckId: params.deckId, deckIds },
     range: params.range,
