@@ -7,10 +7,15 @@ import {
   SCHEMA_KEYWORDS,
   createLineReader,
   entryNameProblem,
+  readBackupDirectory,
+  readCollection,
   readZipDirectory,
+  scanBackup,
   schemaError,
+  type ByteSource,
 } from '../../../src/domain/backup/validate';
-import { backupBytes, entriesOf, lines, manifestOf } from '../../fixtures/malicious/backup/build';
+import { streamingSha256 } from '../../../src/domain/backup/sha256';
+import { backupBytes, entriesOf, jsonl, lines, manifestOf, rezip } from '../../fixtures/malicious/backup/build';
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const decoder = new TextDecoder();
@@ -140,5 +145,37 @@ describe('ZIP directory', () => {
     expect(entries.map((e) => e.name)).toEqual(Object.keys(entriesOf(bytes)));
     const manifest = entries.find((e) => e.name === 'manifest.json');
     expect(manifest?.size).toBe(entriesOf(bytes)['manifest.json']?.length);
+  });
+});
+
+describe('scanBackup without a hasher (#64: the write pass after a verified validation pass)', () => {
+  const sourceOf = (bytes: Uint8Array): ByteSource => ({
+    size: bytes.length,
+    read: (offset, length) => Promise.resolve(bytes.slice(offset, offset + length)),
+  });
+
+  async function scan(bytes: Uint8Array, hasher: typeof streamingSha256 | null) {
+    const source = sourceOf(bytes);
+    const directory = await readBackupDirectory(source);
+    const { refs } = await readCollection(source, directory, streamingSha256);
+    return scanBackup(source, directory, refs, { hasher, chunkSize: 2000 });
+  }
+
+  it('skips the checksums of the record and media entries', async () => {
+    const entries = entriesOf(await backupBytes());
+    const manifest = manifestOf(entries);
+    const notes = manifest.files['notes.jsonl'];
+    if (!notes) throw new Error('notes.jsonl missing');
+    notes.sha256 = '0'.repeat(64);
+    const bytes = rezip(entries, { manifest });
+    await expect(scan(bytes, streamingSha256)).rejects.toMatchObject({ reason: 'checksum' });
+    await expect(scan(bytes, null)).resolves.toBeUndefined();
+  });
+
+  it('still checks every record and the counts', async () => {
+    const entries = entriesOf(await backupBytes());
+    entries['notes.jsonl'] = jsonl([...lines(entries, 'notes.jsonl').slice(1), { id: 'not a number' }]);
+    const bytes = rezip(entries, { relist: true });
+    await expect(scan(bytes, null)).rejects.toMatchObject({ reason: 'schema' });
   });
 });
