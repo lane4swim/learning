@@ -79,7 +79,7 @@ test('TC-080 DS-06: answer latency, cold start to deck list, statistics screen',
   report('ds06.restore', { seconds: restoreSeconds, mb: megabytes(file) });
   const timings: Timing[] = [];
 
-  // NFR-PERF-007: the statistics screen (precomputed aggregates) within 1 s, 2M revlog.
+  // NFR-PERF-007: the statistics screen (precomputed aggregates) within 2 s (D-71), 2M revlog.
   const stats: number[] = [];
   let firstStats = 0;
   for (let i = 0; i < 6; i += 1) {
@@ -96,7 +96,7 @@ test('TC-080 DS-06: answer latency, cold start to deck list, statistics screen',
     else stats.push(ms);
     report('stats.visit', { i, ms: Math.round(ms) });
   }
-  timings.push(summarise('NFR-PERF-007 statistics screen (ms)', stats, 1000));
+  timings.push(summarise('NFR-PERF-007 statistics screen (ms)', stats, 2000));
   report('summary', timings.at(-1));
 
   // NFR-PERF-002: cold start, installed and cached (service worker controls the page), deck list

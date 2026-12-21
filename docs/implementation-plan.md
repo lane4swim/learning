@@ -1,5 +1,5 @@
-# Recall (working title) — Implementation Plan v1.11
-Based on Specification v0.27 (`docs/specification.md`) · 2026-12-21 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Rekal — Implementation Plan v1.12
+Based on Specification v0.28 (`docs/specification.md`) · 2026-12-21 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -25,7 +25,7 @@ Specification v0.19 (status: draft, approved decisions D-01…D-53). 42 packages
 | Every Must-FR AC has ≥ 1 test | Gaps closed by 143 new tests TC-101…TC-243 | Adopted into spec §14.3 in v0.10 |
 | Permission matrix | Single role (D-08); no authorisation tests needed | — |
 | Data model and interfaces | §8.4 records, §8.5 backup format, §9.2 RPC catalogue | Contracts are frozen per package; RPC methods register per area without a central file |
-| Blocking open questions | OQ-002 (name) blocks only IU-051; OQ-020 blocks only IU-036 | Both packages `Blocked`; everything else can start |
+| Blocking open questions | OQ-020 blocks only IU-036 (OQ-002, the name, was answered in spec v0.28: Rekal, D-72) | IU-036 `Blocked`; everything else can start |
 
 ### 2.3 Owner actions (cannot be done by an agent)
 
@@ -35,7 +35,7 @@ Specification v0.19 (status: draft, approved decisions D-01…D-53). 42 packages
 | IU-031 | Approve the visual baselines of the DS-03 decks in the pull request |
 | IU-034, IU-050 | Open the bench page of the preview build on the reference iPhone and paste the figures into the PR |
 | After IU-022 (P1 exit) | Try the deployed build on an iPhone: install, import a CSV, study offline |
-| IU-051 | Run the real-device checklist TC-073…TC-075; decide the product name (OQ-002) |
+| IU-051 | Run the real-device checklist TC-073…TC-075 (the product name is decided: Rekal, D-72) |
 | Every package | Review and merge the pull request (D-24) |
 
 ## 3. Test strategy for implementation
@@ -109,12 +109,12 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4) and all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Recall — plan v1.8 (spec v0.24) — 2026-12-20
-Packages: 42 total · Ready 1 · Draft 0 · Blocked 2 · Done 39 (P0, P1, P2 and P3.1: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-049, IU-052)
+PLAN STATUS — Rekal — plan v1.12 (spec v0.28) — 2026-12-21
+Packages: 42 total · Ready 2 · Draft 0 · Blocked 1 · Done 39 (P0, P1, P2 and P3.1: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-049, IU-052)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 177/177
-Blocking items: OQ-002 (IU-051), OQ-020 (IU-036)
-Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). Next is IU-050 (P3.2, release 1 verification), then IU-051 once OQ-002 (product name) is answered. Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 1 s on DS-06) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
+Blocking items: OQ-020 (IU-036)
+Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is merged (#60) and stays Ready until the owner's iPhone figures and VoiceOver pass are recorded; every container budget is met since #80 and D-71. Then IU-051 (the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
 ```
 
 ## 4. Plan overview
@@ -1090,7 +1090,7 @@ Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size L · Step 
 |---|---|
 | Objective | The release-1 build passes the E2E journeys of all workflows on three engines, the performance budgets on DS-06, the privacy check, the accessibility checks in both languages and themes, the Chromium installability check and the Lighthouse report (D-70), the bundle budget and the coverage thresholds; the results are written to docs/perf/release-1.md. |
 | Traceability | WF-01, WF-02, WF-03, WF-05, WF-06, WF-07, NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-005, NFR-PERF-006, NFR-PERF-007, NFR-PRIV-001, NFR-A11Y-001, NFR-MAINT-001, FR-111, §13.3 Lighthouse report and installability check (moved from IU-004 in plan v1.2; D-70), TC-080, TC-081, TC-082, TC-093, SC-1, SC-2, SC-3, SC-4 |
-| Test-first sequence | 1. TC-080 (nfr) TC-080…TC-082 in the perf project on DS-06: answer latency p95 (NFR-PERF-001), cold start to deck list (NFR-PERF-002), CSV import and backup restore throughput (NFR-PERF-004), peak memory during backup and restore where the engine reports it (NFR-PERF-006), statistics screen within 1 s (NFR-PERF-007); the bench page lets the owner record the iPhone figures — red: budgets not measured · 2. TC-093 (e2e) No request leaves the origin during a full study session with DS-03 decks containing remote images, audio and CSS urls (all requests recorded; only same-origin URLs) — red: privacy test missing · 3. TC-241 (e2e) Journey suite WF-01, WF-02, WF-03, WF-05, WF-06, WF-07 end to end on Chromium, Firefox and WebKit — red: suite missing · 4. TC-242 (e2e) axe on every screen and dialog in en and de and in light and dark; Chromium reports the app installable (DevTools protocol) and a CI-only Lighthouse job reports performance, accessibility and best-practice scores, non-blocking until budgets are set (D-70); the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented — red: a11y suite missing |
+| Test-first sequence | 1. TC-080 (nfr) TC-080…TC-082 in the perf project on DS-06: answer latency p95 (NFR-PERF-001), cold start to deck list (NFR-PERF-002), CSV import and backup restore throughput (NFR-PERF-004), peak memory during backup and restore where the engine reports it (NFR-PERF-006), statistics screen within 2 s (NFR-PERF-007, D-71); the bench page lets the owner record the iPhone figures — red: budgets not measured · 2. TC-093 (e2e) No request leaves the origin during a full study session with DS-03 decks containing remote images, audio and CSS urls (all requests recorded; only same-origin URLs) — red: privacy test missing · 3. TC-241 (e2e) Journey suite WF-01, WF-02, WF-03, WF-05, WF-06, WF-07 end to end on Chromium, Firefox and WebKit — red: suite missing · 4. TC-242 (e2e) axe on every screen and dialog in en and de and in light and dark; Chromium reports the app installable (DevTools protocol) and a CI-only Lighthouse job reports performance, accessibility and best-practice scores, non-blocking until budgets are set (D-70); the bundle check (initial JS ≤ 250 kB gzip) and the coverage thresholds (NFR-MAINT-001) run in CI; the manual screen-reader pass (VoiceOver) is documented — red: a11y suite missing |
 | Acceptance criteria | **AC-IU-050-1** (NFR-PERF-001, NFR-PERF-002, NFR-PERF-004, NFR-PERF-006, NFR-PERF-007, TC-080) → TC-080: Given DS-06, when the performance suite runs, then every budget is met in the CI engines and the iPhone figures are recorded.<br>**AC-IU-050-2** (NFR-PRIV-001, TC-093) → TC-093: Given a full study session, when requests are recorded, then all stay on the origin.<br>**AC-IU-050-3** (SC-1, SC-2, SC-3) → TC-241: Given the release candidate, when the journey suite runs, then all journeys pass on three engines.<br>**AC-IU-050-4** (FR-111, NFR-A11Y-001, NFR-PERF-005, NFR-MAINT-001) → TC-242: Given the release candidate, when axe, the installability check, bundle and coverage checks run, then there are no AA violations, the app is installable (FR-111), initial JS ≤ 250 kB gzip and the coverage thresholds are met. |
 | Implementation steps | tests/e2e/journeys/: one spec per workflow (WF-01 study, WF-02 add and edit, WF-03 import and export, WF-05 backup and restore, WF-06 browse and bulk edit, WF-07 settings and statistics), using the screens only (seeding through window.__recall only where a workflow starts from data).<br>tests/e2e/privacy.spec.ts (TC-093): record every request of the page, workers and the service worker during a study session over DS-03 decks; assert same origin.<br>tests/e2e/a11y/: axe over every route and the main dialogs in en/de × light/dark (theme and language through the settings of IU-052).<br>tests/perf/release/: bench page and specs for TC-080…TC-082 on DS-06 (generator of IU-015), run by `npm run perf`; figures to docs/perf/release-1.md together with the owner's iPhone run.<br>scripts/check-bundle.mjs (initial JS gzip budget from the build manifest) and coverage thresholds for src/domain/{scheduler,template,search,backup,csv} in vitest.config.ts; tests/e2e/a11y/installable.spec.ts (Chromium installability check over the DevTools protocol); a non-blocking Lighthouse job in .github/workflows/ci.yml that runs Lighthouse 12 through npx and uploads the report (shared, D-70).<br>docs/perf/release-1.md: all results, the manual VoiceOver pass and open findings. |
 | Write set | `tests/e2e/journeys/`, `tests/e2e/privacy.spec.ts`, `tests/e2e/a11y/`, `tests/perf/release/`, `scripts/check-bundle.mjs`, `scripts/check-bundle.test.ts`, `docs/perf/release-1.md` |
@@ -1103,23 +1103,23 @@ Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size L · Step 
 | Open items | None |
 
 #### IU-051 Release 1 readiness: real devices, name, tag deploy
-Status: Blocked · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
+Status: Ready · Spec v0.28 · Plan v1.12 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
 | Objective | The owner runs the iOS real-device checklist, the product name is set, deployment switches to release tags, and v1.0.0 is tagged. |
-| Traceability | TC-073, TC-074, TC-075, SC-5, OQ-002, D-27, D-31, §13.3 |
+| Traceability | TC-073, TC-074, TC-075, SC-5, OQ-002, D-27, D-31, §13.3, D-72 |
 | Test-first sequence | 1. TC-073 (manual) TC-073…TC-075 real-device checklist on iPhone and iPad (owner) — red: not yet run · 2. TC-243 (ci) Deploy workflow runs only for v* tags; main merges no longer deploy — red: deploy still on main |
 | Acceptance criteria | **AC-IU-051-1** (SC-5, TC-073) → TC-073: Given the release candidate on the reference iPhone and an iPad, when the owner runs the checklist, then every item passes and the signed checklist is committed.<br>**AC-IU-051-2** (D-31, §13.3) → TC-243: Given the release workflow, when a v1.0.0 tag is pushed, then only then is the site deployed; manifest, page title, About and the strings show the chosen name. |
-| Implementation steps | docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.<br>Product name (OQ-002): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.<br>.github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.<br>Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it). |
+| Implementation steps | docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.<br>Product name Rekal (D-72): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.<br>.github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.<br>Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it). |
 | Write set | `docs/release/`, `.github/workflows/deploy.yml`, `public/manifest.webmanifest`, `public/icons/`, `tests/ci/deploy-trigger.test.ts` |
 | Shared files (§3.7) | index.html (title); src/ui/i18n/{en,de}/*.json (only the product name) |
 | Must not change | Application behaviour; The CI workflow other than what TC-243 needs |
 | Dependencies | IU-050 (hard) |
-| Fixed decisions | Deploy only from v* tags from release 1 on (D-31). The product name comes from the owner (OQ-002, D-27). |
+| Fixed decisions | Deploy only from v* tags from release 1 on (D-31). The product name is Rekal (D-72, answers OQ-002). |
 | Developer discretion | Checklist layout |
 | Completion criterion | DoD-default; v1.0.0 tagged and deployed. |
-| Open items | OQ-002 (blocking): product name and branding |
+| Open items | None |
 
 ### 5.5 After release 1
 
@@ -1450,6 +1450,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.8 | 0.24 | 2026-12-20 | IU-038, IU-048, IU-039, IU-049 and IU-052 done (PRs #54…#58), so step P3.1 is done; their interpretations confirmed as spec D-63…D-67, with the implemented shapes of API-002, API-010, API-021, API-022, API-024 and API-026. Changes outside the write sets, approved by the owner: IU-038's licence-text fallback in `scripts/gen-third-party.mjs`; IU-052's data-theme selectors in `src/ui/views/stats/stats.css` and `charts/charts.css` and the TC-250 Firefox race fix in `tests/e2e/options-optimize.spec.ts`. Next: IU-050 | IU-038, IU-039, IU-048, IU-049, IU-052 | Implementation of P3.1 (PRs #54…#58) |
 | 1.9 | 0.25 | 2026-12-20 | Spec v0.25 (D-68: decks report `hasCards` instead of a card count, issue #61); no package changes | IU-040 | Owner decision on PR #71 (issue #61) |
 | 1.11 | 0.27 | 2026-12-21 | Spec v0.27 (D-70, issue #68): Lighthouse is a non-blocking CI-only job outside the lockfile; FR-111 installability is the Chromium installability check. IU-050 objective, traceability, steps, acceptance, shared files and discretion, TC-242 and the coverage rows updated | IU-050 | Issue #68 |
+| 1.12 | 0.28 | 2026-12-21 | Spec v0.28: NFR-PERF-007 is 2 s (D-71), so IU-050's statistics budget follows; the product name is Rekal (D-72), so OQ-002 no longer blocks IU-051, which becomes Ready (it still depends on IU-050). Status block, gate, owner actions and IU-051 updated | IU-050, IU-051 | Owner decisions, 2026-12-21 |
 | 1.10 | 0.26 | 2026-12-21 | Spec v0.26 (D-69: `study.start` returns `deckName`, issue #63); no package changes | IU-022, IU-024 | Issue #63 |
 
 ---

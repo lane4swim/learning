@@ -156,7 +156,7 @@ async function statsStep(): Promise<void> {
     );
     if (i > 0) runs.push(performance.now() - start);
   }
-  print(summarise('NFR-PERF-007 statistics screen (ms)', runs, 1000));
+  print(summarise('NFR-PERF-007 statistics screen (ms)', runs, 2000));
 }
 
 async function startStep(): Promise<void> {

@@ -1,7 +1,7 @@
 {
-  "project": "Recall (working title)",
-  "planVersion": "1.11",
-  "specVersion": "0.27",
+  "project": "Rekal",
+  "planVersion": "1.12",
+  "specVersion": "0.28",
   "date": "2026-12-21",
   "mustRequirements": [
     "FR-001",
@@ -6256,7 +6256,7 @@
         {
           "id": "TC-080",
           "level": "nfr",
-          "title": "TC-080…TC-082 in the perf project on DS-06: answer latency p95 (NFR-PERF-001), cold start to deck list (NFR-PERF-002), CSV import and backup restore throughput (NFR-PERF-004), peak memory during backup and restore where the engine reports it (NFR-PERF-006), statistics screen within 1 s (NFR-PERF-007); the bench page lets the owner record the iPhone figures",
+          "title": "TC-080…TC-082 in the perf project on DS-06: answer latency p95 (NFR-PERF-001), cold start to deck list (NFR-PERF-002), CSV import and backup restore throughput (NFR-PERF-004), peak memory during backup and restore where the engine reports it (NFR-PERF-006), statistics screen within 2 s (NFR-PERF-007, D-71); the bench page lets the owner record the iPhone figures",
           "redReason": "budgets not measured"
         },
         {
@@ -6424,7 +6424,7 @@
     {
       "id": "IU-051",
       "title": "Release 1 readiness: real devices, name, tag deploy",
-      "status": "Blocked",
+      "status": "Ready",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",
@@ -6439,7 +6439,8 @@
         "OQ-002",
         "D-27",
         "D-31",
-        "§13.3"
+        "§13.3",
+        "D-72"
       ],
       "tests": [
         {
@@ -6485,7 +6486,7 @@
       ],
       "implementationSteps": [
         "docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.",
-        "Product name (OQ-002): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.",
+        "Product name Rekal (D-72): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.",
         ".github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.",
         "Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it)."
       ],
@@ -6508,15 +6509,13 @@
       ],
       "fixedDecisions": [
         "Deploy only from v* tags from release 1 on (D-31).",
-        "The product name comes from the owner (OQ-002, D-27)."
+        "The product name is Rekal (D-72, answers OQ-002)."
       ],
       "developerDiscretion": [
         "Checklist layout"
       ],
       "completionCriterion": "DoD-default; v1.0.0 tagged and deployed.",
-      "openItems": [
-        "OQ-002 (blocking): product name and branding"
-      ],
+      "openItems": [],
       "sharedFiles": [
         "index.html (title)",
         "src/ui/i18n/{en,de}/*.json (only the product name)"
