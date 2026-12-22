@@ -11,7 +11,8 @@ at b15f4a3 (all fixes #69–#76 merged) plus #77 (D-70)**. F9 was re-measured on
 - F1, F3, F4, F5, F6, F8 and F9 are fixed, and F7 is decided (D-70).
 - **F2, statistics screen:** p95 1.41 s, down from 44.9 s. The owner kept the #72 solution and set the budget to ≤ 2 s (D-71, spec v0.28), so it passes.
 - **F9, search `is:suspended`:** not a regression, but close to its budget on this machine (p95 459–589 ms against ≤ 500 ms). Fixed by #80 (#79): p95 280 and 283 ms on `main`.
-- Still pending from the owner: the iPhone figures and the VoiceOver pass.
+- **iPhone (owner, 2026-12-22, iPhone 13, iOS 27.2.1):** every budget passes; see the iPhone column and the log below.
+- Still pending from the owner: the VoiceOver pass.
 
 First run (2026-12-20): eight findings (five budgets missed, two axe violations, Lighthouse
 blocked; F8 an observation), tracked in #61–#68.
@@ -48,12 +49,12 @@ start at the click and stop one animation frame after the awaited element is in 
 
 | Budget                                                            | Measure                                                                                        | Chromium (container)                                                           | iPhone (owner)  |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------- |
-| NFR-PERF-001 answer latency p95 ≤ 100 ms                          | Good → next front, 50 answers after 3 warm-ups, deck "Languages" of DS-06 (200k cards)         | **p95 18 ms** (p50 15 ms) — passes (2026-12-20: p95 23 ms)                      | to be recorded  |
-| NFR-PERF-002 cold start p95 ≤ 2.0 s                               | navigation start → deck list with counts, service worker in control, 10 loads after 1, DS-06   | **p95 1.11 s** (p50 0.99 s) — passes (2026-12-20: p95 45.3 s, F1)             | to be recorded  |
-| NFR-PERF-004 CSV import ≤ 20 s                                    | 30 000-row Basic CSV, Import → "Import finished"                                               | **9.0 s** — passes (2026-12-20: 26.2 s, 24.2 s, F4)                             | to be recorded  |
-| NFR-PERF-004 restore ≤ 60 s                                       | 25 000 notes (50 000 cards), 500 000 revlog, no media (10.0 MB), Replace → "Restore finished"  | **57.0 s** — passes (2026-12-20: 268 s, 275 s, F3)                              | to be recorded  |
-| NFR-PERF-006 peak memory ≤ 300 MB                                 | JS heap of page + worker (CDP, Chromium only) while restoring and backing up with media        | **passes**: restore 83.4 MB, backup 41.1 MB (500 MB media; restore 84 s, backup 27 s); 2026-12-20: 71.1 / 38.2 MB, restore 335 s | Web Inspector   |
-| NFR-PERF-007 statistics ≤ 2 s (D-71)                               | About → Stats, until "200,000 cards in total." and a chart; 5 visits after the first, DS-06    | **p95 1.41 s** (p50 1.26 s) — passes (F2; 2026-12-20: p95 44.9 s)             | to be recorded  |
+| NFR-PERF-001 answer latency p95 ≤ 100 ms                          | Good → next front, 50 answers after 3 warm-ups, deck "Languages" of DS-06 (200k cards)         | **p95 18 ms** (p50 15 ms) — passes (2026-12-20: p95 23 ms)                      | p95 33 ms (p50 22 ms) — passes |
+| NFR-PERF-002 cold start p95 ≤ 2.0 s                               | navigation start → deck list with counts, service worker in control, 10 loads after 1, DS-06   | **p95 1.11 s** (p50 0.99 s) — passes (2026-12-20: p95 45.3 s, F1)             | p95 550 ms (p50 419 ms), warm reload — passes |
+| NFR-PERF-004 CSV import ≤ 20 s                                    | 30 000-row Basic CSV, Import → "Import finished"                                               | **9.0 s** — passes (2026-12-20: 26.2 s, 24.2 s, F4)                             | 4.5 s — passes |
+| NFR-PERF-004 restore ≤ 60 s                                       | 25 000 notes (50 000 cards), 500 000 revlog, no media (10.0 MB), Replace → "Restore finished"  | **57.0 s** — passes (2026-12-20: 268 s, 275 s, F3)                              | 33.4 s — passes |
+| NFR-PERF-006 peak memory ≤ 300 MB                                 | JS heap of page + worker (CDP, Chromium only) while restoring and backing up with media        | **passes**: restore 83.4 MB, backup 41.1 MB (500 MB media; restore 84 s, backup 27 s); 2026-12-20: 71.1 / 38.2 MB, restore 335 s | not measured (no Web Inspector) |
+| NFR-PERF-007 statistics ≤ 2 s (D-71)                               | About → Stats, until "200,000 cards in total." and a chart; 5 visits after the first, DS-06    | **p95 1.41 s** (p50 1.26 s) — passes (F2; 2026-12-20: p95 44.9 s)             | p95 474 ms (p50 467 ms) — passes |
 
 Notes:
 
@@ -85,16 +86,35 @@ Notes:
 
 ### iPhone figures (SC-4, D-22)
 
-Open `http://<computer>:5173/learning/tests/perf/release/bench.html` in Safari on the iPhone,
-with `npm run dev -- --host` on a computer in the same network, and press the steps in order. The
-page drives the app in a same-origin frame through the same screens, generates the files in the
-browser and logs p50/p95 per budget. The dev server has no service worker, so step 5 measures a
-reload with the HTTP cache warm. For memory, attach Safari's Web Inspector (Timelines → Memory)
-during steps 2 and 3. Paste the log here:
+The owner ran the bench page deployed with the app (D-73),
+`https://lane4swim.github.io/learning/bench/bench.html`, in Safari on the iPhone, with the steps in
+order. The page drives the app in a same-origin frame through the same screens, generates the files
+in the browser and logs p50/p95 per budget. Its step 5 measures a reload with the HTTP cache warm,
+not an installed start. Memory (NFR-PERF-006) was not measured: that needs Safari's Web Inspector
+on a Mac.
+
+Run on 2026-12-22, iPhone 13 (iPhone 12-class or newer, D-22), iOS 27.2.1. Safari reports a frozen
+OS version in its user agent ("iPhone OS 18_7"); "Version/27.2" is the Safari version.
 
 ```
-(owner's iPhone run: device, iOS version, date, log)
+— csv (Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1)
+NFR-PERF-004 CSV import 30000 rows: 4.5 s (budget 20 s)
+— restore (…)
+generating perf-50k.recall…
+NFR-PERF-004 restore 50k cards / 500k revlog: 33.4 s (budget 60 s)
+— ds06 (…)
+generating ds06.recall…
+DS-06 restore (not budgeted): 171.2 s
+— stats (…)
+NFR-PERF-007 statistics screen (ms): p50 467, p95 474 (budget 2000) OK
+— start (…)
+NFR-PERF-002 start to deck list, warm HTTP cache (ms): p50 419, p95 550 (budget 2000) OK
+— answer (…)
+NFR-PERF-001 answer latency (ms): p50 22, p95 33 (budget 100) OK
 ```
+
+Every budgeted step passes, and each is faster than in the container's Chromium except answer
+latency (p95 33 ms against 18 ms).
 
 ## Privacy (TC-093)
 
