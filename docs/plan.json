@@ -1,6 +1,6 @@
 {
   "project": "Rekal",
-  "planVersion": "1.13",
+  "planVersion": "1.14",
   "specVersion": "0.29",
   "date": "2026-12-22",
   "mustRequirements": [
@@ -6218,7 +6218,7 @@
     {
       "id": "IU-050",
       "title": "Release 1 verification: journeys, performance, privacy, accessibility",
-      "status": "Ready",
+      "status": "Done",
       "release": "R1",
       "phase": "P3",
       "epic": "EP-09",

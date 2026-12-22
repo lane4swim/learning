@@ -12,7 +12,7 @@ at b15f4a3 (all fixes #69–#76 merged) plus #77 (D-70)**. F9 was re-measured on
 - **F2, statistics screen:** p95 1.41 s, down from 44.9 s. The owner kept the #72 solution and set the budget to ≤ 2 s (D-71, spec v0.28), so it passes.
 - **F9, search `is:suspended`:** not a regression, but close to its budget on this machine (p95 459–589 ms against ≤ 500 ms). Fixed by #80 (#79): p95 280 and 283 ms on `main`.
 - **iPhone (owner, 2026-12-22, iPhone 13, iOS 27.2.1):** every budget passes; see the iPhone column and the log below.
-- Still pending from the owner: the VoiceOver pass.
+- **VoiceOver (owner, 2026-12-22):** passes. Nothing is pending from the owner; IU-050 is Done.
 
 First run (2026-12-20): eight findings (five budgets missed, two axe violations, Lighthouse
 blocked; F8 an observation), tracked in #61–#68.
@@ -163,7 +163,7 @@ statistics. Result in Chromium: **6/6 pass**. Firefox and WebKit: CI.
 
 ## Manual screen-reader pass (VoiceOver)
 
-Pending: the owner's pass on an iPhone with VoiceOver, before the release. Checklist:
+The owner's pass on an iPhone with VoiceOver, before the release. Checklist:
 
 1. Deck list: each deck is read with its name and counts; the options button names the deck.
 2. Study: "Show answer" is reached first; the rating buttons are read with their intervals
@@ -174,7 +174,7 @@ Pending: the owner's pass on an iPhone with VoiceOver, before the release. Check
    returns.
 6. Settings: theme and language radios and select are read with their state.
 
-Result: (owner: date, device, iOS version, findings)
+Result: **passes** (owner, 2026-12-22): every item of the checklist; no findings.
 
 ## Gate (local, 2026-12-20)
 
