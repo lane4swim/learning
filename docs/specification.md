@@ -1,9 +1,9 @@
-# Recall (working title) — Spaced Repetition PWA with an Anki-style data model
+# Rekal — Spaced Repetition PWA with an Anki-style data model
 ## Software Requirements Specification
 
 | | |
 |---|---|
-| **Version** | 0.27 |
+| **Version** | 0.28 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-21 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -47,6 +47,7 @@
 | 0.23 | 2026-12-19 | Plan v1.7 refines P3; D-62 records the owner's P3 decisions: API-010 (media check) and API-024 (settings) get their shapes, API-026 `collection.wipe` is added (all `[PROPOSED]` until the P3 implementation reports confirm them); tests TC-246…TC-250 adopted; §15.4 marks IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 Ready (IU-049 now covers FR-054 Check media, IU-052 covers FR-008 storage usage) |
 | 0.24 | 2026-12-20 | D-63…D-67 confirm the interpretations of IU-038 (MathJax), IU-048 (statistics), IU-039 (FSRS optimiser), IU-049 (backups screen, Check collection, Check media) and IU-052 (settings, collection options, wipe). API-002, API-010, API-021, API-022, API-024 and API-026 get their implemented shapes and lose `[PROPOSED]`. §15.4: IU-038, IU-039, IU-048, IU-049 and IU-052 done, so step P3.1 is done | D-63…D-67, API-002, API-010, API-021, API-022, API-024, API-026, §15.4 | Implementation of the P3.1 packages (PRs #54…#58) |
 | 0.25 | 2026-12-20 | D-68: `decks.tree` and `decks.overview` report whether a deck holds cards (`hasCards`) instead of a card count, because counting every card through the `sched` index costs 1.4–1.8 s on DS-06 and kept the deck list over NFR-PERF-002 (#61). API-003 and D-39 updated | D-68, D-39, API-003 | Owner decision on PR #71 (issue #61) |
+| 0.28 | 2026-12-21 | D-71: the statistics budget NFR-PERF-007 becomes 2 s (F2 of the release 1 report, p95 1.41 s on DS-06). D-72: the product is named **Rekal**; OQ-002 is answered and no longer blocks IU-051. §1.1, NFR-PERF-007, OQ-002, §16.4 and Appendix C updated | D-71, D-72, NFR-PERF-007, OQ-002, D-27, §1.1, §16.4, IU-051 | Owner decisions, 2026-12-21 |
 | 0.27 | 2026-12-21 | D-70: Lighthouse runs as a CI-only job outside the lockfile and only reports until score budgets are set; FR-111 installability is checked through Chromium's installability check, since Lighthouse 12 has no installable audit (#68). FR-111 and §13.3 updated | D-70, FR-111, §13.3 | Issue #68 |
 | 0.26 | 2026-12-21 | D-69: `study.start` also returns the studied deck's full name (`deckName`), so the review screen no longer calls `decks.overview` for its heading, which built the study queue a second time (#63). API-011 updated | D-69, API-011 | Issue #63 |
 
@@ -55,7 +56,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Project name
-**Recall** (working title, `[OPEN OQ-002]`, to be decided before release 1, D-27).
+**Rekal** `[CONFIRMED D-72]`. "Recall", the working title, still appears in this document, in code identifiers and in file names (for example the `.recall` backup extension); only the user-visible name changes (IU-051).
 
 ### 1.2 Project description
 Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile, including iPhone and iPad `[CONFIRMED D-04]`. Its data model and its scheduling follow Anki's concepts (notes, note types, cards, review log, SM-2 and FSRS). Data is stored in the browser's IndexedDB `[CONFIRMED D-16]` and can be backed up to an open JSON backup format `[CONFIRMED D-15]`. Notes can be exchanged with other tools, including Anki, as CSV/TSV text. Importing and exporting Anki packages (`.apkg`, `.colpkg`) is planned for a later release `[DEFERRED D-14]`.
@@ -212,6 +213,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-68 | Deck card totals become a flag (#61): `DeckNode` and the deck overview carry `hasCards` (true if the deck or one of its subdecks holds at least one card) instead of `cards`. It is read with a key cursor limited to one entry per deck on the `sched` index, not with a count. The UI uses it only for the empty collection (§10.6 welcome card) and the empty deck ("No cards — add notes"). Reason: counting 200,000 index entries costs Chromium 1.3–1.9 s however it is done, which kept the deck list over NFR-PERF-002 on DS-06 | 2026-12-20 | API-003, D-39, §10.6, NFR-PERF-002 |
 | D-69 | The review screen takes its deck name from `study.start` (#63): API-011 returns `deckName`, the full name of the studied deck. The screen used to call `decks.overview` only for the name; that call counts the deck and so built the whole study queue a second time, queued in the worker ahead of the first reveal | 2026-12-21 | API-011, SCR-004, IU-022 |
 | D-70 | Lighthouse (#68): a separate, non-blocking CI job runs Lighthouse 12 through `npx` against the production build (`vite preview`) and uploads the report (performance, accessibility, best practices). Lighthouse is not a dependency: in the lockfile it failed the licence check (`parse-cache-control` declares no licence) and `npm audit` (10 high advisories). Score budgets are set later from a baseline. Installability (FR-111) is Chromium's own installability check over the DevTools protocol (no errors); Lighthouse 12 removed its installable audit | 2026-12-21 | FR-111, §13.3, TC-242, IU-050 |
+| D-71 | The statistics budget NFR-PERF-007 is 2 s, not 1 s. The release 1 run measured p95 1.41 s on DS-06 (F2) after #71 and #72; the owner keeps that solution and accepts the time | 2026-12-21 | NFR-PERF-007, TC-080, IU-050 |
+| D-72 | The product name is **Rekal** (answers OQ-002, D-27). It replaces the placeholder "Recall" in the manifest, the page title, the About screen and the app strings (IU-051). Branding beyond the name (icons, colours) keeps the placeholders of D-34 unless the owner decides otherwise | 2026-12-21 | OQ-002, D-27, D-34, §1.1, §9.4, IU-051 |
 
 ---
 
@@ -620,7 +623,7 @@ All values are `[PROPOSED]` and require confirmation. **Reference device** for e
 | NFR-PERF-004 | Import throughput | A 30k-row CSV imports in ≤ 20 s; restoring a backup with 50k cards and 500k review-log entries (without media) takes ≤ 60 s; the UI stays responsive (Worker) `[PROPOSED]` |
 | NFR-PERF-005 | Bundle size | Initial JS (gzip) ≤ 250 kB; MathJax and the statistics charts are loaded on demand |
 | NFR-PERF-006 | Memory | Peak memory while creating or restoring a backup of 50k cards with 500 MB media stays ≤ 300 MB, so iOS does not terminate the app (records and files are streamed, never held in memory as a whole) `[PROPOSED]` |
-| NFR-PERF-007 | Statistics | The statistics screen for a collection with 2M review-log entries shows within 1 s (precomputed daily aggregates, BR-071) `[PROPOSED]` |
+| NFR-PERF-007 | Statistics | The statistics screen for a collection with 2M review-log entries shows within 2 s (precomputed daily aggregates, BR-071) `[CONFIRMED D-71]` |
 
 ### 6.2 Scalability (single device)
 | ID | Requirement | Criterion |
@@ -1537,7 +1540,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | ID | Question | Impacts | Priority | Blocking |
 |---|---|---|---|---|
 | OQ-001 | Who approves the spec and the releases? | Process | — | Answered: the product owner (D-28) |
-| OQ-002 | Product name and branding | §1, manifest, About | Medium | Before release 1 (D-27); "Recall" is the placeholder |
+| OQ-002 | Product name and branding | §1, manifest, About | — | Answered: Rekal (D-72) |
 | OQ-003 | Licence of Recall | ADR-008, IU-011 | — | Answered: AGPL (D-05) |
 | OQ-004 | Hosting target | §13 | — | Answered: GitHub Pages (D-21) |
 | OQ-005 | Is sync required? | R2 | — | Answered: no server, no sync (D-06) |
@@ -1560,7 +1563,7 @@ DoR: objective, boundaries and completion criterion defined; referenced IDs `[CO
 | OQ-022 | What should the Help screen (SCR-017, D-32) contain, and which package writes it? | §10.2, SCR-017 | Low | No (the placeholder ships until answered) |
 
 ### 16.4 Implementation blockers
-Blocked units: IU-051 (release readiness) by OQ-002 (product name) and IU-036 (stroke order, after release 1) by OQ-020. No other open item blocks an implementation unit. AS-009 only concerns EP-11 (deferred).
+Blocked units: IU-036 (stroke order, after release 1) by OQ-020. IU-051 (release readiness) is no longer blocked: OQ-002 is answered (D-72). No other open item blocks an implementation unit. AS-009 only concerns EP-11 (deferred).
 
 ---
 
@@ -1625,7 +1628,7 @@ ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-
 |---|---|---|
 | Major | Most functional requirements and all NFR targets are still `[PROPOSED]`; the platform-level decisions are now confirmed (D-01…D-08) | Product owner review of §1.8 scope and §3 priorities |
 | Major | Search and statistics performance on IndexedDB is unproven on iPhones (RISK-012) | Spikes at the start of IU-034 and IU-035 on DS-06 and a real device |
-| Minor | The product name is still a placeholder (OQ-002) | Decide before release 1 (D-27) |
+| Minor | The product name was a placeholder (OQ-002) | Answered: Rekal (D-72) |
 | Minor | The backup JSON Schemas (§8.5) are referenced but not yet written | Part of IU-012 |
 | Minor | 37 Must requirements had no acceptance criterion of their own | Covered by package ACs and TC-101…TC-243 (plan §6) |
 | Minor | P2/P3 packages are compact in plan v1.0 | Refine to full detail in plan v1.1 after P1 |
