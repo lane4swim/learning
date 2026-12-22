@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
     <title>Recall release bench (TC-080…TC-082)</title>
     <style>
       body {
@@ -30,17 +31,27 @@
   <body>
     <h1>Release bench (TC-080…TC-082)</h1>
     <p>
-      Dev server only (<code>npm run dev -- --host</code>), for the owner's iPhone figures (SC-4, D-22). The app runs in
-      the frame below on this origin; the bench uses a fresh collection, so run it in a browser profile whose Recall
-      data may be replaced. Run the steps in order; copy the log into docs/perf/release-1.md.
+      For the owner's iPhone figures (SC-4, D-22), published with the app on GitHub Pages (D-73) and served by the dev
+      server (<code>npm run dev -- --host</code>). The app runs in the frame below on this origin. Run the steps in
+      order; copy the log into docs/perf/release-1.md.
     </p>
     <p>
-      <button id="csv" type="button">1. CSV import, 30k rows (NFR-PERF-004, ≤ 20 s)</button>
-      <button id="restore" type="button">2. Restore 50k cards / 500k revlog (NFR-PERF-004, ≤ 60 s)</button>
-      <button id="ds06" type="button">3. Restore DS-06 (needed for 4–6)</button>
-      <button id="stats" type="button">4. Statistics screen (NFR-PERF-007, ≤ 2 s)</button>
-      <button id="start" type="button">5. Start to deck list (NFR-PERF-002, ≤ 2 s)</button>
-      <button id="answer" type="button">6. Answer latency (NFR-PERF-001, ≤ 100 ms)</button>
+      <strong>Warning:</strong> steps 2 and 3 replace the app's collection in this browser, and step 1 adds a deck to
+      it. Use a browser whose app data may be lost (on an iPhone: Safari, not the app on the Home Screen) and make a
+      backup first.
+    </p>
+    <p>
+      <label
+        ><input id="confirm" type="checkbox" /> I understand: the bench replaces the app's data in this browser.</label
+      >
+    </p>
+    <p>
+      <button id="csv" type="button" disabled>1. CSV import, 30k rows (NFR-PERF-004, ≤ 20 s)</button>
+      <button id="restore" type="button" disabled>2. Restore 50k cards / 500k revlog (NFR-PERF-004, ≤ 60 s)</button>
+      <button id="ds06" type="button" disabled>3. Restore DS-06 (needed for 4–6)</button>
+      <button id="stats" type="button" disabled>4. Statistics screen (NFR-PERF-007, ≤ 2 s)</button>
+      <button id="start" type="button" disabled>5. Start to deck list (NFR-PERF-002, ≤ 2 s)</button>
+      <button id="answer" type="button" disabled>6. Answer latency (NFR-PERF-001, ≤ 100 ms)</button>
     </p>
     <pre id="out"></pre>
     <iframe id="app" title="Recall" src="/learning/"></iframe>

@@ -1,5 +1,6 @@
-// Release bench page (TC-080…TC-082, plan IU-050): open /learning/tests/perf/release/bench.html on
-// the dev server (`npm run dev -- --host`), also on an iPhone. Not part of any build. It drives the
+// Release bench page (TC-080…TC-082, plan IU-050): /learning/bench/bench.html on GitHub Pages
+// (built beside the app, never precached, D-73) or /learning/tests/perf/release/bench.html on the
+// dev server (`npm run dev -- --host`), also on an iPhone. It drives the
 // app in a same-origin frame through its screens, as release.bench.spec.ts does in Playwright, with
 // the files generated in the browser by the IU-015 generator, and logs p50/p95 per budget.
 // Differences from the Playwright run: the dev server has no service worker, so "start to deck list"
@@ -172,10 +173,14 @@ async function startStep(): Promise<void> {
 
 async function answerStep(): Promise<void> {
   await go('');
-  const languages = [...doc().querySelectorAll<HTMLAnchorElement>('ul.deck-tree a')].find(
-    (a) => a.textContent.trim() === 'Languages',
-  );
-  if (!languages) throw new Error('restore DS-06 first (step 3)');
+  // The deck list loads after the heading: wait for the deck, not only for the screen.
+  const find = (): HTMLAnchorElement | undefined =>
+    [...doc().querySelectorAll<HTMLAnchorElement>('ul.deck-tree a')].find((a) => a.textContent.trim() === 'Languages');
+  await until(() => find() !== undefined, 60_000).catch(() => {
+    throw new Error('no deck "Languages": restore DS-06 first (step 3)');
+  });
+  const languages = find();
+  if (!languages) throw new Error('no deck "Languages": restore DS-06 first (step 3)');
   await go(`study/${languages.href.split('/').pop() ?? ''}`);
   const runs: number[] = [];
   for (let i = 0; i < 53; i += 1) {
@@ -199,6 +204,14 @@ const steps: Record<string, () => Promise<void>> = {
   start: startStep,
   answer: answerStep,
 };
+// The steps replace the app's data in this browser: they stay disabled until the owner confirms.
+const confirmBox = document.getElementById('confirm') as HTMLInputElement | null;
+confirmBox?.addEventListener('change', () => {
+  for (const id of Object.keys(steps)) {
+    const button = document.getElementById(id) as HTMLButtonElement | null;
+    if (button) button.disabled = !confirmBox.checked;
+  }
+});
 for (const [id, step] of Object.entries(steps)) {
   document.getElementById(id)?.addEventListener('click', () => {
     log(`— ${id} (${navigator.userAgent})`);

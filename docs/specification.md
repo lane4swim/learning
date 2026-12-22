@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.28 |
+| **Version** | 0.29 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
-| **Date** | 2026-12-21 |
+| **Date** | 2026-12-22 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
 | **Approvers** | Product owner `[CONFIRMED D-28]` |
 
@@ -47,6 +47,7 @@
 | 0.23 | 2026-12-19 | Plan v1.7 refines P3; D-62 records the owner's P3 decisions: API-010 (media check) and API-024 (settings) get their shapes, API-026 `collection.wipe` is added (all `[PROPOSED]` until the P3 implementation reports confirm them); tests TC-246…TC-250 adopted; §15.4 marks IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 Ready (IU-049 now covers FR-054 Check media, IU-052 covers FR-008 storage usage) |
 | 0.24 | 2026-12-20 | D-63…D-67 confirm the interpretations of IU-038 (MathJax), IU-048 (statistics), IU-039 (FSRS optimiser), IU-049 (backups screen, Check collection, Check media) and IU-052 (settings, collection options, wipe). API-002, API-010, API-021, API-022, API-024 and API-026 get their implemented shapes and lose `[PROPOSED]`. §15.4: IU-038, IU-039, IU-048, IU-049 and IU-052 done, so step P3.1 is done | D-63…D-67, API-002, API-010, API-021, API-022, API-024, API-026, §15.4 | Implementation of the P3.1 packages (PRs #54…#58) |
 | 0.25 | 2026-12-20 | D-68: `decks.tree` and `decks.overview` report whether a deck holds cards (`hasCards`) instead of a card count, because counting every card through the `sched` index costs 1.4–1.8 s on DS-06 and kept the deck list over NFR-PERF-002 (#61). API-003 and D-39 updated | D-68, D-39, API-003 | Owner decision on PR #71 (issue #61) |
+| 0.29 | 2026-12-22 | D-73: the release bench page (TC-080…TC-082) is published with the app on GitHub Pages at `bench/bench.html`, so the owner can record the iPhone figures without a local server. It is a separate build, not linked from the app, not precached, and its steps stay disabled until the owner confirms that the bench replaces the app's data in that browser | D-73, FR-112, SC-4, §13.2, TC-080…TC-082, IU-050 | Owner decision, 2026-12-22 |
 | 0.28 | 2026-12-21 | D-71: the statistics budget NFR-PERF-007 becomes 2 s (F2 of the release 1 report, p95 1.41 s on DS-06). D-72: the product is named **Rekal**; OQ-002 is answered and no longer blocks IU-051. §1.1, NFR-PERF-007, OQ-002, §16.4 and Appendix C updated | D-71, D-72, NFR-PERF-007, OQ-002, D-27, §1.1, §16.4, IU-051 | Owner decisions, 2026-12-21 |
 | 0.27 | 2026-12-21 | D-70: Lighthouse runs as a CI-only job outside the lockfile and only reports until score budgets are set; FR-111 installability is checked through Chromium's installability check, since Lighthouse 12 has no installable audit (#68). FR-111 and §13.3 updated | D-70, FR-111, §13.3 | Issue #68 |
 | 0.26 | 2026-12-21 | D-69: `study.start` also returns the studied deck's full name (`deckName`), so the review screen no longer calls `decks.overview` for its heading, which built the study queue a second time (#63). API-011 updated | D-69, API-011 | Issue #63 |
@@ -215,6 +216,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-70 | Lighthouse (#68): a separate, non-blocking CI job runs Lighthouse 12 through `npx` against the production build (`vite preview`) and uploads the report (performance, accessibility, best practices). Lighthouse is not a dependency: in the lockfile it failed the licence check (`parse-cache-control` declares no licence) and `npm audit` (10 high advisories). Score budgets are set later from a baseline. Installability (FR-111) is Chromium's own installability check over the DevTools protocol (no errors); Lighthouse 12 removed its installable audit | 2026-12-21 | FR-111, §13.3, TC-242, IU-050 |
 | D-71 | The statistics budget NFR-PERF-007 is 2 s, not 1 s. The release 1 run measured p95 1.41 s on DS-06 (F2) after #71 and #72; the owner keeps that solution and accepts the time | 2026-12-21 | NFR-PERF-007, TC-080, IU-050 |
 | D-72 | The product name is **Rekal** (answers OQ-002, D-27). It replaces the placeholder "Recall" in the manifest, the page title, the About screen and the app strings (IU-051). Branding beyond the name (icons, colours) keeps the placeholders of D-34 unless the owner decides otherwise | 2026-12-21 | OQ-002, D-27, D-34, §1.1, §9.4, IU-051 |
+| D-73 | The release bench page (`tests/perf/release/bench.html`, TC-080…TC-082) is built with every production build into `bench/` and so deployed to GitHub Pages (`https://lane4swim.github.io/learning/bench/bench.html`): the owner records the iPhone figures (SC-4) without a local server. It is a separate build (the app's chunks and start-up JavaScript stay unchanged, NFR-PERF-005), the app does not link to it, the service worker does not precache it (an exception to FR-112's "all static assets", which means the app's), it carries its own CSP (same-origin requests and frames only) and `noindex`. Its steps stay disabled until the owner confirms that the bench replaces the app's data in that browser; on an iPhone it is run in Safari, not in the app on the Home Screen, after a backup | 2026-12-22 | FR-112, SC-4, §13.2, NFR-PERF-005, TC-080…TC-082, IU-050 |
 
 ---
 
