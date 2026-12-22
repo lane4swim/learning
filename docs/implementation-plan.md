@@ -1,4 +1,4 @@
-# Rekal — Implementation Plan v1.13
+# Rekal — Implementation Plan v1.14
 Based on Specification v0.29 (`docs/specification.md`) · 2026-12-22 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
@@ -109,12 +109,12 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4) and all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Rekal — plan v1.13 (spec v0.29) — 2026-12-22
-Packages: 42 total · Ready 2 · Draft 0 · Blocked 1 · Done 39 (P0, P1, P2 and P3.1: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-049, IU-052)
+PLAN STATUS — Rekal — plan v1.14 (spec v0.29) — 2026-12-22
+Packages: 42 total · Ready 1 · Draft 0 · Blocked 1 · Done 40 (P0, P1, P2, P3.1 and P3.2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-050, IU-052)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 177/177
 Blocking items: OQ-020 (IU-036)
-Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is merged (#60) and stays Ready until the owner's iPhone figures and VoiceOver pass are recorded; every container budget is met since #80 and D-71. Then IU-051 (the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
+Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is Done: every container budget is met since #80 and D-71, the owner's iPhone run (iPhone 13, iOS 27.2.1, #83) meets every budget it measured, and the VoiceOver pass passes. Next is IU-051 (P3.3; the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
 ```
 
 ## 4. Plan overview
@@ -1084,7 +1084,7 @@ Status: Done (PR #56) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-05 · Size M 
 | Open items | None |
 
 #### IU-050 Release 1 verification: journeys, performance, privacy, accessibility
-Status: Ready · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size L · Step P3.2 · Parallel-safe with: —
+Status: Done (PR #60) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size L · Step P3.2 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
@@ -1452,6 +1452,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.11 | 0.27 | 2026-12-21 | Spec v0.27 (D-70, issue #68): Lighthouse is a non-blocking CI-only job outside the lockfile; FR-111 installability is the Chromium installability check. IU-050 objective, traceability, steps, acceptance, shared files and discretion, TC-242 and the coverage rows updated | IU-050 | Issue #68 |
 | 1.12 | 0.28 | 2026-12-21 | Spec v0.28: NFR-PERF-007 is 2 s (D-71), so IU-050's statistics budget follows; the product name is Rekal (D-72), so OQ-002 no longer blocks IU-051, which becomes Ready (it still depends on IU-050). Status block, gate, owner actions and IU-051 updated | IU-050, IU-051 | Owner decisions, 2026-12-21 |
 | 1.13 | 0.29 | 2026-12-22 | Spec v0.29 (D-73): the release bench page is built with the app into `bench/` and deployed to GitHub Pages for the owner's iPhone run; vite.config.ts (IU-004) and its build-output test change for it, with the owner's approval. IU-050 step and owner actions updated | IU-050, IU-004 | Owner decision: no local server for the iPhone run |
+| 1.14 | 0.29 | 2026-12-22 | IU-050 Done: the owner's iPhone figures and VoiceOver pass are recorded in docs/perf/release-1.md (#83). Status block updated; IU-051 is next | IU-050 | Owner results, 2026-12-22 |
 | 1.10 | 0.26 | 2026-12-21 | Spec v0.26 (D-69: `study.start` returns `deckName`, issue #63); no package changes | IU-022, IU-024 | Issue #63 |
 
 ---
