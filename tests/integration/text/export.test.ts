@@ -45,7 +45,7 @@ describe('TC-174 TSV export round trip', () => {
     const source = await populated('recall-tc174-source');
     const exported = await runExport(contextFor(source));
     const original = await snapshot(source);
-    expect(exported.fileName).toMatch(/^recall-notes-\d{4}-\d{2}-\d{2}\.txt$/);
+    expect(exported.fileName).toMatch(/^rekal-notes-\d{4}-\d{2}-\d{2}\.txt$/);
     const text = await exported.blob.text();
     expect(text.startsWith('#separator:tab\n#html:true\n#guid column:1\n#notetype column:2\n#deck column:3\n')).toBe(
       true,

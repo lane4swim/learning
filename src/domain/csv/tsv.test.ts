@@ -71,7 +71,7 @@ describe('tsvNoteValues', () => {
 
 describe('exportFileName', () => {
   it('uses the local date', () => {
-    expect(exportFileName(Date.UTC(2026, 11, 31, 23, 30), -60)).toBe('recall-notes-2027-01-01.txt');
-    expect(exportFileName(Date.UTC(2026, 0, 5, 10), 0)).toBe('recall-notes-2026-01-05.txt');
+    expect(exportFileName(Date.UTC(2026, 11, 31, 23, 30), -60)).toBe('rekal-notes-2027-01-01.txt');
+    expect(exportFileName(Date.UTC(2026, 0, 5, 10), 0)).toBe('rekal-notes-2026-01-05.txt');
   });
 });

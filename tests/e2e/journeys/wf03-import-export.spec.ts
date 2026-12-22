@@ -19,7 +19,7 @@ test('TC-241 WF-03 import a CSV file, export the notes as text, import it back',
   await expect(page.getByRole('heading', { level: 2, name: 'Export' })).toBeVisible();
   await page.getByRole('radio', { name: /Notes as text/ }).check();
   const file = await download(page, () => page.getByRole('button', { name: 'Export' }).click());
-  expect(file.name).toMatch(/^recall-notes-\d{4}-\d{2}-\d{2}\.txt$/);
+  expect(file.name).toMatch(/^rekal-notes-\d{4}-\d{2}-\d{2}\.txt$/);
   const text = file.bytes.toString('utf8');
   expect(text).toContain('#separator:tab');
   expect(text).toContain('Haus');

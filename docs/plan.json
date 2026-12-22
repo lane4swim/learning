@@ -6492,7 +6492,7 @@
       ],
       "implementationSteps": [
         "docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.",
-        "Backup files .rekal (D-74): backupFileName writes `rekal-backup-….rekal`; the backup io handler, the import extensions, the file handler (manifest) and the stored automatic backups accept `.rekal` and `.recall`; the save picker offers the matching type; the product name in the strings that name the app.",
+        "Backup files .rekal (D-74): backupFileName writes `rekal-backup-….rekal` and the TSV export `rekal-notes-….txt`; the backup io handler, the import extensions, the file handler (manifest) and the stored automatic backups accept `.rekal` and `.recall`; the save picker offers the matching type; the product name in the strings that name the app.",
         "Product name Rekal (D-72): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.",
         ".github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.",
         "Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it)."
@@ -6512,7 +6512,8 @@
         "the tests that assert backup file names or the product name",
         "src/domain/backup/validate.ts (a message)",
         "src/ui/state/toastStore.ts (the app name in bug reports)",
-        "README.md, and comments that name the app or the extension (App.tsx, FilePicker.tsx, the text io handler, vite.config.ts)"
+        "README.md, and comments that name the app or the extension (App.tsx, FilePicker.tsx, the text io handler, vite.config.ts)",
+        "src/domain/csv/tsv.ts (export file name)"
       ],
       "mustNotChange": [
         "Application behaviour other than the backup file name (D-74)",

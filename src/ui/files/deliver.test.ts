@@ -70,12 +70,12 @@ describe('TC-205 delivery chooser (FR-130)', () => {
   it('offers text files with a .txt type in the save picker', async () => {
     const { stream } = writable();
     const showSaveFilePicker = vi.fn(() => Promise.resolve({ createWritable: () => Promise.resolve(stream) }));
-    await deliver(new Blob(['a'], { type: 'text/plain' }), 'recall-notes-2026-12-18.txt', {
+    await deliver(new Blob(['a'], { type: 'text/plain' }), 'rekal-notes-2026-12-18.txt', {
       ...downloadEnv(),
       showSaveFilePicker,
     });
     expect(showSaveFilePicker).toHaveBeenCalledWith({
-      suggestedName: 'recall-notes-2026-12-18.txt',
+      suggestedName: 'rekal-notes-2026-12-18.txt',
       types: [{ description: 'Text', accept: { 'text/plain': ['.txt'] } }],
     });
   });
