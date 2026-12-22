@@ -1,5 +1,5 @@
-# Rekal — Implementation Plan v1.14
-Based on Specification v0.29 (`docs/specification.md`) · 2026-12-22 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Rekal — Implementation Plan v1.15
+Based on Specification v0.30 (`docs/specification.md`) · 2026-12-22 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -109,7 +109,7 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4) and all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Rekal — plan v1.14 (spec v0.29) — 2026-12-22
+PLAN STATUS — Rekal — plan v1.15 (spec v0.30) — 2026-12-22
 Packages: 42 total · Ready 1 · Draft 0 · Blocked 1 · Done 40 (P0, P1, P2, P3.1 and P3.2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-050, IU-052)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 177/177
@@ -1103,20 +1103,20 @@ Status: Done (PR #60) · Spec v0.23 · Plan v1.7 · Phase P3 · EP-09 · Size L 
 | Open items | None |
 
 #### IU-051 Release 1 readiness: real devices, name, tag deploy
-Status: Ready · Spec v0.28 · Plan v1.12 · Phase P3 · EP-09 · Size S · Step P3.3 · Parallel-safe with: —
+Status: Ready · Spec v0.30 · Plan v1.15 · Phase P3 · EP-09 · Size M · Step P3.3 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
 | Objective | The owner runs the iOS real-device checklist, the product name is set, deployment switches to release tags, and v1.0.0 is tagged. |
-| Traceability | TC-073, TC-074, TC-075, SC-5, OQ-002, D-27, D-31, §13.3, D-72 |
+| Traceability | TC-073, TC-074, TC-075, SC-5, OQ-002, D-27, D-31, §13.3, D-72, D-74, FR-024, FR-132, §8.5, §9.4 |
 | Test-first sequence | 1. TC-073 (manual) TC-073…TC-075 real-device checklist on iPhone and iPad (owner) — red: not yet run · 2. TC-243 (ci) Deploy workflow runs only for v* tags; main merges no longer deploy — red: deploy still on main |
 | Acceptance criteria | **AC-IU-051-1** (SC-5, TC-073) → TC-073: Given the release candidate on the reference iPhone and an iPad, when the owner runs the checklist, then every item passes and the signed checklist is committed.<br>**AC-IU-051-2** (D-31, §13.3) → TC-243: Given the release workflow, when a v1.0.0 tag is pushed, then only then is the site deployed; manifest, page title, About and the strings show the chosen name. |
-| Implementation steps | docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.<br>Product name Rekal (D-72): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.<br>.github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.<br>Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it). |
-| Write set | `docs/release/`, `.github/workflows/deploy.yml`, `public/manifest.webmanifest`, `public/icons/`, `tests/ci/deploy-trigger.test.ts` |
-| Shared files (§3.7) | index.html (title); src/ui/i18n/{en,de}/*.json (only the product name) |
-| Must not change | Application behaviour; The CI workflow other than what TC-243 needs |
+| Implementation steps | docs/release/checklist-r1.md: TC-073…TC-075 as a checklist with device, iOS version, date and result per item; the owner fills it in.<br>Backup files .rekal (D-74): backupFileName writes `rekal-backup-….rekal`; the backup io handler, the import extensions, the file handler (manifest) and the stored automatic backups accept `.rekal` and `.recall`; the save picker offers the matching type; the product name in the strings that name the app.<br>Product name Rekal (D-72): replace the placeholder 'Recall' in public/manifest.webmanifest, index.html title, the About screen strings and the app strings; icons in public/icons/ if the name brings new artwork.<br>.github/workflows/deploy.yml: trigger on push of tags `v*` only (D-31); a test (TC-243) reads the workflow and asserts the trigger.<br>Tag v1.0.0 after the owner signs the checklist (the owner pushes the tag or approves it). |
+| Write set | `docs/release/`, `.github/workflows/deploy.yml`, `public/manifest.webmanifest`, `public/icons/`, `tests/ci/deploy-trigger.test.ts`, `src/domain/backup/format.ts`, `src/worker/services/io/backup/handler.ts`, `src/worker/services/autoBackup.ts`, `src/worker/store/backups.ts`, `src/ui/state/importStore.ts`, `src/ui/files/deliver.ts`, the tests that assert backup file names or the product name, `src/domain/backup/validate.ts` (a message), `src/ui/state/toastStore.ts` (the app name in bug reports), README.md, and comments that name the app or the extension (D-74, plan v1.15) |
+| Shared files (§3.7) | index.html (title); src/ui/i18n/{en,de}/*.json (the product name and the backup extension); vitest.config.ts (include tests/ci/) |
+| Must not change | Application behaviour other than the backup file name (D-74); the backup format inside the file; reading `.recall` backups; The CI workflow other than what TC-243 needs |
 | Dependencies | IU-050 (hard) |
-| Fixed decisions | Deploy only from v* tags from release 1 on (D-31). The product name is Rekal (D-72, answers OQ-002). |
+| Fixed decisions | Deploy only from v* tags from release 1 on (D-31). The product name is Rekal (D-72, answers OQ-002). Backup files are `.rekal`; `.recall` stays readable (D-74). |
 | Developer discretion | Checklist layout |
 | Completion criterion | DoD-default; v1.0.0 tagged and deployed. |
 | Open items | None |
@@ -1453,6 +1453,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.12 | 0.28 | 2026-12-21 | Spec v0.28: NFR-PERF-007 is 2 s (D-71), so IU-050's statistics budget follows; the product name is Rekal (D-72), so OQ-002 no longer blocks IU-051, which becomes Ready (it still depends on IU-050). Status block, gate, owner actions and IU-051 updated | IU-050, IU-051 | Owner decisions, 2026-12-21 |
 | 1.13 | 0.29 | 2026-12-22 | Spec v0.29 (D-73): the release bench page is built with the app into `bench/` and deployed to GitHub Pages for the owner's iPhone run; vite.config.ts (IU-004) and its build-output test change for it, with the owner's approval. IU-050 step and owner actions updated | IU-050, IU-004 | Owner decision: no local server for the iPhone run |
 | 1.14 | 0.29 | 2026-12-22 | IU-050 Done: the owner's iPhone figures and VoiceOver pass are recorded in docs/perf/release-1.md (#83). Status block updated; IU-051 is next | IU-050 | Owner results, 2026-12-22 |
+| 1.15 | 0.30 | 2026-12-22 | Spec v0.30 (D-74): IU-051 also renames the backup files to `.rekal` and keeps `.recall` readable; its write set grows by the backup naming, import and delivery files and the tests that assert file names, its shared files by vitest.config.ts (tests/ci/), and its size from S to M | IU-051 | Owner decision: backup files `.rekal` |
 | 1.10 | 0.26 | 2026-12-21 | Spec v0.26 (D-69: `study.start` returns `deckName`, issue #63); no package changes | IU-022, IU-024 | Issue #63 |
 
 ---

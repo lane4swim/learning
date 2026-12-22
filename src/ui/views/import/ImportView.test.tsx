@@ -126,10 +126,10 @@ const recall = (name = 'backup.recall') => new File(['PK'], name, { type: 'appli
 afterEach(cleanup);
 
 describe('TC-201 file picker and drop (FR-024, FR-131, IOS-04)', () => {
-  it('filters the picker by the four extensions on desktop', () => {
+  it('filters the picker by the import extensions on desktop (.rekal and .recall, D-74)', () => {
     setup(DESKTOP);
     expect(screen.getByRole('heading', { level: 2, name: 'Import' })).toBeTruthy();
-    expect(fileInput().getAttribute('accept')).toBe('.recall,.csv,.tsv,.txt');
+    expect(fileInput().getAttribute('accept')).toBe('.rekal,.recall,.csv,.tsv,.txt');
     expect(screen.getByLabelText('Choose a file')).toBe(fileInput());
   });
 
@@ -161,10 +161,10 @@ describe('TC-201 file picker and drop (FR-024, FR-131, IOS-04)', () => {
     fireEvent.dragOver(zone(), { dataTransfer: { files: [], types: ['Files'] } });
     expect(zone().className).toContain('import-drop--active');
     fireEvent.drop(zone(), { dataTransfer: { files: [new File(['x'], 'photo.png')], types: ['Files'] } });
-    expect((await screen.findByRole('alert')).textContent).toContain('.recall, .csv, .tsv or .txt');
+    expect((await screen.findByRole('alert')).textContent).toContain('.rekal, .csv, .tsv or .txt');
     expect(calls.some((c) => c.method === 'import.inspect')).toBe(false);
     // While a file is read, further drops are ignored; each of these is read (and refused) in turn.
-    for (const [i, name] of ['a.recall', 'b.CSV', 'c.tsv', 'd.txt'].entries()) {
+    for (const [i, name] of ['a.recall', 'b.CSV', 'c.tsv', 'd.txt', 'e.Rekal'].entries()) {
       fireEvent.drop(zone(), { dataTransfer: { files: [new File(['x'], name)], types: ['Files'] } });
       await waitFor(() => {
         expect(calls.filter((c) => c.method === 'import.inspect')).toHaveLength(i + 1);
@@ -175,7 +175,7 @@ describe('TC-201 file picker and drop (FR-024, FR-131, IOS-04)', () => {
 
   it('says "restore a backup" when opened from the welcome card', () => {
     setup(DESKTOP, {}, { kind: 'backup' });
-    expect(screen.getByText(/Choose a \.recall backup file/)).toBeTruthy();
+    expect(screen.getByText(/Choose a \.rekal backup file/)).toBeTruthy();
   });
 });
 

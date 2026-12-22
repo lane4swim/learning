@@ -39,7 +39,7 @@ function emitLicense(): Plugin {
   };
 }
 
-// The app name is a placeholder (OQ-002) kept in one place: public/manifest.webmanifest.
+// The app name (Rekal, D-72) is kept in one place: public/manifest.webmanifest.
 interface WebManifest {
   name: string;
   short_name: string;

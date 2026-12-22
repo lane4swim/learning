@@ -1,6 +1,6 @@
 {
   "what": "Was exportieren?",
-  "kind.backup": "Sicherungsdatei (.recall)",
+  "kind.backup": "Sicherungsdatei (.rekal)",
   "kind.backup.hint": "Alles: Stapel, Notizen, Karten, Lernverlauf, Einstellungen. Wiederherstellen unter Importieren.",
   "kind.text": "Notizen als Text (TSV)",
   "kind.text.hint": "Nur Notizen, ohne Lernverlauf, für Anki oder eine Tabellenkalkulation.",

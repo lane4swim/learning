@@ -43,7 +43,7 @@ export const TOAST_TIMEOUT_MS = 6000;
 
 function defaultEnvironment(): Environment {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="build-commit"]');
-  return { app: 'Recall', commit: meta?.content ?? 'dev', userAgent: navigator.userAgent };
+  return { app: 'Rekal', commit: meta?.content ?? 'dev', userAgent: navigator.userAgent };
 }
 
 function defaultCopy(text: string): Promise<void> {

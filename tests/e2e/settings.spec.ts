@@ -119,7 +119,7 @@ test('TC-238 the wipe needs the typed word, then the app restarts empty with the
   await word.fill('DELETE');
   await confirm.click();
 
-  await expect(page.getByRole('heading', { name: 'Welcome to Recall' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Welcome to Rekal' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
   const after = await storageNames(page);
   // The restarted app opens a new, empty collection; the old one, its backups and the user cache are gone.

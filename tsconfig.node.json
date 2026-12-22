@@ -12,6 +12,7 @@
     "playwright.config.ts",
     "scripts",
     "tests/unit",
+    "tests/ci",
     "tests/e2e",
     "tools/gen-ds04",
     "tools/gen-backup-fixture",

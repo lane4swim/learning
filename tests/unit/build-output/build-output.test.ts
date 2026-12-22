@@ -47,7 +47,7 @@ describe('TC-115 built manifest (§9.4)', () => {
       {
         action: './import',
         accept: {
-          'application/zip': ['.recall'],
+          'application/zip': ['.rekal', '.recall'],
           'text/csv': ['.csv'],
           'text/tab-separated-values': ['.tsv'],
           'text/plain': ['.txt'],

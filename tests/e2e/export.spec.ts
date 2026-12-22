@@ -74,7 +74,7 @@ function reimport(page: Page, file: { name: string; bytes: number[] }, kind: 'ba
 test('TC-207 a backup export downloads a §8.5-named file that restores', async ({ page }) => {
   await seed(page);
   const file = await exportFile(page);
-  expect(file.name).toMatch(/^recall-backup-\d{4}-\d{2}-\d{2}-\d{4}\.recall$/);
+  expect(file.name).toMatch(/^rekal-backup-\d{4}-\d{2}-\d{2}-\d{4}\.rekal$/);
   const report = (await reimport(page, file, 'backup')) as { counts: unknown };
   expect(report.counts).toEqual({ notes: 3, cards: 4, revlog: 5, media: 2 });
 });

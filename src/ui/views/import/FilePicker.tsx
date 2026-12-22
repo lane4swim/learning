@@ -1,6 +1,6 @@
 // File picker and drop zone (FR-024, FR-131, IOS-03/04). On iOS the input has no accept filter:
-// WebKit greys out custom extensions such as .recall when accept lists them; the worker checks the
-// file type after selection. Elsewhere the picker lists the four import extensions, and dropped
+// WebKit greys out custom extensions such as .rekal when accept lists them; the worker checks the
+// file type after selection. Elsewhere the picker lists the import extensions, and dropped
 // files must have one of them.
 import { useSignal } from '@preact/signals';
 import { t } from '../../i18n';

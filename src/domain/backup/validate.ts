@@ -511,7 +511,7 @@ export interface BackupDirectory {
 
 function checkManifest(value: unknown): Manifest {
   if (!isObject(value)) return fail('manifest', 'manifest.json is not an object', ENTRY.manifest);
-  if (value.format !== FORMAT) return fail('format', 'The file is not a Recall backup', ENTRY.manifest);
+  if (value.format !== FORMAT) return fail('format', 'The file is not a Rekal backup', ENTRY.manifest);
   const version = value.formatVersion;
   if (typeof version === 'number' && Number.isInteger(version) && version > FORMAT_VERSION) {
     fail('formatVersion', `Backup format version ${String(version)} is newer than this app supports`, ENTRY.manifest);
