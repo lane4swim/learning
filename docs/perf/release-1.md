@@ -68,6 +68,11 @@ Notes:
   that no other perf file runs next to it in a second worker.
 - WebKit (`perf-webkit`) was not run locally; CI does not run `npm run perf` either (the search
   bench is run the same way, by hand).
+- iPhone figures: the bench page is deployed with the app (D-73) at
+  `https://lane4swim.github.io/learning/bench/bench.html`. Run it in Safari, not in the app on the
+  Home Screen, after a backup: its steps replace the app's data in that browser and stay disabled
+  until that is confirmed. Its "start to deck list" is a reload with a
+  warm HTTP cache, not an installed start.
 - `RECALL_PERF_PROFILE=<dir>` keeps the browser profile, so repeated TC-080 runs skip the DS-06
   restore.
 - The 2026-12-21 figures come from one run of `npm run perf -- tests/perf/release

@@ -129,3 +129,41 @@ describe('service worker precache', () => {
     );
   });
 });
+
+describe('release bench page on GitHub Pages (D-73)', () => {
+  const benchHtml = (): string => read('bench/bench.html');
+
+  it('builds the bench page to bench/bench.html with its module script beside it', () => {
+    const html = benchHtml();
+    for (const id of ['csv', 'restore', 'ds06', 'stats', 'start', 'answer']) expect(html).toContain(`id="${id}"`);
+    const src = /<script[^>]*type="module"[^>]*src="([^"]+)"/.exec(html)?.[1] ?? '';
+    expect(src).toMatch(/^\/learning\/bench\/assets\/[^/]+\.js$/);
+    expect(existsSync(join(out, src.replace('/learning/', '')))).toBe(true);
+  });
+
+  it('keeps every step disabled until the data-replacement warning is confirmed', () => {
+    const html = benchHtml();
+    expect(html).toMatch(/<input[^>]*id="confirm"[^>]*type="checkbox"|<input[^>]*type="checkbox"[^>]*id="confirm"/);
+    for (const id of ['csv', 'restore', 'ds06', 'stats', 'start', 'answer']) {
+      expect(html).toMatch(new RegExp(`<button[^>]*id="${id}"[^>]*\\sdisabled`));
+    }
+  });
+
+  it('is not indexed and allows only same-origin requests and frames', () => {
+    const html = benchHtml();
+    expect(html).toMatch(/<meta name="robots" content="noindex"/);
+    const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1] ?? '';
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("connect-src 'self'");
+    expect(csp).toContain("frame-src 'self'");
+  });
+
+  it('leaves the app alone: nothing under bench/ is precached and the app has no link to it', () => {
+    const entries = JSON.parse(/__RECALL_PRECACHE__=(\[[^\]]*\])/.exec(read('sw.js'))?.[1] ?? '[]') as Array<{
+      url: string;
+    }>;
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.filter((e) => e.url.startsWith('bench/'))).toEqual([]);
+    expect(read('index.html')).not.toContain('bench');
+  });
+});

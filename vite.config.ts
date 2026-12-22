@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import preact from '@preact/preset-vite';
 import { build, defineConfig, type Plugin } from 'vite';
 
@@ -105,7 +105,60 @@ function filesIn(dir: string): string[] {
   });
 }
 
-const NOT_PRECACHED = /(^|\/)(sw\.js|404\.html|LICENSE)$|\.map$/;
+// bench/: the owner's release bench page (D-73), published beside the app but never cached by it.
+const NOT_PRECACHED = /(^|\/)(sw\.js|404\.html|LICENSE)$|\.map$|^bench\//;
+
+// Release bench page (D-73, TC-080…TC-082): tests/perf/release/bench.html is built on its own into
+// <outDir>/bench/ so the owner can open it on an iPhone from GitHub Pages. A separate build, so the
+// app's chunks and its start-up JavaScript stay as they are; the app does not link to it, and the
+// service worker does not precache it (NOT_PRECACHED). Listed before serviceWorker(): Vite runs the
+// closeBundle hooks in plugin order.
+const BENCH_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self'",
+  "frame-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
+function releaseBench(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'recall:release-bench',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      await build({
+        configFile: false,
+        logLevel: 'warn',
+        root: 'tests/perf/release',
+        base: `${base}bench/`,
+        publicDir: false,
+        plugins: [
+          {
+            name: 'recall:bench-csp',
+            transformIndexHtml: (html) =>
+              html.replace(
+                '<meta charset="utf-8" />',
+                `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${BENCH_CSP}" />`,
+              ),
+          },
+        ],
+        build: {
+          outDir: resolve(outDir, 'bench'),
+          emptyOutDir: true,
+          target: 'es2022',
+          rolldownOptions: { input: 'tests/perf/release/bench.html' },
+        },
+      });
+    },
+  };
+}
 
 // FR-112: after the app is written, build src/sw/sw.ts into <outDir>/sw.js (scope = base) with
 // the precache list of every emitted file and its content hash. Any change to the app changes
@@ -163,6 +216,7 @@ export default defineConfig({
     contentSecurityPolicy(),
     buildCommitMeta(),
     emitLicense(),
+    releaseBench(),
     serviceWorker(),
   ],
   build: { target: 'es2022', sourcemap: true },

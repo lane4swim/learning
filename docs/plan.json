@@ -1,8 +1,8 @@
 {
   "project": "Rekal",
-  "planVersion": "1.12",
-  "specVersion": "0.28",
-  "date": "2026-12-21",
+  "planVersion": "1.13",
+  "specVersion": "0.29",
+  "date": "2026-12-22",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -6250,7 +6250,8 @@
         "SC-1",
         "SC-2",
         "SC-3",
-        "SC-4"
+        "SC-4",
+        "D-73"
       ],
       "tests": [
         {
@@ -6343,7 +6344,7 @@
         "tests/e2e/journeys/: one spec per workflow (WF-01 study, WF-02 add and edit, WF-03 import and export, WF-05 backup and restore, WF-06 browse and bulk edit, WF-07 settings and statistics), using the screens only (seeding through window.__recall only where a workflow starts from data).",
         "tests/e2e/privacy.spec.ts (TC-093): record every request of the page, workers and the service worker during a study session over DS-03 decks; assert same origin.",
         "tests/e2e/a11y/: axe over every route and the main dialogs in en/de × light/dark (theme and language through the settings of IU-052).",
-        "tests/perf/release/: bench page and specs for TC-080…TC-082 on DS-06 (generator of IU-015), run by `npm run perf`; figures to docs/perf/release-1.md together with the owner's iPhone run.",
+        "tests/perf/release/: bench page and specs for TC-080…TC-082 on DS-06 (generator of IU-015), run by `npm run perf`; figures to docs/perf/release-1.md together with the owner's iPhone run. The bench page is built into `bench/` and deployed with the app (D-73).",
         "scripts/check-bundle.mjs (initial JS gzip budget from the build manifest) and coverage thresholds for src/domain/{scheduler,template,search,backup,csv} in vitest.config.ts; tests/e2e/a11y/installable.spec.ts (Chromium installability check over the DevTools protocol); a non-blocking Lighthouse job in .github/workflows/ci.yml that runs Lighthouse 12 through npx and uploads the report (shared, D-70).",
         "docs/perf/release-1.md: all results, the manual VoiceOver pass and open findings."
       ],
