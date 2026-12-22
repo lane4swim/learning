@@ -53,7 +53,7 @@ start at the click and stop one animation frame after the awaited element is in 
 | NFR-PERF-002 cold start p95 ≤ 2.0 s                               | navigation start → deck list with counts, service worker in control, 10 loads after 1, DS-06   | **p95 1.11 s** (p50 0.99 s) — passes (2026-12-20: p95 45.3 s, F1)             | p95 550 ms (p50 419 ms), warm reload — passes |
 | NFR-PERF-004 CSV import ≤ 20 s                                    | 30 000-row Basic CSV, Import → "Import finished"                                               | **9.0 s** — passes (2026-12-20: 26.2 s, 24.2 s, F4)                             | 4.5 s — passes |
 | NFR-PERF-004 restore ≤ 60 s                                       | 25 000 notes (50 000 cards), 500 000 revlog, no media (10.0 MB), Replace → "Restore finished"  | **57.0 s** — passes (2026-12-20: 268 s, 275 s, F3)                              | 33.4 s — passes |
-| NFR-PERF-006 peak memory ≤ 300 MB                                 | JS heap of page + worker (CDP, Chromium only) while restoring and backing up with media        | **passes**: restore 83.4 MB, backup 41.1 MB (500 MB media; restore 84 s, backup 27 s); 2026-12-20: 71.1 / 38.2 MB, restore 335 s | not measured (no Web Inspector) |
+| NFR-PERF-006 peak memory ≤ 300 MB                                 | JS heap of page + worker (CDP, Chromium only) while restoring and backing up with media        | **passes**: restore 83.4 MB, backup 41.1 MB (500 MB media; restore 84 s, backup 27 s); 2026-12-20: 71.1 / 38.2 MB, restore 335 s | not measured (no Mac for Web Inspector); DS-06 restored without iOS ending the page |
 | NFR-PERF-007 statistics ≤ 2 s (D-71)                               | About → Stats, until "200,000 cards in total." and a chart; 5 visits after the first, DS-06    | **p95 1.41 s** (p50 1.26 s) — passes (F2; 2026-12-20: p95 44.9 s)             | p95 474 ms (p50 467 ms) — passes |
 
 Notes:
@@ -91,7 +91,9 @@ The owner ran the bench page deployed with the app (D-73),
 order. The page drives the app in a same-origin frame through the same screens, generates the files
 in the browser and logs p50/p95 per budget. Its step 5 measures a reload with the HTTP cache warm,
 not an installed start. Memory (NFR-PERF-006) was not measured: that needs Safari's Web Inspector
-on a Mac.
+on a Mac, and the owner has none. Indirect evidence: Safari did not end the page while it generated
+and restored DS-06 (200 000 cards, 2M revlog; no media), which RISK-010 is about. The 500 MB media
+case of NFR-PERF-006 is measured only in Chromium (83.4 MB restore, 41.1 MB backup).
 
 Run on 2026-12-22, iPhone 13 (iPhone 12-class or newer, D-22), iOS 27.2.1. Safari reports a frozen
 OS version in its user agent ("iPhone OS 18_7"); "Version/27.2" is the Safari version.
