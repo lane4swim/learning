@@ -119,6 +119,7 @@ function DeckRow({ node, depth, store, openDialog }: RowProps) {
 function Welcome({ onCreate }: { onCreate: () => void }) {
   return (
     <section class="welcome" aria-labelledby="welcome-title">
+      <img class="welcome__art" src={`${import.meta.env.BASE_URL}icons/welcome.svg`} alt="" width="320" height="160" />
       <h3 id="welcome-title" class="welcome__title">
         {t('decks.welcomeTitle')}
       </h3>

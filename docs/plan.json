@@ -1,8 +1,8 @@
 {
   "project": "Rekal",
-  "planVersion": "1.15",
-  "specVersion": "0.30",
-  "date": "2026-12-22",
+  "planVersion": "1.16",
+  "specVersion": "0.31",
+  "date": "2026-12-23",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -6446,7 +6446,8 @@
         "FR-024",
         "FR-132",
         "§8.5",
-        "§9.4"
+        "§9.4",
+        "D-75"
       ],
       "tests": [
         {
@@ -6513,7 +6514,11 @@
         "src/domain/backup/validate.ts (a message)",
         "src/ui/state/toastStore.ts (the app name in bug reports)",
         "README.md, and comments that name the app or the extension (App.tsx, FilePicker.tsx, the text io handler, vite.config.ts)",
-        "src/domain/csv/tsv.ts (export file name)"
+        "src/domain/csv/tsv.ts (export file name)",
+        "index.html (favicon link)",
+        "src/ui/styles/tokens.css (accent colours)",
+        "src/ui/views/decks/index.tsx and decks.css (welcome illustration)",
+        "docs/artwork/"
       ],
       "mustNotChange": [
         "Application behaviour other than the backup file name (D-74)",
