@@ -1,5 +1,6 @@
 // io kind 'backup' (§8.5): export.run writes a backup file (IU-012); import.inspect and import.run
 // validate and restore one (IU-016).
+import { isBackupFileName } from '../../../../domain/backup/format';
 import { RecallError } from '../../../../shared/errors';
 import type { IoHandler } from '../../../rpc/io-handler';
 import { inspectBackup, restoreBackup, type RestoreOptions } from './restore';
@@ -47,9 +48,9 @@ const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 
 export const handler: IoHandler = {
   priority: 10,
-  /** A ZIP file, or any file named *.recall (so a damaged backup is reported as such). */
+  /** A ZIP file, or any file named *.rekal or *.recall (so a damaged backup is reported as such, D-74). */
   async detect(file) {
-    if (file.name?.toLowerCase().endsWith('.recall')) return true;
+    if (file.name !== undefined && isBackupFileName(file.name)) return true;
     const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
     return ZIP_SIGNATURE.every((byte, i) => head[i] === byte);
   },

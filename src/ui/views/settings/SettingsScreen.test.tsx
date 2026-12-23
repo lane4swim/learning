@@ -132,11 +132,11 @@ describe('TC-247 settings screen', () => {
     setup({ iosBrowser: true });
     expect(await screen.findByText(/Storage may be evicted/)).toBeTruthy();
     expect(screen.getByText('5 MB of 100 MB used')).toBeTruthy();
-    expect(screen.getByText(/add Recall to the Home Screen/)).toBeTruthy();
+    expect(screen.getByText(/add Rekal to the Home Screen/)).toBeTruthy();
     cleanup();
     setup({ storage: { persisted: true, usage: 1024 * 1024, quota: 50 * 1024 * 1024 } });
     expect(await screen.findByText(/Storage is persistent/)).toBeTruthy();
-    expect(screen.queryByText(/add Recall to the Home Screen/)).toBeNull();
+    expect(screen.queryByText(/add Rekal to the Home Screen/)).toBeNull();
   });
 
   it('opens the shortcut reference from the screen', async () => {

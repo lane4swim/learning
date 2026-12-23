@@ -172,9 +172,9 @@ describe('backupRecord', () => {
 
 describe('backupFileName (§8.5)', () => {
   it.each([
-    [Date.UTC(2026, 11, 18, 10, 5), 0, 'recall-backup-2026-12-18-1005.recall'],
-    [Date.UTC(2026, 11, 18, 23, 30), -60, 'recall-backup-2026-12-19-0030.recall'],
-    [Date.UTC(2026, 0, 1, 3, 0), 300, 'recall-backup-2025-12-31-2200.recall'],
+    [Date.UTC(2026, 11, 18, 10, 5), 0, 'rekal-backup-2026-12-18-1005.rekal'],
+    [Date.UTC(2026, 11, 18, 23, 30), -60, 'rekal-backup-2026-12-19-0030.rekal'],
+    [Date.UTC(2026, 0, 1, 3, 0), 300, 'rekal-backup-2025-12-31-2200.rekal'],
   ])('%i with offset %i → %s', (now, offset, name) => {
     expect(backupFileName(now, offset)).toBe(name);
   });

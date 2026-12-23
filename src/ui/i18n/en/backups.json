@@ -1,5 +1,5 @@
 {
-  "intro": "Recall keeps backups of your collection on this device. Save a backup file regularly so that you can restore the collection if this device or browser loses its data.",
+  "intro": "Rekal keeps backups of your collection on this device. Save a backup file regularly so that you can restore the collection if this device or browser loses its data.",
   "status": "Status",
   "lastSaved": "Last backup file saved: {date}.",
   "neverSaved": "No backup file has been saved yet.",

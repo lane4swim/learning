@@ -31,7 +31,7 @@
   "error.duplicate": "Ein Stapel mit diesem Namen existiert bereits.",
   "error.ownSubdeck": "Ein Stapel kann nicht in seinen eigenen Unterstapel verschoben werden.",
   "error.filteredParent": "Ein gefilterter Stapel kann keine Unterstapel haben.",
-  "welcomeTitle": "Willkommen bei Recall",
+  "welcomeTitle": "Willkommen bei Rekal",
   "welcomeText": "Deine Sammlung enthält noch keine Karten. Importiere Karten, stelle eine Sicherung wieder her oder beginne mit einem neuen Stapel.",
   "welcomeImport": "Karten importieren (CSV/TSV)",
   "welcomeRestore": "Sicherung wiederherstellen",

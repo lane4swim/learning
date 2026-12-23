@@ -27,7 +27,7 @@
   "storage": "Speicher",
   "persisted": "Der Speicher ist dauerhaft: Der Browser löscht Ihre Sammlung nicht, um Platz zu schaffen.",
   "notPersisted": "Der Speicher kann geräumt werden: Der Browser kann Ihre Sammlung löschen, wenn der Platz knapp wird. Legen Sie Sicherungen an.",
-  "iosHint": "Fügen Sie Recall auf iPhone und iPad zum Home-Bildschirm hinzu, damit Safari die Daten behält.",
+  "iosHint": "Fügen Sie Rekal auf iPhone und iPad zum Home-Bildschirm hinzu, damit Safari die Daten behält.",
   "usage": "{used, number} MB von {quota, number} MB belegt",
   "usageUnknown": "Der Browser meldet die Speichernutzung nicht.",
   "maintenance": "Wartung",

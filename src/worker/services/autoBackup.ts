@@ -102,7 +102,7 @@ function quiet(ctx: MethodContext): MethodContext {
 async function uniqueName(fileName: string): Promise<string> {
   if (!(await env.store.has(fileName))) return fileName;
   for (let n = 2; ; n += 1) {
-    const candidate = fileName.replace(/\.recall$/, `-${String(n)}.recall`);
+    const candidate = fileName.replace(/(\.rekal|\.recall)$/, `-${String(n)}$1`);
     if (!(await env.store.has(candidate))) return candidate;
   }
 }

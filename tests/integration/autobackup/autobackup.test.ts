@@ -225,7 +225,7 @@ describe('TC-183 backup.create/list/restore/download (API-023)', () => {
     expect(backups.map((b) => b.kind)).toEqual(['pre-bulk', 'manual']);
     expect(backups[1]).toEqual(created);
     expect(created).toEqual({
-      file: 'recall-backup-2026-12-18-0900.recall',
+      file: 'rekal-backup-2026-12-18-0900.rekal',
       created: START,
       kind: 'manual',
       size: expect.any(Number) as number,
@@ -239,8 +239,8 @@ describe('TC-183 backup.create/list/restore/download (API-023)', () => {
     await backupBeforeDestructive(ctxFor(profile.services));
     await backupBeforeDestructive(ctxFor(profile.services));
     expect((await list()).map((b) => b.file)).toEqual([
-      'recall-backup-2026-12-18-0900-2.recall',
-      'recall-backup-2026-12-18-0900.recall',
+      'rekal-backup-2026-12-18-0900-2.rekal',
+      'rekal-backup-2026-12-18-0900.rekal',
     ]);
   });
 

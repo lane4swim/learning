@@ -43,7 +43,7 @@ describe('TC-138 toast store', () => {
         copied.push(text);
         return Promise.resolve();
       },
-      environment: () => ({ app: 'Recall', commit: 'abc1234', userAgent: 'test' }),
+      environment: () => ({ app: 'Rekal', commit: 'abc1234', userAgent: 'test' }),
     });
     store.reportError(new RecallError('INTERNAL', 'Unknown method decks.secretName', { field: 'Spanish::verbs' }));
     const [toast] = store.toasts.value;

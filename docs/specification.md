@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.29 |
+| **Version** | 0.30 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-22 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -47,6 +47,7 @@
 | 0.23 | 2026-12-19 | Plan v1.7 refines P3; D-62 records the owner's P3 decisions: API-010 (media check) and API-024 (settings) get their shapes, API-026 `collection.wipe` is added (all `[PROPOSED]` until the P3 implementation reports confirm them); tests TC-246…TC-250 adopted; §15.4 marks IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 Ready (IU-049 now covers FR-054 Check media, IU-052 covers FR-008 storage usage) |
 | 0.24 | 2026-12-20 | D-63…D-67 confirm the interpretations of IU-038 (MathJax), IU-048 (statistics), IU-039 (FSRS optimiser), IU-049 (backups screen, Check collection, Check media) and IU-052 (settings, collection options, wipe). API-002, API-010, API-021, API-022, API-024 and API-026 get their implemented shapes and lose `[PROPOSED]`. §15.4: IU-038, IU-039, IU-048, IU-049 and IU-052 done, so step P3.1 is done | D-63…D-67, API-002, API-010, API-021, API-022, API-024, API-026, §15.4 | Implementation of the P3.1 packages (PRs #54…#58) |
 | 0.25 | 2026-12-20 | D-68: `decks.tree` and `decks.overview` report whether a deck holds cards (`hasCards`) instead of a card count, because counting every card through the `sched` index costs 1.4–1.8 s on DS-06 and kept the deck list over NFR-PERF-002 (#61). API-003 and D-39 updated | D-68, D-39, API-003 | Owner decision on PR #71 (issue #61) |
+| 0.30 | 2026-12-22 | D-74: backup files take the product name: extension `.rekal`, file name `rekal-backup-YYYY-MM-DD-HHmm.rekal`, and the TSV export `rekal-notes-YYYY-MM-DD.txt`; `.recall` files from before stay readable everywhere a backup is accepted. FR-024, FR-131, FR-132, UC-002 inputs, §7 diagrams, §8.5, §9.4, TC-074, the glossary and §1.1 updated | D-74, FR-024, FR-131, FR-132, §8.5, §9.4, TC-074, IU-051 | Owner decision, 2026-12-22 |
 | 0.29 | 2026-12-22 | D-73: the release bench page (TC-080…TC-082) is published with the app on GitHub Pages at `bench/bench.html`, so the owner can record the iPhone figures without a local server. It is a separate build, not linked from the app, not precached, and its steps stay disabled until the owner confirms that the bench replaces the app's data in that browser | D-73, FR-112, SC-4, §13.2, TC-080…TC-082, IU-050 | Owner decision, 2026-12-22 |
 | 0.28 | 2026-12-21 | D-71: the statistics budget NFR-PERF-007 becomes 2 s (F2 of the release 1 report, p95 1.41 s on DS-06). D-72: the product is named **Rekal**; OQ-002 is answered and no longer blocks IU-051. §1.1, NFR-PERF-007, OQ-002, §16.4 and Appendix C updated | D-71, D-72, NFR-PERF-007, OQ-002, D-27, §1.1, §16.4, IU-051 | Owner decisions, 2026-12-21 |
 | 0.27 | 2026-12-21 | D-70: Lighthouse runs as a CI-only job outside the lockfile and only reports until score budgets are set; FR-111 installability is checked through Chromium's installability check, since Lighthouse 12 has no installable audit (#68). FR-111 and §13.3 updated | D-70, FR-111, §13.3 | Issue #68 |
@@ -57,7 +58,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Project name
-**Rekal** `[CONFIRMED D-72]`. "Recall", the working title, still appears in this document, in code identifiers and in file names (for example the `.recall` backup extension); only the user-visible name changes (IU-051).
+**Rekal** `[CONFIRMED D-72]`. "Recall", the working title, still appears in this document and in code identifiers (for example the database names and the backup format id `recall-backup`); the user-visible name and the backup files change (IU-051, D-74).
 
 ### 1.2 Project description
 Recall is a single-page progressive web app (SPA + PWA) for learning with flashcards through spaced repetition. It runs fully in the browser, works offline, and can be installed on desktop and mobile, including iPhone and iPad `[CONFIRMED D-04]`. Its data model and its scheduling follow Anki's concepts (notes, note types, cards, review log, SM-2 and FSRS). Data is stored in the browser's IndexedDB `[CONFIRMED D-16]` and can be backed up to an open JSON backup format `[CONFIRMED D-15]`. Notes can be exchanged with other tools, including Anki, as CSV/TSV text. Importing and exporting Anki packages (`.apkg`, `.colpkg`) is planned for a later release `[DEFERRED D-14]`.
@@ -217,6 +218,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-71 | The statistics budget NFR-PERF-007 is 2 s, not 1 s. The release 1 run measured p95 1.41 s on DS-06 (F2) after #71 and #72; the owner keeps that solution and accepts the time | 2026-12-21 | NFR-PERF-007, TC-080, IU-050 |
 | D-72 | The product name is **Rekal** (answers OQ-002, D-27). It replaces the placeholder "Recall" in the manifest, the page title, the About screen and the app strings (IU-051). Branding beyond the name (icons, colours) keeps the placeholders of D-34 unless the owner decides otherwise | 2026-12-21 | OQ-002, D-27, D-34, §1.1, §9.4, IU-051 |
 | D-73 | The release bench page (`tests/perf/release/bench.html`, TC-080…TC-082) is built with every production build into `bench/` and so deployed to GitHub Pages (`https://lane4swim.github.io/learning/bench/bench.html`): the owner records the iPhone figures (SC-4) without a local server. It is a separate build (the app's chunks and start-up JavaScript stay unchanged, NFR-PERF-005), the app does not link to it, the service worker does not precache it (an exception to FR-112's "all static assets", which means the app's), it carries its own CSP (same-origin requests and frames only) and `noindex`. Its steps stay disabled until the owner confirms that the bench replaces the app's data in that browser; on an iPhone it is run in Safari, not in the app on the Home Screen, after a backup | 2026-12-22 | FR-112, SC-4, §13.2, NFR-PERF-005, TC-080…TC-082, IU-050 |
+| D-74 | Backup files carry the product name (owner decision for IU-051): extension `.rekal`, file name `rekal-backup-YYYY-MM-DD-HHmm.rekal` (de-duplicated `…-HHmm-2.rekal`), for saved and automatic backups alike; the TSV export (BR-064) is named `rekal-notes-YYYY-MM-DD.txt` the same way. Backups from before keep working: wherever a backup is accepted (import screen, drop, Chromium file handler, the automatic backups stored on the device) `.recall` is read as before. Inside the file nothing changes: `manifest.json` keeps `format: "recall-backup"` and `formatVersion` 1, so old and new files are the same format; the IndexedDB names (`recall-<timestamp>`, `recall-backups`) stay | 2026-12-22 | FR-024, FR-131, FR-132, §8.5, §9.4, BR-065, TC-074, IU-051 |
 
 ---
 
@@ -316,8 +318,8 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-021 | Export the latest format (`anki21b`, meta v3). | Deferred (EP-11) | R2 candidate. |
 | FR-022 | Import CSV/TSV text: select the note type and deck, map columns to fields, choose the duplicate policy; recognise Anki's `#separator:`, `#html:`, `#notetype column:`, `#deck column:` and `#tags column:` headers. | M | TC-047. |
 | FR-023 | Export notes as TSV text (fields with or without HTML, tags, optional note type and deck columns, with Anki-compatible `#` headers), so the notes can be imported into Anki and other tools (without review history). | S | Exported file imports into Anki via File › Import (manual check). |
-| FR-024 | Imports shall accept files by file picker and drag-and-drop. On Chromium, the installed app additionally registers as a *file handler* for `.recall`, `.csv`, `.tsv` and `.txt`. File handlers are not available on iOS; there the file picker is the import path (FR-131). | M (file picker), S (drag-and-drop), C (file handler) | iOS: a backup or CSV file chosen in the Files app imports. |
-| FR-132 | Back up the whole collection to a JSON backup file (`.recall`, §8.5): settings, decks, presets, note types, notes, cards, review log and, by default, all media; option "without media" for a smaller file. Delivered per FR-130. | M | TC-049. |
+| FR-024 | Imports shall accept files by file picker and drag-and-drop. On Chromium, the installed app additionally registers as a *file handler* for `.rekal` (and `.recall`, D-74), `.csv`, `.tsv` and `.txt`. File handlers are not available on iOS; there the file picker is the import path (FR-131). | M (file picker), S (drag-and-drop), C (file handler) | iOS: a backup or CSV file chosen in the Files app imports. |
+| FR-132 | Back up the whole collection to a JSON backup file (`.rekal`, §8.5, D-74): settings, decks, presets, note types, notes, cards, review log and, by default, all media; option "without media" for a smaller file. Delivered per FR-130. | M | TC-049. |
 | FR-133 | Restore a backup file: validate it (BR-065), show its contents (date, app version, counts), and after confirmation **replace** the collection. Before replacing, an automatic backup of the current collection is created (FR-117). The switch is atomic (BR-066). | M | TC-049, TC-051…TC-053. |
 | FR-134 | Deck-scoped export in the backup format (one deck incl. subdecks, its note types, notes, cards, optional history and media) and merge-import of such a file. | W (R1) `[CONFIRMED D-17]` | — |
 
@@ -457,7 +459,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | FR-128 | iOS install guidance: when running in Safari on iOS/iPadOS and not standalone (`navigator.standalone` false), show a dismissible explanation of "Share → Add to Home Screen" and why it protects the data. | M | TC-073. |
 | FR-129 | Safe areas and standalone layout on iOS: respect `env(safe-area-inset-*)` (notch, home indicator) and support portrait and landscape on iPhone and iPad, including iPad split view and a hardware keyboard. | M | TC-073 checklist. |
 | FR-130 | Export delivery: use the File System Access save picker where available; on iOS use the Web Share API with the file (`navigator.share({files})`, opens the share sheet: "Save to Files", AirDrop, etc.), with an `<a download>` fallback. | M | TC-074. |
-| FR-131 | File picker for imports shall not filter by extension on iOS (custom extensions such as `.recall` would be greyed out); the file type is checked after selection. | M | TC-074. |
+| FR-131 | File picker for imports shall not filter by extension on iOS (custom extensions such as `.rekal` would be greyed out); the file type is checked after selection. | M | TC-074. |
 | FR-119 | Daily reminder notification. | W `[CONFIRMED D-06]` | Needs a push server. |
 
 ### 3.13 M12 Settings
@@ -484,9 +486,9 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | Description | The system shall replace the local collection with the contents of a backup file, without ever leaving a mixed or partial state. |
 | Rationale | BO-06: moving to a new device, recovering from mistakes or data loss. |
 | Preconditions | The app holds the writer lock (FR-116). |
-| Trigger | The user picks a `.recall` file on SCR-010, or a local backup on SCR-014. |
+| Trigger | The user picks a `.rekal` (or older `.recall`) file on SCR-010, or a local backup on SCR-014. |
 | Expected behaviour | 1. Read `manifest.json`; check `format` and `formatVersion` (BR-065). 2. Verify the SHA-256 checksum and size of every file while streaming. 3. Show date, app version, counts and "includes media"; ask for confirmation. 4. Create an automatic backup of the current collection (FR-117). 5. Write all records into a **new** IndexedDB database `recall-<timestamp>`, streaming the JSON Lines files in chunks; recompute derived fields (`searchText`, `csum`, `sfld`, `dailyStats`). 6. Run the integrity check (FR-009) on the new database. 7. Switch the active-database pointer (BR-066), reload the UI state, delete the old database. 8. Show the report (FR-017). |
-| Inputs | File (`.recall`), or a local backup id |
+| Inputs | File (`.rekal`, or `.recall` from before D-74), or a local backup id |
 | Business rules | BR-063, BR-065, BR-066 |
 | Error handling | Not a ZIP / missing manifest → IMPORT_CORRUPT. Newer `formatVersion` → BACKUP_VERSION_UNSUPPORTED. Checksum mismatch → IMPORT_CORRUPT. Quota exceeded → STORAGE_QUOTA. In every error case the new database is deleted and the current collection stays active and unchanged. |
 | Edge cases | Backup without media (cards referring to missing media are reported, FR-054); restore cancelled; app closed during restore (the pointer was not switched, so the old collection is still active; the orphaned new database is deleted at the next start); a backup from an older `formatVersion` (migrated while reading). |
@@ -542,7 +544,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 
 ### 4.3 Key use cases
 
-**UC-001 Restore a backup on a new device** — Actor: ROLE-learner. Pre: app installed on the new device. Main flow: 1. On the old device the user creates a backup and saves it via the share sheet (FR-132, FR-130). 2. On the new device the user chooses Import and selects the `.recall` file (FR-131). 3. The system validates it and shows its contents. 4. The user confirms. 5. The system restores it (FR-133, WF-02) with progress and shows the report. Exceptions: E1 corrupt or tampered → IMPORT_CORRUPT, nothing changed; E2 newer format → BACKUP_VERSION_UNSUPPORTED; E3 quota exceeded → STORAGE_QUOTA, nothing changed; E4 the user cancels → nothing changed.
+**UC-001 Restore a backup on a new device** — Actor: ROLE-learner. Pre: app installed on the new device. Main flow: 1. On the old device the user creates a backup and saves it via the share sheet (FR-132, FR-130). 2. On the new device the user chooses Import and selects the `.rekal` file (FR-131). 3. The system validates it and shows its contents. 4. The user confirms. 5. The system restores it (FR-133, WF-02) with progress and shows the report. Exceptions: E1 corrupt or tampered → IMPORT_CORRUPT, nothing changed; E2 newer format → BACKUP_VERSION_UNSUPPORTED; E3 quota exceeded → STORAGE_QUOTA, nothing changed; E4 the user cancels → nothing changed.
 
 **UC-002 Study a deck** — Actor: ROLE-learner. Main flow: 1. The user selects a deck and "Study now". 2. The system builds the queue. 3. Loop: show the front → the user reveals → the system shows the back with intervals → the user rates → the system persists and picks the next. 4. Queue empty → congratulations. Alternatives: bury/suspend/flag/edit/undo at any point. Exceptions: write failure (FR-070), another tab takes over (FR-116) → the session ends read-only.
 
@@ -579,7 +581,7 @@ Exception handling: a day rollover during the session → the queue is rebuilt a
 ### WF-02 Backup restore
 ```mermaid
 flowchart TD
-  A[.recall file selected] --> B{ZIP with manifest.json?}
+  A[.rekal file selected] --> B{ZIP with manifest.json?}
   B -- no --> X1[IMPORT_CORRUPT]
   B -- yes --> C{format = recall-backup and formatVersion <= supported?}
   C -- no --> X2[BACKUP_VERSION_UNSUPPORTED]
@@ -702,7 +704,7 @@ A **client-only, layered, offline-first SPA**. The UI runs on the main thread; a
 ```mermaid
 flowchart LR
   U((Learner)) --> PWA[Recall PWA in browser]
-  PWA <-- .recall backups, CSV/TSV --> FS[(Device file system)]
+  PWA <-- .rekal backups, CSV/TSV --> FS[(Device file system)]
   FS <-- CSV/TSV text --> Anki[Anki desktop / AnkiDroid]
   Host[Static host / CDN] -- app shell, updates --> PWA
 ```
@@ -978,7 +980,7 @@ Every record may carry an `extra` object with unknown fields from a newer backup
 
 ### 8.5 JSON backup format `[CONFIRMED D-15]` (ADR-011)
 
-**Container:** a ZIP file with the extension `.recall` (MIME `application/zip`), file name `recall-backup-YYYY-MM-DD-HHmm.recall`. The ZIP entries are stored without compression (media are usually compressed already) except the `.json`/`.jsonl` entries, which are deflated.
+**Container:** a ZIP file with the extension `.rekal` (MIME `application/zip`), file name `rekal-backup-YYYY-MM-DD-HHmm.rekal` (D-74; files named `.recall` from before are the same format and are read as well). The ZIP entries are stored without compression (media are usually compressed already) except the `.json`/`.jsonl` entries, which are deflated.
 
 | Entry | Content |
 |---|---|
@@ -1078,7 +1080,7 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 Input: `RenderedCard` (API-015). The card view sanitises `html` (BR-054), scopes `css` (BR-055), attaches both to its shadow root with the root classes `card cardN [nightMode night_mode] [mobile]`, replaces `[sound:…]` placeholders with app-controlled play buttons, and inserts the type-answer input where the template placed `{{type:…}}`, and (later, FR-137) the stroke-order component where it placed `{{strokes:…}}`. Output events (to the review screen): `typed(value)`, `audioPlayed(name)`, `contentRemoved(kinds[])` (for the FR-063 indicator). Key presses bubble to the app normally; while the type-answer input has focus, only Enter is handled by the app.
 
 ### 9.4 PWA platform integration
-`manifest.webmanifest`: `name`, `short_name`, `start_url: "./"`, `scope: "./"` (relative, because GitHub Pages serves the app under `/learning/`, D-21), `display: "standalone"`, `theme_color` `#2b4c7e` and `background_color` `#ffffff` (placeholders until the branding of OQ-002, D-34), icons 192/512 + maskable, `file_handlers: [{action: "./import", accept: {"application/zip": [".recall"], "text/csv": [".csv"], "text/tab-separated-values": [".tsv"], "text/plain": [".txt"]}}]` (Chromium-only, FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
+`manifest.webmanifest`: `name`, `short_name`, `start_url: "./"`, `scope: "./"` (relative, because GitHub Pages serves the app under `/learning/`, D-21), `display: "standalone"`, `theme_color` `#2b4c7e` and `background_color` `#ffffff` (placeholders until the branding of OQ-002, D-34), icons 192/512 + maskable, `file_handlers: [{action: "./import", accept: {"application/zip": [".rekal", ".recall"], "text/csv": [".csv"], "text/tab-separated-values": [".tsv"], "text/plain": [".txt"]}}]` (Chromium-only, FR-024). In `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`, `apple-touch-icon` links, `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style` meta tags (FR-111, FR-129).
 
 ### 9.5 Error codes
 | Code | Meaning | UI behaviour |
@@ -1405,7 +1407,7 @@ flowchart LR
 | TC-071 | Update flow does not interrupt a review | FR-113 | E2E |
 | TC-072 | Second tab, lock takeover | FR-116 | E2E |
 | TC-073 | iOS: install via Add to Home Screen, standalone launch, safe areas, offline study, data still present after 8 days unused (installed) | FR-111, FR-128, FR-129, IOS-01 | Real device |
-| TC-074 | iOS: restore a `.recall` backup and import a CSV from the Files app; save a backup via the share sheet to Files and restore it on a second device | FR-130, FR-131, FR-132, FR-133 | Real device |
+| TC-074 | iOS: restore a `.rekal` backup and import a CSV from the Files app; save a backup via the share sheet to Files and restore it on a second device | FR-130, FR-131, FR-132, FR-133 | Real device |
 | TC-075 | iOS: audio autoplay after reveal/answer, play button when no gesture, media via SW with `Range` | FR-060, IOS-05, IOS-07 | Real device |
 | TC-080…TC-082 | Performance budgets incl. statistics on DS-06 | NFR-PERF-001…007 | Perf |
 | TC-090 | Card with `<script>`, `on*` handlers, `javascript:` links, SVG script, `<iframe>`, `<meta refresh>`: nothing executes or navigates; indicator shown; stored note unchanged; CSP violation reports show no executed script | FR-063, BR-054, SEC-001 | Security |
@@ -1595,7 +1597,7 @@ Blocked units: IU-036 (stroke order, after release 1) by OQ-020. IU-051 (release
 | usn | Anki's update sequence number for sync; not stored by Recall |
 | Revlog | Review log; one row per answer |
 | Stroke order | The order and direction in which the strokes of a character are written; shown stroke by stroke (FR-137) |
-| Backup file | A `.recall` ZIP with JSON and JSON Lines entries and media (§8.5) |
+| Backup file | A `.rekal` ZIP (`.recall` before D-74) with JSON and JSON Lines entries and media (§8.5) |
 | JSON Lines | A text format with one JSON object per line, which can be read as a stream |
 
 ### 17.2 Acronyms

@@ -56,9 +56,9 @@ export function tsvNoteValues(note: TsvNote, columns: TsvColumns, fieldColumns: 
   return values;
 }
 
-/** `recall-notes-YYYY-MM-DD.txt` in local time; `timezoneOffset` in minutes west of UTC. */
+/** `rekal-notes-YYYY-MM-DD.txt` in local time (D-74); `timezoneOffset` in minutes west of UTC. */
 export function exportFileName(nowMs: number, timezoneOffset: number): string {
   const local = new Date(nowMs - timezoneOffset * 60_000);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `recall-notes-${String(local.getUTCFullYear())}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}.txt`;
+  return `rekal-notes-${String(local.getUTCFullYear())}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}.txt`;
 }

@@ -35,7 +35,7 @@ describe('App startup', () => {
   it('shows the startup screen with migration progress before the frame', async () => {
     const { worker } = setup();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Recall');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Rekal');
     await act(() => {
       worker.emit({ event: 'startup-progress', migration: { phase: 'migrate', done: 2, total: 4 } });
     });

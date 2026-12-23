@@ -1,6 +1,7 @@
 // File delivery (FR-130, IOS-03): the File System Access save picker where available, else the
 // Web Share API with the file where canShare({files}) allows it (the iOS share sheet: "Save to
 // Files", AirDrop, …), else an <a download> link. The environment is injectable for tests.
+import { isBackupFileName } from '../../domain/backup/format';
 
 export type DeliveryPath = 'picker' | 'share' | 'download';
 export type DeliveryOutcome = DeliveryPath | 'cancelled';
@@ -59,9 +60,9 @@ export function isActivationError(error: unknown): boolean {
 }
 
 function pickerTypes(blob: Blob, fileName: string): SavePickerOptions['types'] {
-  if (fileName.endsWith('.recall'))
-    return [{ description: 'Recall backup', accept: { 'application/zip': ['.recall'] } }];
   const extension = /\.[^.]+$/.exec(fileName)?.[0] ?? '.txt';
+  // A new backup is .rekal; an older one stored on the device keeps its .recall name (D-74).
+  if (isBackupFileName(fileName)) return [{ description: 'Rekal backup', accept: { 'application/zip': [extension] } }];
   const mime = blob.type.split(';')[0] || 'text/plain';
   return [{ description: 'Text', accept: { [mime]: [extension] } }];
 }

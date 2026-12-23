@@ -31,7 +31,7 @@
   "error.duplicate": "A deck with this name already exists.",
   "error.ownSubdeck": "A deck cannot be moved into its own subdeck.",
   "error.filteredParent": "A filtered deck cannot have subdecks.",
-  "welcomeTitle": "Welcome to Recall",
+  "welcomeTitle": "Welcome to Rekal",
   "welcomeText": "Your collection has no cards yet. Import cards, restore a backup or start with a new deck.",
   "welcomeImport": "Import cards (CSV/TSV)",
   "welcomeRestore": "Restore a backup",

@@ -42,12 +42,23 @@ export interface Manifest {
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
+/** D-74: backups are written as `.rekal`; `.recall` files from before are the same format. */
+export const BACKUP_EXTENSION = '.rekal';
+/** Every extension a backup file is read from, the written one first. */
+export const BACKUP_EXTENSIONS = [BACKUP_EXTENSION, '.recall'] as const;
+
+/** True for a file name with a backup extension (any letter case). */
+export function isBackupFileName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return BACKUP_EXTENSIONS.some((extension) => lower.endsWith(extension));
+}
+
 /**
- * §8.5 file name `recall-backup-YYYY-MM-DD-HHmm.recall` in local time; `timezoneOffset` is in
- * minutes west of UTC (as Date#getTimezoneOffset).
+ * §8.5 file name `rekal-backup-YYYY-MM-DD-HHmm.rekal` in local time (D-74); `timezoneOffset` is
+ * in minutes west of UTC (as Date#getTimezoneOffset).
  */
 export function backupFileName(nowMs: number, timezoneOffset: number): string {
   const local = new Date(nowMs - timezoneOffset * 60_000);
   const date = `${String(local.getUTCFullYear())}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`;
-  return `recall-backup-${date}-${pad(local.getUTCHours())}${pad(local.getUTCMinutes())}.recall`;
+  return `rekal-backup-${date}-${pad(local.getUTCHours())}${pad(local.getUTCMinutes())}${BACKUP_EXTENSION}`;
 }

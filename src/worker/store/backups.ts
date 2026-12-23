@@ -58,10 +58,10 @@ async function withDb<T>(fn: (db: IDBPDatabase) => Promise<T>): Promise<T> {
   }
 }
 
-/** The suffix number of a de-duplicated name (`…-0900-2.recall` → 2), else 1. */
+/** The suffix number of a de-duplicated name (`…-0900-2.rekal` → 2, also `.recall`, D-74), else 1. */
 function suffix(file: string): number {
-  const match = /-(\d+)\.recall$/.exec(file);
-  return match && /-\d{4}-\d+\.recall$/.test(file) ? Number(match[1]) : 1;
+  const match = /-(\d+)\.(?:rekal|recall)$/.exec(file);
+  return match && /-\d{4}-\d+\.(?:rekal|recall)$/.test(file) ? Number(match[1]) : 1;
 }
 
 function newestFirst(a: BackupMeta, b: BackupMeta): number {

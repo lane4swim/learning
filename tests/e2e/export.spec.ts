@@ -74,7 +74,7 @@ function reimport(page: Page, file: { name: string; bytes: number[] }, kind: 'ba
 test('TC-207 a backup export downloads a §8.5-named file that restores', async ({ page }) => {
   await seed(page);
   const file = await exportFile(page);
-  expect(file.name).toMatch(/^recall-backup-\d{4}-\d{2}-\d{2}-\d{4}\.recall$/);
+  expect(file.name).toMatch(/^rekal-backup-\d{4}-\d{2}-\d{2}-\d{4}\.rekal$/);
   const report = (await reimport(page, file, 'backup')) as { counts: unknown };
   expect(report.counts).toEqual({ notes: 3, cards: 4, revlog: 5, media: 2 });
 });
@@ -89,7 +89,7 @@ test('TC-207 a backup without media and a TSV export import back', async ({ page
   await page.goto('./export');
   await page.getByRole('radio', { name: /Notes as text/ }).check();
   const tsv = await exportFile(page);
-  expect(tsv.name).toMatch(/^recall-notes-\d{4}-\d{2}-\d{2}\.txt$/);
+  expect(tsv.name).toMatch(/^rekal-notes-\d{4}-\d{2}-\d{2}\.txt$/);
   expect(new TextDecoder().decode(Uint8Array.from(tsv.bytes))).toContain('#separator:tab');
   // The notes are still there, so every row matches its note by guid and is skipped (BR-060).
   const report = (await reimport(page, tsv, 'text')) as { counts: { rows: number; added: number; skipped: number } };
