@@ -1,0 +1,32 @@
+{
+  "a-deck": {
+    "title": "A \u00b7 Deck",
+    "idea": "Two stacked cards: the deck you study.",
+    "bg": "#2b4c7e",
+    "bg2": "#1f3a63",
+    "fg": "#ffffff",
+    "accent": "#f2b84b",
+    "dark_accent": "#9db9e8",
+    "soft": "#dde6f4"
+  },
+  "b-interval": {
+    "title": "B \u00b7 Interval",
+    "idea": "Reviews that grow further apart as memory strengthens.",
+    "bg": "#0f6b63",
+    "bg2": "#0a4f49",
+    "fg": "#ffffff",
+    "accent": "#9be3d4",
+    "dark_accent": "#7fd3c4",
+    "soft": "#d6f1ec"
+  },
+  "c-loop": {
+    "title": "C \u00b7 Loop",
+    "idea": "An open ring that closes on a point: recall, and return.",
+    "bg": "#4b3a8f",
+    "bg2": "#35286b",
+    "fg": "#ffffff",
+    "accent": "#ffb199",
+    "dark_accent": "#b9aaf0",
+    "soft": "#e6e1f7"
+  }
+}

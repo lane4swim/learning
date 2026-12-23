@@ -87,6 +87,21 @@ describe('TC-116 built index.html and 404.html', () => {
     expect(html).not.toContain('href="data:,"');
   });
 
+  it('uses the Rekal identity (D-75): theme colour, accent tokens and the SVG favicon', () => {
+    const manifest = JSON.parse(read('manifest.webmanifest')) as { theme_color: string; background_color: string };
+    expect(manifest.theme_color).toBe('#0f6b63');
+    expect(manifest.background_color).toBe('#ffffff');
+    const html = read('index.html');
+    expect(html).toContain('<meta name="theme-color" content="#0f6b63"');
+    expect(html).toMatch(/<link rel="icon" type="image\/svg\+xml" href="\/learning\/icons\/favicon\.svg"/);
+    expect(existsSync(join(out, 'icons/favicon.svg'))).toBe(true);
+    expect(existsSync(join(out, 'icons/welcome.svg'))).toBe(true);
+    const tokens = readFileSync('src/ui/styles/tokens.css', 'utf8');
+    expect(tokens).toContain('--color-accent: #0f6b63;');
+    expect(tokens.match(/--color-accent: #7fd3c4;/g)).toHaveLength(2);
+    expect(tokens).not.toMatch(/#2b4c7e|#9db9e8/);
+  });
+
   it('has no inline script', () => {
     const html = read('index.html');
     for (const tag of html.match(/<script\b[^>]*>[\s\S]*?<\/script>/g) ?? []) {

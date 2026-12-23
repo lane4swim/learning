@@ -248,6 +248,13 @@
   background: var(--color-surface);
 }
 
+.welcome__art {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  margin-inline: auto;
+}
+
 .welcome__title {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-title);
