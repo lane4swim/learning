@@ -1,6 +1,6 @@
 {
   "what": "What to export",
-  "kind.backup": "Backup file (.recall)",
+  "kind.backup": "Backup file (.rekal)",
   "kind.backup.hint": "Everything: decks, notes, cards, review history, settings. Restore it under Import.",
   "kind.text": "Notes as text (TSV)",
   "kind.text.hint": "Notes only, without review history, for Anki or a spreadsheet.",

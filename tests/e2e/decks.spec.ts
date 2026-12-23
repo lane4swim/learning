@@ -19,7 +19,7 @@ async function axe(page: Page): Promise<string[]> {
 
 test('TC-196 the welcome card of an empty collection offers import, restore and create', async ({ page }) => {
   await openDecks(page);
-  const welcome = page.getByRole('region', { name: 'Welcome to Recall' });
+  const welcome = page.getByRole('region', { name: 'Welcome to Rekal' });
   await expect(welcome.getByRole('link', { name: 'Import cards (CSV/TSV)' })).toHaveAttribute(
     'href',
     '/learning/import',

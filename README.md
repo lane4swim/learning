@@ -1,11 +1,11 @@
 # learning
 
-**Recall** (working title) is an offline-first spaced-repetition web app (PWA) with an Anki-style data model.
+**Rekal** is an offline-first spaced-repetition web app (PWA) with an Anki-style data model.
 All data stays on the device; the server only delivers static files.
 
 - [Specification: spaced repetition PWA (Anki-style data model)](docs/specification.md)
 - [Implementation plan (work packages for coding agents)](docs/implementation-plan.md) · [machine-readable plan](docs/plan.json)
-- Live app (deployed from `main`): https://lane4swim.github.io/learning/
+- Live app (deployed from release tags `v*`, D-31): https://lane4swim.github.io/learning/
 
 ## Development
 

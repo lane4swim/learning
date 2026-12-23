@@ -103,14 +103,14 @@ test('TC-236 backups screen: create, download, restore, check collection and med
   await expect(local.getByRole('listitem').first()).toContainText('Manual');
   await expect(local.getByRole('listitem').first()).toContainText('with media');
 
-  // Download: a .recall file, and the status counts it as saved.
+  // Download: a .rekal file, and the status counts it as saved.
   const downloading = page.waitForEvent('download');
   await local
     .getByRole('button', { name: /^Download the backup of / })
     .first()
     .click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/\.recall$/);
+  expect(download.suggestedFilename()).toMatch(/^rekal-backup-.*\.rekal$/);
   await expect(page.getByRole('region', { name: 'Status' })).toContainText('Last backup file saved:');
 
   // Restore after confirmation.
@@ -153,7 +153,7 @@ test('TC-236 backups screen: create, download, restore, check collection and med
   expect(await axe(page)).toEqual([]);
   const saving = page.waitForEvent('download');
   await banner.getByRole('button', { name: 'Save backup file' }).click();
-  expect((await saving).suggestedFilename()).toMatch(/\.recall$/);
+  expect((await saving).suggestedFilename()).toMatch(/^rekal-backup-.*\.rekal$/);
   await expect(banner).toBeHidden();
   const status = (await page.evaluate(() => window.__recall?.call('backup.status'))) as { reminderDue: boolean };
   expect(status.reminderDue).toBe(false);

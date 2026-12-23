@@ -2,6 +2,7 @@
 // the running import with progress and cancel, and the report. Files go to the worker as Blobs;
 // the page never parses them. Values are replaced, never mutated.
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
+import { BACKUP_EXTENSIONS } from '../../domain/backup/format';
 import type { ColumnMapping } from '../../domain/csv/mapping';
 import { toRecallError, type RecallError } from '../../shared/errors';
 import type { Progress } from '../../shared/rpc';
@@ -14,8 +15,8 @@ import type { RpcClient } from './rpcClient';
 
 export type { BackupInspect, NotetypeSummary, RestoreReport, TextImportReport, TextInspectResult, DuplicatePolicy };
 
-/** FR-024: the extensions the picker offers (outside iOS) and dropped files must have. */
-export const IMPORT_EXTENSIONS = ['.recall', '.csv', '.tsv', '.txt'] as const;
+/** FR-024: the extensions the picker offers (outside iOS) and dropped files must have (D-74). */
+export const IMPORT_EXTENSIONS = [...BACKUP_EXTENSIONS, '.csv', '.tsv', '.txt'] as const;
 
 export type ColumnRole = 'ignore' | `field:${number}` | 'tags' | 'guid' | 'notetype' | 'deck';
 

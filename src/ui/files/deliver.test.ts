@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deliver, isActivationError, type DeliveryEnv } from './deliver';
 
 const blob = new Blob(['PK'], { type: 'application/zip' });
-const NAME = 'recall-backup-2026-12-18-1200.recall';
+const NAME = 'rekal-backup-2026-12-18-1200.rekal';
 
 function writable() {
   const written: unknown[] = [];
@@ -50,22 +50,32 @@ describe('TC-205 delivery chooser (FR-130)', () => {
     await expect(deliver(blob, NAME, env)).resolves.toBe('picker');
     expect(showSaveFilePicker).toHaveBeenCalledWith({
       suggestedName: NAME,
-      types: [{ description: 'Recall backup', accept: { 'application/zip': ['.recall'] } }],
+      types: [{ description: 'Rekal backup', accept: { 'application/zip': ['.rekal'] } }],
     });
     expect(written).toEqual([blob]);
     expect(stream.close).toHaveBeenCalled();
     expect(share).not.toHaveBeenCalled();
   });
 
+  it('offers an older stored .recall backup with its own extension in the save picker (D-74)', async () => {
+    const { stream } = writable();
+    const showSaveFilePicker = vi.fn(() => Promise.resolve({ createWritable: () => Promise.resolve(stream) }));
+    await deliver(blob, 'recall-backup-2026-12-18-1200.recall', { ...downloadEnv(), showSaveFilePicker });
+    expect(showSaveFilePicker).toHaveBeenCalledWith({
+      suggestedName: 'recall-backup-2026-12-18-1200.recall',
+      types: [{ description: 'Rekal backup', accept: { 'application/zip': ['.recall'] } }],
+    });
+  });
+
   it('offers text files with a .txt type in the save picker', async () => {
     const { stream } = writable();
     const showSaveFilePicker = vi.fn(() => Promise.resolve({ createWritable: () => Promise.resolve(stream) }));
-    await deliver(new Blob(['a'], { type: 'text/plain' }), 'recall-notes-2026-12-18.txt', {
+    await deliver(new Blob(['a'], { type: 'text/plain' }), 'rekal-notes-2026-12-18.txt', {
       ...downloadEnv(),
       showSaveFilePicker,
     });
     expect(showSaveFilePicker).toHaveBeenCalledWith({
-      suggestedName: 'recall-notes-2026-12-18.txt',
+      suggestedName: 'rekal-notes-2026-12-18.txt',
       types: [{ description: 'Text', accept: { 'text/plain': ['.txt'] } }],
     });
   });

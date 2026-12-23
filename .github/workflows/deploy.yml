@@ -1,12 +1,12 @@
-# Deploy to GitHub Pages (D-21). Until release 1 every green CI run on main deploys (D-31);
-# IU-051 switches this to release tags. Requires Settings → Pages → Source: "GitHub Actions".
+# Deploy to GitHub Pages (D-21). From release 1 on, only release tags deploy (D-31, TC-243):
+# pushing a tag v* checks, builds and deploys that commit; merges to main no longer deploy.
+# Requires Settings → Pages → Source: "GitHub Actions", and the github-pages environment must
+# allow tags v* (Settings → Environments → github-pages → Deployment branches and tags).
 name: Deploy
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -18,13 +18,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+  verify:
+    # The tagged commit passes the check gate before anything is deployed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -33,7 +43,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          GITHUB_SHA: ${{ github.sha }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -50,13 +60,13 @@ jobs:
         uses: actions/deploy-pages@v4
 
   smoke:
-    # TC-106: the live site serves the build of the merged commit.
+    # TC-106: the live site serves the build of the tagged commit.
     needs: deploy
     runs-on: ubuntu-latest
     steps:
       - name: Check build-commit meta tag on the live site
         env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
+          SHA: ${{ github.sha }}
           URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           for i in $(seq 1 30); do

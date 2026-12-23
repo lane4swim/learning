@@ -1,5 +1,5 @@
 {
-  "appName": "Recall",
+  "appName": "Rekal",
   "cardsDue": "{count, plural, =0 {No cards due} one {# card due} other {# cards due}}",
   "loading": "Loading…",
   "skipToContent": "Skip to content"

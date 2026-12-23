@@ -27,7 +27,7 @@
   "storage": "Storage",
   "persisted": "Storage is persistent: the browser does not delete your collection to free space.",
   "notPersisted": "Storage may be evicted: the browser can delete your collection when space runs low. Keep backups.",
-  "iosHint": "On iPhone and iPad, add Recall to the Home Screen so that Safari keeps its data.",
+  "iosHint": "On iPhone and iPad, add Rekal to the Home Screen so that Safari keeps its data.",
   "usage": "{used, number} MB of {quota, number} MB used",
   "usageUnknown": "The browser does not report the storage use.",
   "maintenance": "Maintenance",

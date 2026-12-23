@@ -1,5 +1,5 @@
 // App root (IU-005, IU-033): global styles, startup gating, takeover, banners and toasts.
-// "Recall" is the working title (OQ-002). Without an RPC client (component tests of the frame)
+// The app is named Rekal (D-72). Without an RPC client (component tests of the frame)
 // the lock store stays disconnected and the frame renders directly.
 import '../styles/tokens.css';
 import '../styles/base.css';

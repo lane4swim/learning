@@ -57,7 +57,7 @@ describe('TC-194 deck list (SCR-001)', () => {
   it('shows the welcome card when the collection has no cards (§10.6)', async () => {
     const rpc = scriptedRpc({ 'decks.tree': () => [node(1, 'Default')] });
     renderWith(rpc, <DecksView />);
-    const welcome = await screen.findByRole('region', { name: 'Welcome to Recall' });
+    const welcome = await screen.findByRole('region', { name: 'Welcome to Rekal' });
     expect(within(welcome).getByRole('link', { name: 'Import cards (CSV/TSV)' }).getAttribute('href')).toBe('/import');
     expect(within(welcome).getByRole('link', { name: 'Restore a backup' }).getAttribute('href')).toBe(
       '/import?kind=backup',

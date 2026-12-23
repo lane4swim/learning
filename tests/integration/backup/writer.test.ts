@@ -160,7 +160,7 @@ describe('TC-175 backup writer (FR-132, §8.5)', () => {
     ]);
     const { blob, fileName } = await run();
     expect(blob.type).toBe('application/zip');
-    expect(fileName).toMatch(/^recall-backup-\d{4}-\d{2}-\d{2}-\d{4}\.recall$/);
+    expect(fileName).toMatch(/^rekal-backup-\d{4}-\d{2}-\d{2}-\d{4}\.rekal$/);
 
     const entries = await unzip(blob);
     const names = Object.keys(entries);
@@ -215,7 +215,7 @@ describe('TC-175 backup writer (FR-132, §8.5)', () => {
     await seed(2);
     const progress: Progress[] = [];
     const result = await exportBackup(context(progress), { includeMedia: true }, env);
-    expect(result.fileName).toBe('recall-backup-2026-12-18-1041.recall');
+    expect(result.fileName).toBe('rekal-backup-2026-12-18-1041.rekal');
     expect(progress.at(-1)).toEqual({ phase: 'backup.write', done: 6, total: 6 });
   });
 

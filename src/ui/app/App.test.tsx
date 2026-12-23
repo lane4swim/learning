@@ -8,7 +8,7 @@ describe('TC-101 harness (jsdom project)', () => {
   it('renders the app root', () => {
     render(<App />);
     expect(screen.getByRole('main')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Recall');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Rekal');
   });
 });
 

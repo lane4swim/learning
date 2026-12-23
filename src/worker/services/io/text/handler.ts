@@ -16,7 +16,7 @@ async function looksLikeText(file: Blob & { name?: string }): Promise<boolean> {
 }
 
 export const handler: IoHandler = {
-  // Below 'backup' (10): a .recall file or a ZIP is never read as text.
+  // Below 'backup' (10): a .rekal or .recall file or a ZIP is never read as text.
   priority: 0,
   detect: looksLikeText,
   inspect: (params, ctx) => inspectText(params, ctx),

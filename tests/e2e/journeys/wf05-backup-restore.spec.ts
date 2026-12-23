@@ -19,7 +19,7 @@ test('TC-241 WF-05 back up, change the collection, restore the backup file', asy
       .first()
       .click(),
   );
-  expect(file.name).toMatch(/\.recall$/);
+  expect(file.name).toMatch(/^rekal-backup-.*\.rekal$/);
 
   // A change after the backup.
   await importNotes(page, 'Sicher', csv('Sicher', [['zwei', 'two']]));

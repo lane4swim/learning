@@ -1,6 +1,6 @@
 {
-  "name": "Recall",
-  "short_name": "Recall",
+  "name": "Rekal",
+  "short_name": "Rekal",
   "description": "Offline spaced-repetition flashcards",
   "start_url": "./",
   "scope": "./",
@@ -16,7 +16,7 @@
     {
       "action": "./import",
       "accept": {
-        "application/zip": [".recall"],
+        "application/zip": [".rekal", ".recall"],
         "text/csv": [".csv"],
         "text/tab-separated-values": [".tsv"],
         "text/plain": [".txt"]

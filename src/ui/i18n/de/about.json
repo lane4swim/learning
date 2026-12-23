@@ -1,6 +1,6 @@
 {
   "licenceTitle": "Lizenz",
-  "copyright": "Copyright © 2026 die Mitwirkenden an Recall.",
+  "copyright": "Copyright © 2026 die Mitwirkenden an Rekal.",
   "licence": "Diese App ist freie Software: Sie können sie unter den Bedingungen der GNU Affero General Public License, wie von der Free Software Foundation veröffentlicht, weitergeben und/oder verändern, entweder gemäß Version 3 der Lizenz oder (nach Ihrer Wahl) jeder späteren Version.",
   "warranty": "Sie wird in der Hoffnung verbreitet, dass sie nützlich ist, aber OHNE JEDE GEWÄHRLEISTUNG; sogar ohne die implizite Gewährleistung der MARKTREIFE oder der EIGNUNG FÜR EINEN BESTIMMTEN ZWECK. Einzelheiten stehen in der Lizenz.",
   "sourceTitle": "Quellcode",
@@ -9,7 +9,7 @@
   "build": "Build {commit}",
   "unknownBuild": "unbekannt",
   "thanksTitle": "Danksagungen",
-  "anki": "Recall folgt dem Datenmodell und der Planung von Anki, damit Sammlungen zwischen beiden Apps wechseln können. Anki ist © Ankitects Pty Ltd und Mitwirkende und steht unter der GNU AGPL, Version 3 oder später.",
+  "anki": "Rekal folgt dem Datenmodell und der Planung von Anki, damit Sammlungen zwischen beiden Apps wechseln können. Anki ist © Ankitects Pty Ltd und Mitwirkende und steht unter der GNU AGPL, Version 3 oder später.",
   "fsrs": "Die Planung mit FSRS verwendet ts-fsrs des Projekts Open Spaced Repetition.",
   "thirdPartyTitle": "Lizenzen von Drittanbietern",
   "thirdPartyText": "Diese App enthält die folgenden Open-Source-Pakete.",
