@@ -4,6 +4,10 @@ Three minimalistic directions for the app icon and its artwork. The owner picks 
 chosen set then replaces the placeholder icons and colours (D-34) in a follow-up change.
 `overview.png` shows all three side by side.
 
+**Chosen: B · Interval** (2026-12-23, spec D-75). The app uses its icons, `favicon.svg`, a
+transparent variant of `welcome.svg` (`public/icons/welcome.svg`) and its palette, with the dark-mode
+soft accent `#173d3a`. A and C are kept for reference.
+
 | Option         | Idea                                                       | Theme     | Accent    |
 | -------------- | ---------------------------------------------------------- | --------- | --------- |
 | A · Deck       | Two stacked cards: the deck you study.                     | `#2b4c7e` | `#f2b84b` |

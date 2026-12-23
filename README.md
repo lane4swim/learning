@@ -1,3 +1,5 @@
+![Rekal](docs/artwork/proposals/b-interval/png/banner-1200x630.png)
+
 # learning
 
 **Rekal** is an offline-first spaced-repetition web app (PWA) with an Anki-style data model.

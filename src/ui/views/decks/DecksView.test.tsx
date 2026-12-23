@@ -66,6 +66,16 @@ describe('TC-194 deck list (SCR-001)', () => {
     expect(screen.getByRole('dialog', { name: 'Create deck' })).toBeTruthy();
   });
 
+  it('shows the decorative welcome artwork (D-75)', async () => {
+    const rpc = scriptedRpc({ 'decks.tree': () => [node(1, 'Default')] });
+    renderWith(rpc, <DecksView />);
+    const welcome = await screen.findByRole('region', { name: 'Welcome to Rekal' });
+    const art = welcome.querySelector('img.welcome__art');
+    expect(art?.getAttribute('src')).toMatch(/icons\/welcome\.svg$/);
+    expect(art?.getAttribute('alt')).toBe('');
+    expect(within(welcome).queryAllByRole('img')).toHaveLength(0);
+  });
+
   it('shows an error with a retry', async () => {
     let fail = true;
     const rpc = scriptedRpc({
