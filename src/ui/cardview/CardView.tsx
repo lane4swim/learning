@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { appAudio, type AudioController, type AudioItem } from './audio';
 import { INDICATOR_KINDS, sanitizeCard, type RemovedKind } from './sanitize';
 import { scopeCss } from './scopeCss';
+import { applyNightDefaults } from './nightDefaults';
 import { SHADOW_CSS } from './shadowCss';
 import './cardview.css';
 
@@ -171,6 +172,7 @@ export function CardView(props: CardViewProps) {
     const noteCss = doc.createElement('style');
     noteCss.textContent = scoped.css;
     shadow.replaceChildren(base, noteCss, root);
+    applyNightDefaults(root, nightMode);
     let current = true;
     if (MATH_DELIMITER.test(root.textContent)) {
       import('./math/mathjax')

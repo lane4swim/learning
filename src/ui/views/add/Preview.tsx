@@ -3,6 +3,7 @@
 import { useId } from 'preact/hooks';
 import { CardView } from '../../cardview/CardView';
 import { t } from '../../i18n';
+import { settingsStore } from '../../state/settingsStore';
 import type { EditorStore } from '../../state/editorStore';
 
 export function Preview({ id, store }: { id: string; store: EditorStore }) {
@@ -56,7 +57,7 @@ export function Preview({ id, store }: { id: string; store: EditorStore }) {
         <p>{t('editor.previewNoCloze')}</p>
       ) : state.card ? (
         <div class="note-preview__card" role="region" aria-label={t('editor.previewCard')}>
-          <CardView card={state.card} />
+          <CardView card={state.card} nightMode={settingsStore().nightMode.value} />
         </div>
       ) : (
         <p role="status">{t('editor.previewLoading')}</p>

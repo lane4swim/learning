@@ -3,6 +3,7 @@
 import { useId } from 'preact/hooks';
 import { CardView } from '../../cardview/CardView';
 import { t } from '../../i18n';
+import { settingsStore } from '../../state/settingsStore';
 import type { NotetypeEditorStore } from './editorStore';
 
 export function Preview({ store }: { store: NotetypeEditorStore }) {
@@ -61,7 +62,7 @@ export function Preview({ store }: { store: NotetypeEditorStore }) {
       {!cloze && tmpl && <p class="notetypes__hint">{t('notetypes.previewCardType', { name: tmpl.name })}</p>}
       {result?.ok ? (
         <div class="notetypes__card">
-          <CardView card={result.card} />
+          <CardView card={result.card} nightMode={settingsStore().nightMode.value} />
         </div>
       ) : (
         <p class="notetypes__hint">{t('notetypes.previewBroken')}</p>
