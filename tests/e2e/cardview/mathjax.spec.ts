@@ -41,6 +41,11 @@ test('TC-239 math renders as SVG in the shadow root and stays on the origin', as
   await expect(display).toBeVisible();
   expect((await display.boundingBox())?.width ?? 0).toBeGreaterThan(40);
   await expect(view.locator('#inline')).not.toContainText('\\pi');
+  // The glyphs are drawn: outlines in the SVG, and no <use> that lost its target.
+  expect(await view.locator('#inline mjx-container svg path[d]').count()).toBeGreaterThanOrEqual(3);
+  expect(await view.locator('mjx-container svg use').count()).toBe(0);
+  const glyphs = await view.locator('#inline mjx-container svg path[d]').first().boundingBox();
+  expect(glyphs?.width ?? 0).toBeGreaterThan(2);
   await expect(view.locator('code')).toHaveText('\\(x\\)');
   expect(seen.mathjax.length, 'the MathJax chunk was loaded on demand').toBeGreaterThan(0);
   expect(seen.foreign).toEqual([]);
@@ -67,5 +72,25 @@ test('TC-239 math renders on the review screen', async ({ page, baseURL }) => {
   await expect(page.locator('.cardview-card mjx-container svg').first()).toBeVisible();
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(page.locator('.cardview-card mjx-container[display="true"] svg')).toBeVisible();
+  expect(seen.foreign).toEqual([]);
+});
+
+test('TC-239 math renders in the Add screen preview, front and back', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? 'http://localhost/').origin;
+  const seen = recordRequests(page, origin);
+  await page.goto('./add');
+  const host = (name: string) => page.getByRole('group', { name, exact: true }).locator('.field-editor__host');
+  await host('Front').click();
+  await page.keyboard.type('Euler: \\(e^{i\\pi} + 1 = 0\\)');
+  await host('Back').click();
+  await page.keyboard.type('\\[\\int_0^1 x\\,dx = \\tfrac12\\]');
+  await page.getByRole('button', { name: 'Preview' }).click();
+  const card = page.getByRole('region', { name: 'Preview' }).locator('.cardview-card');
+  await expect(card.locator('mjx-container svg').first()).toBeVisible();
+  expect(await card.locator('mjx-container svg path[d]').count()).toBeGreaterThanOrEqual(6);
+  expect(await card.locator('mjx-container svg use').count()).toBe(0);
+  await page.getByRole('radio', { name: 'Back' }).check();
+  await expect(card.locator('mjx-container[display="true"] svg')).toBeVisible();
+  expect(await card.locator('mjx-container[display="true"] svg path[d]').count()).toBeGreaterThanOrEqual(6);
   expect(seen.foreign).toEqual([]);
 });

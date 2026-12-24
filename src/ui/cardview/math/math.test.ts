@@ -41,6 +41,16 @@ describe('typesetMath', () => {
     expect(shadow.querySelectorAll('style[data-recall-math]')).toHaveLength(1);
   });
 
+  it('draws the glyphs: every symbol has an outline and nothing points at a missing target', () => {
+    const { shadow, root } = rootWith('<p>\\(e^{i\\pi} + 1 = 0\\)</p>');
+    typesetMath(root, shadow);
+    const svg = root.querySelector('mjx-container svg');
+    // Glyphs are paths with outline data; a <use> without its link would draw nothing.
+    const outlines = [...(svg?.querySelectorAll('path') ?? [])].filter((p) => (p.getAttribute('d') ?? '') !== '');
+    expect(outlines.length).toBeGreaterThanOrEqual(6);
+    expect(svg?.querySelectorAll('use')).toHaveLength(0);
+  });
+
   it('adds the style sheet once for repeated runs', () => {
     const { shadow, root } = rootWith('<p>\\(a\\)</p>');
     typesetMath(root, shadow);
