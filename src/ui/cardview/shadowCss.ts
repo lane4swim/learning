@@ -1,7 +1,10 @@
 // App styles inside the card's shadow root: they come before the note type CSS, so card CSS may
 // restyle the content, but the input font size (IOS-08) is set inline with !important.
+// .recall-night-default is set by nightDefaults.ts (D-77) only on night-mode cards that would stay
+// light; it outweighs a plain `.card` rule such as the stock CSS.
 export const SHADOW_CSS = `
 .recall-root { display: block; min-height: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.recall-root.recall-night-default { color: var(--color-text, #e5e7eb); background-color: transparent; }
 .recall-root img, .recall-root video, .recall-root svg { max-width: 100%; height: auto; }
 .recall-sound {
   display: inline-flex; align-items: center; justify-content: center;
