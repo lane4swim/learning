@@ -2,6 +2,7 @@
 // backup io handler claims both extensions, so a damaged backup is reported as a backup, not read
 // as text, whichever name it has.
 import 'fake-indexeddb/auto';
+import { unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { closeCollectionDb } from '../../../src/worker/services/collection';
@@ -50,8 +51,13 @@ describe('backup files .rekal, older .recall still read (D-74)', () => {
       { kind: 'backup', file: fileOf(bytes, 'checklist-r1.rekal') },
       ctxFor(profile.services),
     );
-    expect(report.counts).toEqual({ notes: 7, cards: 7, revlog: 0, media: 3 });
+    expect(report.counts).toEqual({ notes: 8, cards: 8, revlog: 0, media: 3 });
     expect(report.warnings).toEqual([]);
+    // The math card (TC-075 addendum): inline TeX on the front, display TeX on the back.
+    const zip = unzipSync(bytes);
+    const notes = new TextDecoder().decode(zip['notes.jsonl']);
+    expect(notes).toContain('\\\\(e^{i\\\\pi} + 1 = 0\\\\)');
+    expect(notes).toContain('\\\\[\\\\int_0^1 x\\\\,dx = \\\\tfrac12\\\\]');
   });
 
   it('reports a damaged .rekal file as a damaged backup, as it does for .recall', async () => {
