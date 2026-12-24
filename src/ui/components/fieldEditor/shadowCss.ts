@@ -1,7 +1,8 @@
 // Styles inside the field editor's closed shadow root (D-51). `all: initial` with !important on
 // the host stops inherited page styles; important declarations of a shadow tree win over the
 // page's important ones, so page CSS cannot restyle the editor. Text is at least 16 px (IOS-08).
-// Only the app's design tokens (custom properties) come through, by design.
+// Only the app's design tokens (custom properties) come through, by design. Because the host's
+// own rules win, the frame, focus ring and error state are drawn here too (D-76).
 export const EDITOR_CSS = `
 :host {
   all: initial !important;
@@ -19,6 +20,17 @@ export const EDITOR_CSS = `
   text-transform: none !important;
   white-space: normal !important;
   overflow-wrap: anywhere !important;
+  min-height: var(--touch-target, 44px) !important;
+  border: 1px solid var(--color-border, GrayText) !important;
+  border-radius: var(--radius, 0.5rem) !important;
+  background: var(--color-bg, Canvas) !important;
+}
+:host(:focus-within) {
+  outline: 3px solid var(--color-focus, Highlight) !important;
+  outline-offset: 1px !important;
+}
+:host([data-invalid]) {
+  border: 2px solid #b91c1c !important;
 }
 .editable {
   box-sizing: border-box;

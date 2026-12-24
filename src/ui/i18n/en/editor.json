@@ -56,5 +56,6 @@
   "previewCardN": "Card {n}",
   "previewNoCloze": "Add a cloze deletion to see a card.",
   "previewError": "The template has an error: {message}",
-  "previewLoading": "Rendering…"
+  "previewLoading": "Rendering…",
+  "previewHint": "Ctrl+Shift+P"
 }

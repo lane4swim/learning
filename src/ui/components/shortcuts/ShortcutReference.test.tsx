@@ -19,6 +19,8 @@ describe('ShortcutReference', () => {
     expect(dialog.textContent).toContain('Show the answer, then rate Good');
     expect(dialog.textContent).toContain('Select all');
     expect(dialog.textContent).toContain('Cloze deletion');
+    expect(dialog.textContent).toContain('Ctrl+Shift+P / ⌘⇧P');
+    expect(dialog.textContent).toContain('Show or hide the card preview');
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });

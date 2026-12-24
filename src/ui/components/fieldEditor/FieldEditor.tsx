@@ -373,7 +373,7 @@ export function FieldEditor(props: FieldEditorProps) {
   const showSource = source.value;
   return (
     <div class={`field-editor${props.invalid ? ' field-editor--invalid' : ''}`}>
-      <div ref={hostRef} class="field-editor__host" hidden={showSource} />
+      <div ref={hostRef} class="field-editor__host" data-invalid={props.invalid ? '' : undefined} hidden={showSource} />
       {showSource && (
         <textarea
           ref={textareaRef}

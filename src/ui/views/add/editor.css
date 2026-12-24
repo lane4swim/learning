@@ -119,6 +119,12 @@
   background: var(--color-surface);
 }
 
+.note-editor__actions .button[aria-expanded='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
 .note-preview {
   display: flex;
   flex-direction: column;

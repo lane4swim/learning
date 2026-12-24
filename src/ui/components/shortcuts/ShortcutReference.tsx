@@ -62,6 +62,7 @@ const GROUPS: ReadonlyArray<{ title: string; items: readonly Shortcut[] }> = [
       { keys: 'Ctrl+Alt+Shift+C / ⌘⌥⇧C', action: 'clozeSame' },
       { keys: 'Ctrl+Shift+X / ⌘⇧X', action: 'source' },
       { keys: 'Ctrl+Enter / ⌘Enter', action: 'save' },
+      { keys: 'Ctrl+Shift+P / ⌘⇧P', action: 'preview' },
     ],
   },
   { title: 'general', items: [{ keys: '?', action: 'help' }] },
