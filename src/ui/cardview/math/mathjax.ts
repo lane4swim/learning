@@ -75,7 +75,10 @@ function createEngine(): Engine {
   const adaptor = browserAdaptor();
   RegisterHTMLHandler(adaptor);
   const tex = new TeX({ packages: [...TEX_PACKAGES] });
-  const svg = new SVG({ fontCache: 'local' });
+  // fontCache 'none': every glyph is written as its own <path>. With a cache, glyphs are <use>
+  // references to shared <defs>, and scrub() rightly removes every href, which left the glyphs
+  // undrawn (only rules such as fraction bars showed).
+  const svg = new SVG({ fontCache: 'none' });
   const doc = mathjax.document(document, { InputJax: tex, OutputJax: svg });
   return {
     convert: (source, display) => doc.convert(source, { display }) as Element,
