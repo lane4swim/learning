@@ -56,5 +56,6 @@
   "previewCardN": "Karte {n}",
   "previewNoCloze": "Fügen Sie eine Lücke ein, um eine Karte zu sehen.",
   "previewError": "Die Vorlage hat einen Fehler: {message}",
-  "previewLoading": "Wird dargestellt…"
+  "previewLoading": "Wird dargestellt…",
+  "previewHint": "Strg+Umschalt+P"
 }

@@ -80,5 +80,6 @@
   "shortcuts.clozeSame": "Lückentext mit derselben Nummer",
   "shortcuts.source": "HTML-Quelltext bearbeiten",
   "shortcuts.save": "Speichern",
-  "shortcuts.help": "Diese Liste anzeigen"
+  "shortcuts.help": "Diese Liste anzeigen",
+  "shortcuts.preview": "Kartenvorschau ein- oder ausblenden"
 }

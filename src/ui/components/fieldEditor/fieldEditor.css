@@ -1,18 +1,7 @@
 /* Field editor (IU-042): the light-DOM frame around the closed shadow root, and its toolbar.
    Controls are at least 44 px (§10.9); the editor's own text styles live in shadowCss.ts. */
-.field-editor__host {
-  min-height: var(--touch-target);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-}
-
-.field-editor__host:focus-within {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 1px;
-}
-
-.field-editor--invalid .field-editor__host,
+/* The host's frame, focus ring and error state are drawn by its shadow root (shadowCss.ts, D-76):
+   the shadow root's !important :host rules win over any rule here. */
 .field-editor--invalid .field-editor__source {
   border-color: #b91c1c;
   border-width: 2px;

@@ -80,5 +80,6 @@
   "shortcuts.clozeSame": "Cloze deletion with the same number",
   "shortcuts.source": "Edit the HTML source",
   "shortcuts.save": "Save",
-  "shortcuts.help": "Show this list"
+  "shortcuts.help": "Show this list",
+  "shortcuts.preview": "Show or hide the card preview"
 }

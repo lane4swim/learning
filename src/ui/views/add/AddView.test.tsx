@@ -217,6 +217,23 @@ describe('TC-218 Add screen', () => {
     expect((fake.all('notes.add')[0]?.params as { tags: string[] }).tags).toEqual(['animals']);
   });
 
+  it('toggles the preview with Ctrl/Cmd+Shift+P, also from inside a field (D-76)', async () => {
+    await setup();
+    const button = screen.getByRole('button', { name: 'Preview' });
+    expect(button.getAttribute('title')).toBe('Ctrl+Shift+P');
+    fireEvent.keyDown(editable(0), { key: 'P', code: 'KeyP', ctrlKey: true, shiftKey: true });
+    expect(await screen.findByRole('region', { name: 'Preview' })).toBeTruthy();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(editable(1), { key: 'P', code: 'KeyP', metaKey: true, shiftKey: true });
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull();
+    });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    // Ctrl+P alone stays the browser's (print).
+    fireEvent.keyDown(editable(0), { key: 'p', code: 'KeyP', ctrlKey: true });
+    expect(screen.queryByRole('region', { name: 'Preview' })).toBeNull();
+  });
+
   it('previews the draft front and back through render.card', async () => {
     const fake = await setup();
     type(0, 'Hund');

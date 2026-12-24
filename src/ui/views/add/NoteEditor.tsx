@@ -49,8 +49,10 @@ export function NoteEditor({ store, mode, onSubmit, onEdit, actions, status, fir
   const submit = useRef(onSubmit);
   submit.current = onSubmit;
 
-  // Ctrl/Cmd+Enter submits from anywhere in the form, the editors' shadow roots included
-  // (keydown is composed).
+  // Ctrl/Cmd+Enter submits and Ctrl/Cmd+Shift+P toggles the preview (D-76) from anywhere in the
+  // form, the editors' shadow roots included (keydown is composed). P is matched by key position.
+  const storeRef = useRef(store);
+  storeRef.current = store;
   useLayoutEffect(() => {
     const element = form.current;
     if (!element) return;
@@ -58,6 +60,9 @@ export function NoteEditor({ store, mode, onSubmit, onEdit, actions, status, fir
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
         submit.current();
+      } else if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code === 'KeyP') {
+        event.preventDefault();
+        storeRef.current.setPreviewOpen(!storeRef.current.preview.value.open);
       }
     };
     element.addEventListener('keydown', onKeyDown);
@@ -202,6 +207,7 @@ export function NoteEditor({ store, mode, onSubmit, onEdit, actions, status, fir
         <button
           type="button"
           class="button"
+          title={t('editor.previewHint')}
           aria-expanded={previewOpen}
           aria-controls={previewOpen ? `${ids}-preview` : undefined}
           onClick={() => {
