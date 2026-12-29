@@ -12,6 +12,28 @@ describe('TC-101 harness (jsdom project)', () => {
   });
 });
 
+describe('D-78 brand header', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('shows the decorative app mark and interval motif around the name', () => {
+    cleanup();
+    render(<App />);
+    const heading = screen.getByRole('heading', { level: 1, name: 'Rekal' });
+    const header = heading.closest('header');
+    expect(header?.classList.contains('brand')).toBe(true);
+    const mark = header?.querySelector('svg.brand__mark');
+    expect(mark?.getAttribute('aria-hidden')).toBe('true');
+    expect(mark?.getAttribute('focusable')).toBe('false');
+    expect(mark?.querySelectorAll('circle')).toHaveLength(3);
+    const motif = header?.querySelector('svg.brand__motif');
+    expect(motif?.getAttribute('aria-hidden')).toBe('true');
+    expect(header?.querySelectorAll('svg:not([aria-hidden="true"])')).toHaveLength(0);
+    expect(heading.textContent).toBe('Rekal');
+  });
+});
+
 describe('FR-128 install guidance on the deck list (§10.9)', () => {
   const IPHONE_SAFARI =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';

@@ -1,0 +1,57 @@
+/* Brand header (D-78): mark, wordmark and interval motif in one row, at most 56 px high. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.frame__header .brand__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.brand__mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+}
+
+.brand__name {
+  color: var(--color-text);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brand__motif {
+  flex: none;
+  margin-top: -6px;
+}
+
+.brand__motif-line {
+  stroke: var(--color-accent);
+  stroke-opacity: 0.45;
+}
+
+.brand__motif-dot {
+  fill: var(--color-accent);
+}
+
+.brand__motif-dot--1 {
+  fill-opacity: 0.55;
+}
+
+.brand__motif-dot--2 {
+  fill-opacity: 0.75;
+}
+
+@media (max-width: 639px) {
+  .brand__motif {
+    display: none;
+  }
+}
