@@ -76,6 +76,10 @@ test('TC-258 motivation.today and motivation.forecast on DS-06', async ({ page }
     summarise('motivation.today (ms)', await time(page, 'motivation.today', { now }, 11), 300),
     summarise('motivation.forecast (ms)', await time(page, 'motivation.forecast', { now }, 6), 1000),
   ];
+  // Baselines on the same machine, recorded only: the deck tree that motivation.today sums, and
+  // stats.get, which reads the same cards as the forecast.
+  timings.push(summarise('baseline decks.tree (ms)', await time(page, 'decks.tree', { now }, 6), Infinity));
+  timings.push(summarise('baseline stats.get 1m (ms)', await time(page, 'stats.get', { range: '1m' }, 6), Infinity));
   for (const t of timings) report(t.name, { p50: t.p50, p95: t.p95, budget: t.budget });
   for (const t of timings) expect.soft(t.p95, t.name).toBeLessThanOrEqual(t.budget);
 });
