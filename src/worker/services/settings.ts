@@ -18,6 +18,11 @@ export type Language = (typeof LANGUAGES)[number];
 export interface AppSettings {
   theme: Theme;
   language: Language;
+  /**
+   * The motivation features of EP-12 (FR-144, D-79); on unless set to false (D-80b). settings.get
+   * always returns it; optional so that callers written before EP-12 still type-check.
+   */
+  motivation?: boolean;
 }
 
 export interface CollectionOptions {
@@ -45,7 +50,7 @@ export interface SettingsChange {
   options?: Partial<Omit<CollectionOptions, 'fsrs'>>;
 }
 
-const DEFAULT_SETTINGS: AppSettings = { theme: 'system', language: 'auto' };
+const DEFAULT_SETTINGS: AppSettings = { theme: 'system', language: 'auto', motivation: true };
 
 function refuse(field: string, message: string): never {
   throw new RecallError('VALIDATION', message, { field });
@@ -86,6 +91,7 @@ export function parseChange(params: unknown): SettingsChange {
     for (const [key, value] of Object.entries(settings)) {
       if (key === 'theme') out.theme = oneOf(value, THEMES, 'settings.theme');
       else if (key === 'language') out.language = oneOf(value, LANGUAGES, 'settings.language');
+      else if (key === 'motivation') out.motivation = booleanOf(value, 'settings.motivation');
       else refuse(`settings.${key}`, `Unknown setting: ${key}`);
     }
     change.settings = out;
@@ -115,7 +121,8 @@ function settingsOf(stored: Settings): AppSettings {
   const language = (LANGUAGES as readonly unknown[]).includes(stored.language)
     ? (stored.language as Language)
     : DEFAULT_SETTINGS.language;
-  return { theme, language };
+  const motivation = typeof stored.motivation === 'boolean' ? stored.motivation : true;
+  return { theme, language, motivation };
 }
 
 function optionsOf(config: CollectionConfig): CollectionOptions {
