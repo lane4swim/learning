@@ -3,9 +3,9 @@
 
 | | |
 |---|---|
-| **Version** | 0.33 |
+| **Version** | 0.35 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
-| **Date** | 2026-12-24 |
+| **Date** | 2026-12-31 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
 | **Approvers** | Product owner `[CONFIRMED D-28]` |
 
@@ -47,6 +47,7 @@
 | 0.23 | 2026-12-19 | Plan v1.7 refines P3; D-62 records the owner's P3 decisions: API-010 (media check) and API-024 (settings) get their shapes, API-026 `collection.wipe` is added (all `[PROPOSED]` until the P3 implementation reports confirm them); tests TC-246…TC-250 adopted; §15.4 marks IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 Ready (IU-049 now covers FR-054 Check media, IU-052 covers FR-008 storage usage) |
 | 0.24 | 2026-12-20 | D-63…D-67 confirm the interpretations of IU-038 (MathJax), IU-048 (statistics), IU-039 (FSRS optimiser), IU-049 (backups screen, Check collection, Check media) and IU-052 (settings, collection options, wipe). API-002, API-010, API-021, API-022, API-024 and API-026 get their implemented shapes and lose `[PROPOSED]`. §15.4: IU-038, IU-039, IU-048, IU-049 and IU-052 done, so step P3.1 is done | D-63…D-67, API-002, API-010, API-021, API-022, API-024, API-026, §15.4 | Implementation of the P3.1 packages (PRs #54…#58) |
 | 0.25 | 2026-12-20 | D-68: `decks.tree` and `decks.overview` report whether a deck holds cards (`hasCards`) instead of a card count, because counting every card through the `sched` index costs 1.4–1.8 s on DS-06 and kept the deck list over NFR-PERF-002 (#61). API-003 and D-39 updated | D-68, D-39, API-003 | Owner decision on PR #71 (issue #61) |
+| 0.35 | 2026-12-31 | D-79, D-80: new epic EP-12 Motivation for release 1.1 (module M14): daily goal on the brand motif, streak with rest days and pauses, session summary with "memory strengthened", deck progress, memory forecast, quiet achievements, one switch in Settings; all derived on the device, nothing new to back up except the motivation settings and unlock dates. New FR-138…FR-144, BR-072…BR-076, API-027…API-030, US-018, TC-251…TC-258, IU-053…IU-055 | §1.8, §1.13, §3.1, §3.16, US-018, ENT-Settings, API-024, API-027…API-030, SCR-001, SCR-003, SCR-009, SCR-013, SCR-015, BR-072…BR-076, §14.3, §15, Appendix A | Owner request: gamification ideas 1–6 |
 | 0.33 | 2026-12-24 | D-77: night mode for cards: all card views follow the dark theme; cards that would stay light (such as the stock note types) take the app's colours, decks with their own night CSS keep theirs. |
 | 0.32 | 2026-12-24 | D-76: note editor polish: preview shortcut `Ctrl/Cmd+Shift+P`, pressed look of the open Preview button, visible field frame and focus ring, accent-coloured checkboxes and radios. |
 | 0.31 | 2026-12-23 | D-75: visual identity, option B "Interval": icons, theme colour `#0f6b63`, accent tokens, SVG favicon, welcome illustration; replaces the D-34 placeholders. §9.4 updated. |
@@ -110,6 +111,8 @@ Self-directed learners: students (languages, medicine, law), professionals prepa
 10. Statistics: today, forecast, review counts and intervals (M10).
 11. PWA install, offline use and local backups (M11).
 12. Settings (M12).
+
+Release 1.1 adds the motivation features of M14 (EP-12, D-79): daily goal, streak, session summary, deck progress, memory forecast and achievements.
 
 ### 1.9 Explicit exclusions (Release 1)
 - **Synchronisation of any kind** (AnkiWeb, self-hosted sync server, cloud storage) — Won't `[CONFIRMED D-06]`. Data moves between devices only as backup files (FR-132, FR-133). (AnkiWeb would also be impossible: its sync protocol is not a public API and its terms do not grant third-party clients access, RISK-001.)
@@ -225,6 +228,8 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-75 | Visual identity for release 1 (owner decision, option B "Interval" of `docs/artwork/proposals/`): the icon shows three points on a rising curve, spaced further apart each time, as reviews are. Theme colour `#0f6b63` (deep teal), background `#ffffff`; accent tokens light `#0f6b63` / soft `#d6f1ec`, dark `#7fd3c4` / soft `#173d3a` (all text contrasts ≥ 4.5:1); icons 192/512, maskable 512, Apple touch 180 and an SVG favicon; a decorative welcome illustration (`alt=""`) on the welcome card. Replaces the placeholder colours of D-34. Sources stay in `docs/artwork/`. | 2026-12-23 | D-34, OQ-002, §9.4, §10.6 |
 | D-76 | Note editor polish (owner request after the release-candidate check): `Ctrl/Cmd+Shift+P` (matched by key position) shows or hides the card preview from anywhere in the Add/Edit form, as in Anki; the Preview button shows the shortcut as its hint, is listed in the shortcut reference (FR-123) and looks pressed while the preview is open. Firefox reserves the chord for a private window and does not pass it to pages, so there the button is the way. The field editors draw their frame, focus ring and error state from inside their shadow root (the D-51 host reset had hidden them). Checkboxes, radios, ranges and progress bars use the accent colour everywhere. | 2026-12-24 | FR-046, FR-067, FR-123, D-51, §10.4 |
 | D-77 | Night mode for cards (owner request): every card view (review, Add/Edit preview, note type preview) gets the `nightMode night_mode` classes when the app is dark (FR-120). A card that would stay light in night mode, judged from its computed root colours (an opaque light background, or dark text on a transparent one), gets the app's text colour on the page background through the class `recall-night-default`; this covers the stock note types (§8.7, white background and black text), whose CSS is not changed. A deck with its own night-mode colours (`.card.nightMode`, `body.nightMode`, custom properties) keeps them. | 2026-12-24 | FR-062, FR-120, §8.7, §10, BR-055, TC-092 |
+| D-79 | Motivation features, epic EP-12, release 1.1 after v1.0.0 (owner request, ideas 1–6 of the gamification proposal): a daily goal shown by the three dots of the brand motif (FR-138), a streak with earned rest days and pauses (FR-139), a session summary on the congratulations screen (FR-140), a deck progress bar (FR-141), a memory forecast (FR-142) and quiet achievements (FR-143), behind one switch (FR-144). Principles: everything is derived on the device from `dailyStats`, the revlog and the cards; no network; no points, rankings, penalties, loss or guilt messages, rewards for pressing Easy, or notifications; nothing changes cards, notes or scheduling, so Anki compatibility is unaffected; the only stored data are the motivation settings and unlock dates in `meta.settings` (they travel with backups); reduced motion respected, changes announced politely, every string in en and de | 2026-12-31 | EP-12, FR-138…FR-144, BR-072…BR-076, API-027…API-030 |
+| D-80 | Motivation defaults `[PROPOSED]`, taken so the work can start; the owner may change them before IU-053 merges: (a) a streak day is a day with at least one answer (revlog types 0–3), not "all due cards done", because only answers can be rebuilt from `dailyStats` after a restore; finishing the due cards is what the daily goal rewards; (b) the features are on by default; (c) "memory strengthened" is the interval gain of the session's cards from the revlog, which works for SM-2 and FSRS alike; (d) the forecast horizon is 30 days; (e) one rest day is earned per 7 counted days, at most 2 are banked | 2026-12-31 | FR-139, FR-140, FR-142, FR-144, BR-073…BR-075 |
 
 ---
 
@@ -291,6 +296,7 @@ None in R1. The hosting operator deploys static files only (§13).
 | M11 PWA, Offline & Backup | Install, offline, updates, backups, licence info, iOS platform support | FR-111 – FR-119, FR-127 – FR-131 |
 | M12 Settings | Preferences | FR-120 – FR-125 |
 | M13 Sync | Excluded by D-06 | FR-126 (Won't) |
+| M14 Motivation | Daily goal, streak, session summary, progress, forecast, achievements (release 1.1, D-79) | FR-138 – FR-144 |
 
 Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compact one. Must requirements that carry the most risk also get a full entry (§3.15).
 
@@ -516,6 +522,19 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 
 ---
 
+### 3.16 M14 Motivation (release 1.1, EP-12) `[CONFIRMED D-79]`
+Derived figures only (D-79); defaults per D-80. When the switch of FR-144 is off, none of these is shown, computed or recorded.
+
+| ID | Requirement | Pri | Acceptance criteria |
+|---|---|---|---|
+| FR-138 | Daily goal: the three dots of the brand motif (D-78) and a goal line above the deck tree (SCR-001) show today's learning, review and new work of the whole collection (BR-072): each dot fills with the share done; when nothing remains and something was done the line says "Done for today"; when nothing was due all day it says so without a goal. | S | TC-251, TC-256 |
+| FR-139 | Streak: the current streak in days, the best streak and the banked rest days (BR-073) are shown with the goal line and in the session summary; Settings can pause the streak (holiday) and resume it. A missed day is covered by a rest day without a message; a broken streak is shown as a fresh start, never as a loss. | S | TC-252, TC-256 |
+| FR-140 | Session summary on SCR-015: answers, time, retention of review answers and "Memory strengthened: +N days" (BR-074) for the session that just ended, plus achievements unlocked by it. | S | TC-253, TC-254, TC-256 |
+| FR-141 | Deck progress on SCR-003: a bar of new, learning, young and mature cards of the deck subtree (suspended cards counted beside it) and the number of cards that became mature in the last 7 days. | S | TC-254, TC-257 |
+| FR-142 | Memory forecast on SCR-009: how many of the scope's studied cards the user is expected to remember today and in 30 days (BR-075), with a short explanation of the estimate. | S | TC-255, TC-257 |
+| FR-143 | Quiet achievements (BR-076) on SCR-009: unlocked ones with their date, the others with their condition; no pop-ups; a newly unlocked one is named once in the session summary or announced politely. | S | TC-253, TC-254, TC-257 |
+| FR-144 | One switch, Settings › Motivation (SCR-013), default on (D-80), stored in `meta.settings` (API-024); with the streak pause of FR-139. | S | TC-254, TC-256 |
+
 ## 4. User Stories and Use Cases
 
 ### 4.1 Story map
@@ -547,6 +566,7 @@ Unless stated otherwise, every FR is `[PROPOSED]`. The format below is the compa
 | US-015 | As a learner, I want to see statistics and the forecast. | M | — | FR-105…FR-110 |
 | US-016 | As a learner, I want to import cards from a CSV/TSV file (for example Anki's "Notes in Plain Text" export or a spreadsheet), so that I don't have to type them again. | M | Notes created per column mapping | FR-022 |
 | US-017 | As a learner, I want to save a backup file and restore it on another device, so that I can switch phones without losing my progress. | M | TC-049 | FR-132, FR-133 |
+| US-018 | As a learner, I want to see calmly what I achieved today and how my memory is growing, so that I keep a daily habit without pressure. | S (R1.1) | TC-256 | FR-138…FR-144 |
 
 ### 4.3 Key use cases
 
@@ -886,7 +906,7 @@ Initial stores (developer discretion for internal structure): `settingsStore`, `
 | Entity | Purpose | Object store (§8.4) | Used by |
 |---|---|---|---|
 | ENT-Collection | Collection config: creation time, rollover hour, next position, FSRS switch, … | `meta` (key `config`) | All |
-| ENT-Settings | App preferences (theme, language, editor) | `meta` (key `settings`) | M12 |
+| ENT-Settings | App preferences (theme, language, editor; motivation switch, streak pauses and achievement unlock dates, D-79) | `meta` (key `settings`) | M12 |
 | ENT-Deck | Deck tree node | `decks` | M3, M7 |
 | ENT-DeckConfig | Options preset | `presets` | M3, M8 |
 | ENT-Notetype | Fields, templates, CSS, kind | `notetypes` | M4, M5, M6 |
@@ -1076,9 +1096,13 @@ There is no HTTP API in R1. The interfaces are (a) file formats (§8.5 backup, �
 | API-021 | `stats.get` | `{deckId?, range: 1m \| 3m \| 1y}` → `{scope: {deckId, deckIds}, range, day, today, forecast[], overdue, reviews[], heatmap[], counts, intervals[], ease[], difficulty[]}` (D-64) | FR-105…FR-110 |
 | API-022 | `fsrs.computeStates` / `fsrs.optimize` | computeStates: `{presetId?}` → progress* → `{cards, fromHistory, fromSm2, none}` (D-37); optimize: `{presetId}` → progress* → `{params[], logLoss, defaultLogLoss, currentLogLoss, reviews}`, VALIDATION `{min, reviews}` below 400 reviews (D-65) | FR-086, FR-087 |
 | API-023 | `backup.create/list/restore/download/status/markSaved` | … ; `markSaved` records a backup delivered by the export screen (D-44) | FR-117, FR-118 |
-| API-024 | `settings.get/set` | `get {}` → `{settings: {theme: system \| light \| dark, language: auto \| en \| de}, options: {rollover, learnAheadMinutes, timeboxMinutes, showIntervals, showRemaining, fsrs}}`; `set {settings?, options?}` validates partial changes and returns the same shape; `fsrs` is read-only here (switch with `presets.setFsrs`); not undoable; `rollover` 0–23, `learnAheadMinutes` and `timeboxMinutes` 0–1440 (D-67) | FR-120…FR-125 |
+| API-024 | `settings.get/set` | `get {}` → `{settings: {theme: system \| light \| dark, language: auto \| en \| de, motivation: boolean (D-79, default true)}, options: {rollover, learnAheadMinutes, timeboxMinutes, showIntervals, showRemaining, fsrs}}`; `set {settings?, options?}` validates partial changes and returns the same shape; `fsrs` is read-only here (switch with `presets.setFsrs`); not undoable; `rollover` 0–23, `learnAheadMinutes` and `timeboxMinutes` 0–1440 (D-67) | FR-120…FR-125 |
 | API-025 | `card.info` | `{cardId}` → `{card, note, deck, homeDeck?, revlog[], memoryState, retrievability, today}` (revlog newest first; memoryState and retrievability null without FSRS state; D-61) | FR-101 |
 | API-026 | `collection.wipe` | `{}` → `{}` after every `recall-*` database and every cache except the precache are deleted; writer only; the page then clears its `recall.*` localStorage and sessionStorage entries and reloads (FR-124, §8.8, D-67) | FR-124 |
+| API-027 | `motivation.today` | `{now}` → `{enabled, day, done: {learn, review, new}, remaining: {learn, review, new}, state: goal \| done \| nothingDue, streak: {current, best, restDays, paused}}` (BR-072, BR-073); `enabled: false` and nothing else when the switch is off | FR-138, FR-139 |
+| API-028 | `motivation.session` | `{deckId, since}` → `{answers, timeMs, reviewAnswers, reviewCorrect, intervalGainDays, unlocked: [{id, at}]}` for the revlog entries with `id ≥ since` of cards whose home deck is in the deck subtree (BR-074); evaluates the achievements (BR-076) | FR-140, FR-143 |
+| API-029 | `motivation.deck` / `motivation.forecast` | deck: `{deckId, now}` → `{new, learning, young, mature, suspended, maturedLast7Days}`; forecast: `{deckId?, now, days?: 30}` → `{studied, today, inDays, days}` (expected remembered cards, BR-075) | FR-141, FR-142 |
+| API-030 | `motivation.achievements` / `motivation.pause` | achievements: `{now}` → `[{id, unlockedAt \| null, progress?: {value, target}}]` (BR-076); pause: `{paused: boolean, now}` → the streak of API-027; both write `meta.settings` only in the writer tab | FR-139, FR-143 |
 
 `RenderedCard`: `{cardId, side: 'front' | 'back', html, css, bodyClasses[], audio: string[], typeAnswer?: {expected?: string, comparison?: string}, nextIntervals?: [again, hard, good, easy] (labels)}`.
 
@@ -1112,21 +1136,21 @@ Top-level navigation (desktop: left rail; mobile: bottom bar): **Decks** · **Ad
 ### 10.2 Screen inventory
 | ID | Screen | Purpose | FR |
 |---|---|---|---|
-| SCR-001 | Deck list | Tree with counts; create deck; import entry | FR-025…FR-028 |
+| SCR-001 | Deck list | Tree with counts; create deck; import entry; daily goal and streak (R1.1) | FR-025…FR-028, FR-138, FR-139 |
 | SCR-002 | Add / Edit note | Note type, deck, field editors, tags, preview | FR-045…FR-053, FR-067 |
-| SCR-003 | Deck overview | Counts, description, Study now, options | FR-032, FR-033 |
+| SCR-003 | Deck overview | Counts, description, Study now, options; deck progress (R1.1) | FR-032, FR-033, FR-141 |
 | SCR-004 | Review | Card view, reveal, rating buttons, menu (edit, bury, suspend, flag, info, undo) | FR-068…FR-082 |
 | SCR-005 | Browser | Search bar, sidebar, virtual table, editor pane, bulk actions | FR-096…FR-104 |
 | SCR-006 | Note types | List, add/clone, fields dialog | FR-035…FR-038 |
 | SCR-007 | Template editor | Front/back/CSS tabs, live preview, template list | FR-039…FR-042 |
 | SCR-008 | Deck options | Preset selector and sections: daily limits, new cards, lapses, display order, FSRS, burying, audio, timer, advanced | FR-029…FR-031, FR-084…FR-087 |
-| SCR-009 | Statistics | Deck/collection scope; today, forecast, reviews, intervals, card counts | FR-105…FR-110 |
+| SCR-009 | Statistics | Deck/collection scope; today, forecast, reviews, intervals, card counts; memory forecast and achievements (R1.1) | FR-105…FR-110, FR-142, FR-143 |
 | SCR-010 | Import | File drop/picker; backup: contents and restore confirmation; CSV/TSV: preview and column mapping | FR-017, FR-018, FR-022, FR-024, FR-133 |
 | SCR-011 | Import report | Counts, warnings, links to the imported cards | FR-017 |
 | SCR-012 | Export | Backup file (with/without media) or TSV notes (scope, columns, HTML) | FR-023, FR-130, FR-132 |
-| SCR-013 | Settings | Appearance, review, editor, storage, danger zone | FR-120…FR-125, FR-007, FR-008 |
+| SCR-013 | Settings | Appearance, review, editor, storage, danger zone; motivation (R1.1) | FR-120…FR-125, FR-007, FR-008, FR-144 |
 | SCR-014 | Backups | List, create, restore, download | FR-117, FR-118 |
-| SCR-015 | Congratulations | Done for today; next due | FR-079 |
+| SCR-015 | Congratulations | Done for today; next due; session summary (R1.1) | FR-079, FR-140 |
 | SCR-016 | Card info | History, state, memory state; a dialog of the Browser, no route (D-53) | FR-101 |
 | SCR-017 | Help | Usage help; a placeholder until OQ-022 is answered (D-32) | — |
 | SCR-018 | About | Licence, copyright and attribution notices, third-party licences, source link of the running build | FR-127 |
@@ -1278,6 +1302,11 @@ Notation: `steps` = `new.delays` (learning) or `lapse.delays` (relearning), in m
 #### 11.2.8 Search and statistics on IndexedDB (ADR-012)
 - **BR-070 Search execution.** 1. Parse the query into an AST (FR-097). 2. Pick the most selective index-backed condition among `deck:` (`cards.sched` prefix over the deck and its subdecks), `tag:` (`notes.tags`), `note:` (`notes.mid`), `is:`/`prop:due` (`cards.queueDue`), `flag:` (`cards.flags`), `nid:`/`cid:` (keys); with none, scan the primary store in key order. 3. Evaluate the full AST in JavaScript on each candidate. Text conditions use `Note.searchText` = the HTML-stripped (BR-053), NFC-normalised, lower-cased fields joined by `\u001f`, computed when a note is written. 4. Stream results: return the first page as soon as it is full, then keep counting in the background and send the total. 5. Sorting by a non-indexed column requires the full candidate set; it is collected as ids plus sort keys only.
 - **BR-071 Daily aggregates.** Each answer increments `dailyStats[today, did]` in the same transaction (count, time, type, again, young/mature correct, introduced; a card is mature when its interval before the answer is ≥ 21 days `[PROPOSED]`). Undo applies the inverse. After a restore, CSV import of history (not in R1) or "Check collection", the aggregates are rebuilt from the revlog. The "Today" panel, reviews per day, calendar heatmap and true retention read the aggregates; the forecast and the interval/ease distributions read the `cards` store through its indexes.
+- **BR-072 Daily goal.** `today` is the BR-010 day. Done today, summed over every deck's `dailyStats[today, did]`: learn = `byType[0] + byType[2]`, review = `byType[1] + byType[3]`, new = `introduced`. Remaining: the learning, review and new counts of the top-level decks of the deck tree at `now`, with their daily limits (as SCR-001 shows them). Each dot's share is `done / (done + remaining)`, 1 when both are 0. State: `done` when every remaining count is 0 and something was done; `nothingDue` when everything is 0; `goal` otherwise. Nothing is stored.
+- **BR-073 Streak.** A day *counts* when the sum over decks of `dailyStats[day].count − byType[4]` is > 0 (D-80a). Days inside a pause (`meta.settings.motivationPauses: [{from, to?}]` in day numbers; `to` open while paused) are skipped: they neither count, break nor earn. Walking forward through the days from the first counted day: a counted day adds 1 to the run; every 7th counted day of a run earns a rest day, at most 2 banked (D-80e); a day that does not count uses a banked rest day if there is one (the run keeps its length) and otherwise ends the run (the bank is emptied). Today never ends a run: if it does not count yet, the current streak is the run up to yesterday. `best` is the longest run so far. Pure function of the counted days, the pauses and today.
+- **BR-074 Session summary.** Entries: the revlog entries with `id ≥ since` whose card's home deck (`odid \|\| did`) is in the deck subtree; manual entries (types 4, 5) are skipped. `answers` = their number, `timeMs` = the sum of `time`; `reviewAnswers` = entries of type 1, `reviewCorrect` = those with ease > 1 (the summary shows retention only from 5 review answers). Interval gain per card = `max(0, last.ivl − max(0, first.lastIvl))` over the card's first and last entry of the session, counted only when `last.ivl > 0` (negative intervals are learning steps in seconds); `intervalGainDays` = the sum. Undone answers are gone from the revlog, so they do not count.
+- **BR-075 Memory forecast.** Cards of the scope with `queue ≠ 0` and `queue ≠ −1` (not new, not suspended) are *studied*. For each, the retrievability after `t` days: with an FSRS memory state `R = (1 + F·t/S)^C` with `S = fsrs.s`, `C = −w[20]` of the card's preset (0.5 when absent) and `F = 0.9^(1/C) − 1`; without one, `S = max(ivl, 1)` and `C = −0.5`. `t` = days since the last review (`today − (due − ivl)` for review cards, 0 for learning cards, never negative) plus the horizon. Expected remembered = round(Σ R) for horizon 0 (`today`) and `days` (default 30, D-80d). One pass over the scope's cards; no revlog read.
+- **BR-076 Achievements.** Ids and conditions: `firstMature` (≥ 1 mature card: type 2 with ivl ≥ 21), `mature100`, `mature1000` (≥ 100 / ≥ 1000 mature cards, suspended excluded), `streak7`, `streak30` (best streak ≥ 7 / ≥ 30, BR-073), `firstImport` (a successful `import.run`), `firstBackupFile` (a backup file delivered, `backup.markSaved`). Evaluated by API-028 and API-030 and after `import.run` and `backup.markSaved` (an after-call hook, D-44); an unlock is stored once as `meta.settings.achievements[id] = epoch ms` and never removed, also when its condition stops holding. Only the writer tab writes; with the switch off nothing is evaluated or written.
 
 ### 11.3 Undo
 Every user command produces an inverse operation set (row snapshots before the change) stored in the `undo` store within the same transaction. Undo applies the inverse in one transaction and deletes the inserted revlog/notes/cards. The stack is limited to 30 entries and cleared on import, on note type structure changes, and on restore `[PROPOSED]`.
@@ -1426,6 +1455,14 @@ flowchart LR
 | TC-097 | Stroke-order component: correct stroke sequence, next/previous/replay, keyboard and touch *(later release)* | FR-137 | E2E |
 | TC-100 | Search syntax table: query → expected card ids on DS-02 | FR-097 | Spec scenario |
 | TC-101…TC-250 | Package tests of the implementation plan (catalogue in `docs/implementation-plan.md` §6.2, adopted as spec test cases; titles and levels as in the current plan version, e.g. TC-125 is E2E since plan v1.2) | per package | per package |
+| TC-251 | Daily goal: done and remaining per queue, shares, the three states (BR-072) on fixed aggregates and deck counts | FR-138, BR-072 | Unit |
+| TC-252 | Streak: runs, rest days earned every 7th day and capped at 2, rest day use, run end, today not breaking, pauses skipped, best (BR-073); property test against a day-by-day simulation | FR-139, BR-073 | Unit |
+| TC-253 | Session summary and achievements: interval gain per card, retention, manual entries skipped; achievement conditions and once-only unlocks (BR-074, BR-076) | FR-140, FR-143, BR-074, BR-076 | Unit |
+| TC-254 | motivation.* RPC on a seeded collection: today, session, deck, achievements and pause give the expected figures; unlocks written once to `meta.settings` and only in the writer tab; switch off → nothing evaluated or written; after-call hook on import.run and backup.markSaved | FR-138…FR-144, API-027…API-030 | Integration |
+| TC-255 | Memory forecast: retrievability equal to the FSRS-6 curve for cards with a memory state and to the fallback for SM-2 cards; suspended and new cards excluded; no revlog read (BR-075) | FR-142, BR-075 | Unit / Integration |
+| TC-256 | Journey: study a deck to the end; the header dots and the goal line fill, the summary shows answers and memory strengthened, the streak counts; Settings switch off hides everything; pause and resume | US-018, FR-138…FR-140, FR-144 | E2E |
+| TC-257 | Deck progress, memory forecast and achievements panels render with text alternatives; axe clean in light and dark; reduced motion has no animation | FR-141…FR-143, NFR-A11Y | E2E |
+| TC-258 | Performance: motivation.today ≤ 300 ms and motivation.forecast ≤ 1 s for DS-06 (100k cards) on the reference machine; the motivation code is not in the initial bundle beyond the goal line | NFR-PERF-005 | Perf |
 
 ---
 
@@ -1440,11 +1477,12 @@ The detailed plan is `docs/implementation-plan.md` v1.0 with `docs/plan.json` (v
 | P1 Study MVP | Import CSV, study, back up and restore | IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-032, IU-034, IU-035, IU-037, IU-040 | TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063 and the study journey green |
 | P2 Authoring | Notes, note types, deck options, browser | IU-041…IU-047 | US-003, US-006, US-008…US-012 accepted |
 | P3 Release 1 | Statistics, backups UI, settings, verification | IU-038, IU-039, IU-048…IU-052 | All Must TCs green on C-04 browsers; real-device checklist; v1.0.0 tagged |
+| R1.1 Motivation | Daily goal, streak, session summary, progress, forecast, achievements (EP-12, D-79) | IU-053…IU-055 | TC-251…TC-258 green; US-018 accepted by the owner |
 | R2 / later | Stroke order (IU-036), Anki packages (EP-11, IU-011), image occlusion | — | `[DEFERRED D-14]`; after release 1 (D-18) |
 **Implementation model** `[CONFIRMED D-24]`: AI coding agents (Claude Code) implement one work package (IU) per session on its own branch and open a pull request; the product owner reviews and merges. Each IU therefore gets an implementation prompt (pattern in §15.6), generated against the current spec version. No target date was set, so timelines are not estimated.
 
 ### 15.2 Epics
-EP-01 Platform & PWA shell · EP-02 Storage & data model (IndexedDB) · EP-03 CSV/TSV & JSON backups · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup UI, settings, hardening · EP-10 Sync *(withdrawn, D-06)* · EP-11 Anki package import/export `[DEFERRED D-14]` (FR-010…FR-016, FR-019…FR-021, FR-034, FR-065, BO-01, BO-02; Appendix F).
+EP-01 Platform & PWA shell · EP-02 Storage & data model (IndexedDB) · EP-03 CSV/TSV & JSON backups · EP-04 Template rendering · EP-05 Scheduling & study · EP-06 Notes, note types & media · EP-07 Browser & search · EP-08 Statistics · EP-09 Backup UI, settings, hardening · EP-10 Sync *(withdrawn, D-06)* · EP-11 Anki package import/export `[DEFERRED D-14]` (FR-010…FR-016, FR-019…FR-021, FR-034, FR-065, BO-01, BO-02; Appendix F). · EP-12 Motivation (release 1.1, D-79)
 
 ### 15.3 Critical path
 IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051 (size-weighted, from the plan validator). The scheduler chain IU-021 → IU-023 → IU-024 → IU-025 → IU-022 is the longest stretch of P1.
@@ -1495,6 +1533,9 @@ IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-
 | IU-050 | Release 1 verification: journeys, performance, privacy, accessibility | P3 | — | IU-022, IU-032, IU-038, IU-039, IU-044, IU-045, IU-047, IU-048, IU-049, IU-052 | Ready |
 | IU-051 | Release 1 readiness: real devices, name, tag deploy | P3 | — | IU-050 | Blocked |
 | IU-052 | Settings screen, collection options and wipe | P3 | FR-120, FR-121, FR-122, FR-124, FR-007 | IU-033, IU-006 | Done (PR #58) |
+| IU-053 | Motivation core: rules and motivation.* service | R1.1 | FR-138…FR-144 (logic), BR-072…BR-076 | IU-035, IU-048, IU-052 | Ready |
+| IU-054 | Daily goal, streak and session summary UI | R1.1 | FR-138, FR-139, FR-140, FR-144 | IU-053, D-78 (PR #92) | Ready |
+| IU-055 | Deck progress, memory forecast and achievements UI | R1.1 | FR-141, FR-142, FR-143 | IU-053, IU-054 | Ready |
 
 IU numbers are stable; v0.10 split the earlier IU-001, IU-012, IU-022 and IU-031 and added new numbers instead of renumbering.
 
@@ -1629,6 +1670,7 @@ SRS spaced repetition system · PWA progressive web app · SPA single-page app �
 | BO-04 | FR-083…FR-093 | US-005, US-012 | SCR-004, API-011/012 | Card, Revlog, DeckConfig | TC-020…TC-034 | IU-020…IU-023 |
 | BO-05 | FR-070 | US-005 | API-012 | Card | TC-080 | IU-021, IU-022 |
 | BO-06 | FR-117, FR-118, FR-132, FR-133 | US-014, US-017 | SCR-010/012/014, API-018…020/023 | all | TC-041, TC-049, TC-051…TC-053 | IU-012 |
+| — (R1.1, D-79) | FR-138…FR-144 | US-018 | SCR-001/003/009/013/015, API-027…API-030 | ENT-Settings | TC-251…TC-258 | IU-053…IU-055 |
 
 ## Appendix B — ADR log
 ADR-001…ADR-012 (§7.11). Written out in full: ADR-002, ADR-006, ADR-008, ADR-010, ADR-011, ADR-012. Withdrawn: ADR-005, ADR-009 (v0.6).

@@ -1,8 +1,8 @@
 {
   "project": "Rekal",
-  "planVersion": "1.16",
-  "specVersion": "0.31",
-  "date": "2026-12-23",
+  "planVersion": "1.17",
+  "specVersion": "0.35",
+  "date": "2026-12-31",
   "mustRequirements": [
     "FR-001",
     "FR-002",
@@ -6547,6 +6547,409 @@
         "src/ui/i18n/{en,de}/*.json (the product name and the backup extension)",
         "vitest.config.ts (include tests/ci/)"
       ]
+    },
+    {
+      "id": "IU-053",
+      "title": "Motivation core: rules and motivation.* service",
+      "status": "Ready",
+      "release": "R1.1",
+      "phase": "R1.1",
+      "epic": "EP-12",
+      "size": "L",
+      "objective": "Pure rules for the daily goal, streak, session summary, memory forecast and achievements (BR-072…BR-076) and the worker methods motivation.today, motivation.session, motivation.deck, motivation.forecast, motivation.achievements and motivation.pause (API-027…API-030), with the motivation switch in the app settings; everything derived from dailyStats, the revlog and the cards, unlocks and pauses stored in meta.settings.",
+      "requirements": [
+        "FR-138",
+        "FR-139",
+        "FR-140",
+        "FR-141",
+        "FR-142",
+        "FR-143",
+        "FR-144"
+      ],
+      "trace": [
+        "BR-072",
+        "BR-073",
+        "BR-074",
+        "BR-075",
+        "BR-076",
+        "API-024",
+        "API-027",
+        "API-028",
+        "API-029",
+        "API-030",
+        "D-79",
+        "D-80",
+        "NFR-PERF-005"
+      ],
+      "tests": [
+        {
+          "id": "TC-251",
+          "level": "unit",
+          "title": "Daily goal: done and remaining per queue, shares, the three states on fixed aggregates and deck counts (BR-072)",
+          "redReason": "src/domain/motivation/goal.ts missing"
+        },
+        {
+          "id": "TC-252",
+          "level": "unit",
+          "title": "Streak: runs, rest days every 7th counted day capped at 2, rest-day use, run end, today not breaking, pauses skipped, best; property test against a day-by-day simulation (BR-073)",
+          "redReason": "src/domain/motivation/streak.ts missing"
+        },
+        {
+          "id": "TC-253",
+          "level": "unit",
+          "title": "Session summary (interval gain per card, retention, manual entries skipped) and achievement conditions with once-only unlocks (BR-074, BR-076)",
+          "redReason": "summary.ts and achievements.ts missing"
+        },
+        {
+          "id": "TC-255",
+          "level": "unit",
+          "title": "Memory forecast: retrievability equal to the FSRS-6 curve (same formula as the queue's retrievability order) for cards with a memory state and to the fallback for SM-2 cards; new and suspended cards excluded (BR-075)",
+          "redReason": "src/domain/motivation/forecast.ts missing"
+        },
+        {
+          "id": "TC-254",
+          "level": "integration",
+          "title": "motivation.* on a seeded collection: today, session, deck, forecast, achievements and pause give the expected figures; forecast reads no revlog; unlocks written once to meta.settings and only in the writer tab; switch off → nothing evaluated or written; the after-call hook unlocks firstImport after import.run and firstBackupFile after backup.markSaved; settings.get/set carry `motivation`",
+          "redReason": "motivation methods not registered"
+        },
+        {
+          "id": "TC-258",
+          "level": "perf",
+          "title": "motivation.today ≤ 300 ms and motivation.forecast ≤ 1 s for DS-06 (100k cards) on the reference machine",
+          "redReason": "methods missing"
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "AC-IU-053-1",
+          "given": "fixed aggregates, deck counts, day sets with pauses and session revlogs",
+          "when": "the pure rules run",
+          "then": "goal shares and states, streak, best and rest days, interval gain, retention and achievement conditions equal the hand-computed values of BR-072…BR-074 and BR-076",
+          "tests": [
+            "TC-251",
+            "TC-252",
+            "TC-253"
+          ],
+          "refs": [
+            "FR-138",
+            "FR-139",
+            "FR-140",
+            "FR-143"
+          ]
+        },
+        {
+          "id": "AC-IU-053-2",
+          "given": "cards with and without an FSRS memory state",
+          "when": "the forecast is computed for today and 30 days",
+          "then": "each retrievability follows BR-075 and the expected count is their rounded sum without new or suspended cards",
+          "tests": [
+            "TC-255",
+            "TC-254"
+          ],
+          "refs": [
+            "FR-142",
+            "BR-075"
+          ]
+        },
+        {
+          "id": "AC-IU-053-3",
+          "given": "a seeded collection in the writer tab and in a read-only tab",
+          "when": "the motivation methods, import.run and backup.markSaved run with the switch on and off",
+          "then": "the results match API-027…API-030, unlocks are stored once in meta.settings by the writer only, and with the switch off nothing is evaluated or written",
+          "tests": [
+            "TC-254"
+          ],
+          "refs": [
+            "FR-141",
+            "FR-143",
+            "FR-144",
+            "API-024"
+          ]
+        },
+        {
+          "id": "AC-IU-053-4",
+          "given": "DS-06",
+          "when": "motivation.today and motivation.forecast run",
+          "then": "they stay within 300 ms and 1 s",
+          "tests": [
+            "TC-258"
+          ],
+          "refs": [
+            "NFR-PERF-005"
+          ]
+        }
+      ],
+      "implementationSteps": [
+        "src/domain/motivation/: goal.ts (`dailyGoal(todayStats, remaining)` → done, remaining, shares, state), streak.ts (`streak(countedDays: number[], pauses, today)` → {current, best, restDays, paused}), summary.ts (`sessionSummary(entries)`), forecast.ts (`retrievability(card, preset?, today, horizon)`, `expectedRemembered(cards, presets, today, days)`), achievements.ts (ids, conditions, `newUnlocks(state, stored, now)`). Pure, time passed in, unit tests next to each file.",
+        "src/worker/services/motivation.ts: today reads dailyStats for today through the `day` index and the top-level counts from the deck tree service (loadDeckTree at `now`); the streak reads the counted days from dailyStats (keys or a cursor over the `day` index, summed per day); session reads revlog by id ≥ since and the entries' cards; deck and forecast use one cursor pass over the scope's cards (home deck `odid || did`), deck's maturedLast7Days reads the last 7 days of revlog (lastIvl < 21 ≤ ivl); achievements evaluates BR-076 and writes new unlocks with one runCommand over `meta`. Reads through createReader; writes only in the writer tab.",
+        "Self-registering after-call hook (registerAfterCallHook, D-44) for `import.run` and `backup.markSaved`: unlock firstImport and firstBackupFile (backupStatus().lastSaved). No per-answer work.",
+        "src/worker/rpc/methods/motivation.ts: the six methods with parameter validation (VALIDATION, NOT_FOUND for unknown decks).",
+        "src/worker/services/settings.ts (shared): `motivation: boolean` in AppSettings, default true, validated in parseChange; `motivationPauses` and `achievements` are kept as unknown keys by settings.set (D-67) and written only by the motivation service.",
+        "Perf test tests/perf/motivation/ on DS-06 as tests/perf/search/ does."
+      ],
+      "writeSet": [
+        "src/domain/motivation/",
+        "src/worker/services/motivation.ts",
+        "src/worker/rpc/methods/motivation.ts",
+        "tests/integration/motivation/",
+        "tests/perf/motivation/"
+      ],
+      "sharedFiles": [
+        "src/worker/services/settings.ts (motivation flag in AppSettings)",
+        "src/worker/services/settings.test.ts or tests/integration/settings/ (the flag)"
+      ],
+      "mustNotChange": [
+        "src/domain/stats/ and src/worker/services/stats.ts, statsRebuild.ts (IU-035, IU-048)",
+        "src/worker/services/study.ts and src/domain/scheduler/ (no work per answer; scheduling untouched)",
+        "the store schema and indexes (src/worker/store/migrations/)",
+        "src/worker/services/autoBackup.ts (read backupStatus only)",
+        "card and note records (D-79)"
+      ],
+      "dependsOn": [
+        {
+          "id": "IU-035",
+          "type": "hard"
+        },
+        {
+          "id": "IU-048",
+          "type": "hard"
+        },
+        {
+          "id": "IU-052",
+          "type": "hard"
+        }
+      ],
+      "fixedDecisions": [
+        "Derived figures only; no new store, index or card field (D-79).",
+        "Defaults of D-80 (streak day = at least one answer; on by default; interval gain; 30 days; rest day per 7 counted days, at most 2).",
+        "Unlocks are written once and never removed (BR-076).",
+        "No network, no timers in the worker; time is passed in (src/domain purity)."
+      ],
+      "developerDiscretion": [
+        "Internal function signatures",
+        "How counted days are read (cursor or keys) within TC-258",
+        "Whether today's and the streak's results are cached per day in the worker"
+      ],
+      "completionCriterion": "DoD-default.",
+      "openItems": [
+        {
+          "id": "D-80",
+          "blocking": false
+        }
+      ]
+    },
+    {
+      "id": "IU-054",
+      "title": "Daily goal, streak and session summary UI",
+      "status": "Ready",
+      "release": "R1.1",
+      "phase": "R1.1",
+      "epic": "EP-12",
+      "size": "M",
+      "objective": "The three dots of the brand motif and a goal line on the deck list show today's progress and the streak; the congratulations screen shows the session summary; Settings › Motivation switches everything off and pauses the streak.",
+      "requirements": [
+        "FR-138",
+        "FR-139",
+        "FR-140",
+        "FR-144"
+      ],
+      "trace": [
+        "US-018",
+        "SCR-001",
+        "SCR-013",
+        "SCR-015",
+        "API-027",
+        "API-028",
+        "API-030",
+        "D-78",
+        "D-79",
+        "NFR-A11Y"
+      ],
+      "tests": [
+        {
+          "id": "TC-256",
+          "level": "e2e",
+          "title": "Journey: study a deck to the end; the header dots and the goal line fill, the summary shows answers and memory strengthened, the streak counts; Settings switch off hides everything; pause and resume; axe clean, reduced motion without animation",
+          "redReason": "goal line, summary and settings section missing"
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "AC-IU-054-1",
+          "given": "a collection with due cards",
+          "when": "the user studies until nothing is left",
+          "then": "the dots and the goal line move to Done for today and the summary shows answers, time and memory strengthened, announced politely",
+          "tests": [
+            "TC-256"
+          ],
+          "refs": [
+            "FR-138",
+            "FR-140"
+          ]
+        },
+        {
+          "id": "AC-IU-054-2",
+          "given": "Settings › Motivation",
+          "when": "the switch is turned off, or the streak is paused and resumed",
+          "then": "no motivation element is shown anywhere, or the streak shows paused and continues afterwards",
+          "tests": [
+            "TC-256"
+          ],
+          "refs": [
+            "FR-139",
+            "FR-144"
+          ]
+        }
+      ],
+      "implementationSteps": [
+        "src/ui/state/motivationStore.ts: read-only signals for today (API-027), refreshed after a study session ends, on day rollover and on settings change; actions pause/resume.",
+        "src/ui/components/motivation/: GoalLine (dots, text, streak, rest days) for SCR-001; the dot shares for the header motif.",
+        "BrandHeader (shared, D-78): IntervalMotif takes optional shares and fills each dot (CSS only; the motif stays aria-hidden; the goal line carries the text).",
+        "src/ui/views/congrats/: Summary from motivation.session with `since` = the session start the study screen passes; retention only from 5 review answers; newly unlocked achievements named once.",
+        "src/ui/views/settings/Motivation.tsx: switch and pause, mounted by SettingsScreen.",
+        "Strings in src/ui/i18n/{en,de}/motivation.json; aria-live polite for the summary; prefers-reduced-motion disables the fill transition."
+      ],
+      "writeSet": [
+        "src/ui/state/motivationStore.ts",
+        "src/ui/state/motivationStore.test.ts",
+        "src/ui/components/motivation/",
+        "src/ui/views/congrats/",
+        "src/ui/views/settings/Motivation.tsx",
+        "src/ui/views/settings/Motivation.test.tsx",
+        "src/ui/i18n/en/motivation.json",
+        "src/ui/i18n/de/motivation.json",
+        "tests/e2e/motivation/journey.spec.ts"
+      ],
+      "sharedFiles": [
+        "src/ui/components/brand/BrandHeader.tsx and brand.css (dot shares; D-78, PR #92)",
+        "src/ui/views/decks/index.tsx (mount GoalLine)",
+        "src/ui/views/settings/SettingsScreen.tsx (mount the section)",
+        "src/ui/views/study/StudyScreen.tsx (pass the session start to Congrats)",
+        "src/ui/state/settingsStore.ts (motivation flag)"
+      ],
+      "mustNotChange": [
+        "src/worker/ (IU-053 owns the methods)",
+        "src/ui/views/stats/ and src/ui/views/deck/ (IU-055)",
+        "the deck tree's counts and layout beyond the goal line"
+      ],
+      "dependsOn": [
+        {
+          "id": "IU-053",
+          "type": "hard"
+        }
+      ],
+      "fixedDecisions": [
+        "No points, sounds, confetti, loss messages or notifications (D-79).",
+        "The motif stays decorative; text alternatives live in the goal line.",
+        "Signals only (ADR-010)."
+      ],
+      "developerDiscretion": [
+        "Wording within the strings",
+        "Goal line layout within the design tokens"
+      ],
+      "completionCriterion": "DoD-default.",
+      "openItems": []
+    },
+    {
+      "id": "IU-055",
+      "title": "Deck progress, memory forecast and achievements UI",
+      "status": "Ready",
+      "release": "R1.1",
+      "phase": "R1.1",
+      "epic": "EP-12",
+      "size": "M",
+      "objective": "The deck overview shows the deck's progress bar and the cards matured in the last 7 days; the statistics screen gets a memory forecast panel and a quiet achievements panel.",
+      "requirements": [
+        "FR-141",
+        "FR-142",
+        "FR-143"
+      ],
+      "trace": [
+        "SCR-003",
+        "SCR-009",
+        "API-029",
+        "API-030",
+        "BR-075",
+        "BR-076",
+        "NFR-A11Y",
+        "NFR-PERF-005"
+      ],
+      "tests": [
+        {
+          "id": "TC-257",
+          "level": "e2e",
+          "title": "Deck progress, memory forecast and achievements panels render with text alternatives for DS-02; scope changes update the forecast; axe clean in light and dark; reduced motion without animation; nothing shown with the switch off",
+          "redReason": "panels missing"
+        }
+      ],
+      "acceptanceCriteria": [
+        {
+          "id": "AC-IU-055-1",
+          "given": "a deck with new, learning, young and mature cards",
+          "when": "its overview opens",
+          "then": "the progress bar and its text alternative show the four counts, suspended cards and the cards matured in 7 days",
+          "tests": [
+            "TC-257"
+          ],
+          "refs": [
+            "FR-141"
+          ]
+        },
+        {
+          "id": "AC-IU-055-2",
+          "given": "the statistics screen",
+          "when": "it opens for the collection and for a deck",
+          "then": "the forecast panel shows the expected remembered cards today and in 30 days and the achievements panel lists unlocked ones with dates and the others with their conditions",
+          "tests": [
+            "TC-257"
+          ],
+          "refs": [
+            "FR-142",
+            "FR-143"
+          ]
+        }
+      ],
+      "implementationSteps": [
+        "src/ui/views/deck/progress/: DeckProgress (stacked bar as own SVG or CSS, a visually hidden table), mounted in the deck overview.",
+        "src/ui/views/stats/motivation/: ForecastPanel and AchievementsPanel, mounted by StatsScreen in the lazily loaded chunk.",
+        "Strings in src/ui/i18n/{en,de}/achievements.json (achievement names and conditions, panel texts)."
+      ],
+      "writeSet": [
+        "src/ui/views/deck/progress/",
+        "src/ui/views/stats/motivation/",
+        "src/ui/i18n/en/achievements.json",
+        "src/ui/i18n/de/achievements.json",
+        "tests/e2e/motivation/panels.spec.ts"
+      ],
+      "sharedFiles": [
+        "src/ui/views/deck/index.tsx (mount DeckProgress)",
+        "src/ui/views/stats/StatsScreen.tsx (mount the two panels)"
+      ],
+      "mustNotChange": [
+        "src/worker/ (IU-053)",
+        "stats.get and its panels (IU-048)",
+        "src/ui/components/motivation/ and src/ui/state/motivationStore.ts (IU-054; read the store's enabled flag only)"
+      ],
+      "dependsOn": [
+        {
+          "id": "IU-053",
+          "type": "hard"
+        },
+        {
+          "id": "IU-054",
+          "type": "hard"
+        }
+      ],
+      "fixedDecisions": [
+        "Quiet: no pop-ups or toasts for achievements (FR-143).",
+        "Charts without a new dependency (as IU-048)."
+      ],
+      "developerDiscretion": [
+        "Bar colours within the tokens (new → mature from soft to accent)",
+        "Panel order on SCR-009"
+      ],
+      "completionCriterion": "DoD-default.",
+      "openItems": []
     },
     {
       "id": "IU-036",
