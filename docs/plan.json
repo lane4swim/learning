@@ -6579,7 +6579,8 @@
         "API-030",
         "D-79",
         "D-80",
-        "NFR-PERF-005"
+        "NFR-PERF-005",
+        "D-81"
       ],
       "tests": [
         {
@@ -6615,7 +6616,7 @@
         {
           "id": "TC-258",
           "level": "perf",
-          "title": "motivation.today ≤ 300 ms and motivation.forecast ≤ 1 s for DS-06 (100k cards) on the reference machine",
+          "title": "motivation.today ≤ the deck list's `decks.tree` time on the same machine + 100 ms, and motivation.forecast ≤ 2 s, for DS-06 (200k cards, 2M revlog) (D-81)",
           "redReason": "methods missing"
         }
       ],
@@ -6670,7 +6671,7 @@
           "id": "AC-IU-053-4",
           "given": "DS-06",
           "when": "motivation.today and motivation.forecast run",
-          "then": "they stay within 300 ms and 1 s",
+          "then": "motivation.today stays within the deck list's time + 100 ms and motivation.forecast within 2 s (D-81)",
           "tests": [
             "TC-258"
           ],
@@ -6731,12 +6732,7 @@
         "Whether today's and the streak's results are cached per day in the worker"
       ],
       "completionCriterion": "DoD-default.",
-      "openItems": [
-        {
-          "id": "D-80",
-          "blocking": false
-        }
-      ]
+      "openItems": []
     },
     {
       "id": "IU-054",
