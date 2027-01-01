@@ -27,13 +27,16 @@ export function GoalLine({ store }: { store: MotivationStore }) {
             ? t('motivation.goal.nothingDue')
             : t('motivation.goal.progress', { done, total })}
       </span>
-      {streak.paused ? (
-        <span class="goal-line__streak">{t('motivation.streak.paused')}</span>
-      ) : streak.current > 0 ? (
+      {streak.current > 0 ? (
         <span class="goal-line__streak">
           {t('motivation.streak.current', { days: streak.current })}
-          {streak.restDays > 0 && <> · {t('motivation.streak.restDays', { count: streak.restDays })}</>}
+          {streak.paused && <> · {t('motivation.streak.paused')}</>}
+          {!streak.paused && streak.restDays > 0 && (
+            <> · {t('motivation.streak.restDays', { count: streak.restDays })}</>
+          )}
         </span>
+      ) : streak.paused ? (
+        <span class="goal-line__streak">{t('motivation.streak.paused')}</span>
       ) : streak.best > 0 ? (
         <span class="goal-line__streak">{t('motivation.streak.fresh', { days: streak.best })}</span>
       ) : null}

@@ -33,7 +33,6 @@ export function Motivation({
     if (enabled) void store.refresh(rpc);
   }, [rpc, store, enabled]);
   const streak = store.today.value?.streak;
-  // A pause asked for today may start tomorrow (BR-073); the store reports `paused` from then on.
   const pausing = busy.value;
 
   return (

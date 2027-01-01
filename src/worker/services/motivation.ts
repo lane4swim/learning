@@ -351,11 +351,8 @@ export async function motivationPause(ctx: MethodContext, paused: boolean, nowMs
   const reader = createReader(db);
   const config = await readConfig(reader);
   const day = today(config, nowMs, currentEnv());
-  // A day that already counts stays in the streak: the pause then starts tomorrow.
-  const studiedToday = (await reader.getAllFromIndex('dailyStats', 'day', IDBKeyRange.only(day))).some(
-    (r) => r.count > 0,
-  );
-  const start = studiedToday ? day + 1 : day;
+  // A pause starts today; today's answers still count (D-82).
+  const start = day;
   const state = await runCommand(db, ['meta'], ctx.services.lock, async (tx) => {
     const repo = createRepo(tx);
     const current = stateOf(await repo.get('meta', 'settings'));

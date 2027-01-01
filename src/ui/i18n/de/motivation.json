@@ -25,5 +25,5 @@
   "settings.hint": "Wird auf diesem Gerät aus Ihren Wiederholungen berechnet. Nichts wird gesendet.",
   "settings.pause": "Serie pausieren",
   "settings.resume": "Serie fortsetzen",
-  "settings.pauseHint": "Für den Urlaub: Pausierte Tage zählen nicht und unterbrechen die Serie nicht. Eine Pause nach dem Lernen heute beginnt morgen."
+  "settings.pauseHint": "Für den Urlaub: Tage ohne Lernen zählen nicht und unterbrechen die Serie nicht. Tage, an denen Sie lernen, zählen weiter."
 }

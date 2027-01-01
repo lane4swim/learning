@@ -306,18 +306,18 @@ describe('TC-254 motivation.achievements (API-030, BR-076)', () => {
 });
 
 describe('TC-254 motivation.pause (API-030, BR-073)', () => {
-  it('pauses from tomorrow when today already counts, resumes, and stores day numbers', async () => {
+  it('pauses from today, keeps the studied day, resumes, and stores day numbers (D-82)', async () => {
     const paused = await call<Today['streak']>('motivation.pause', { paused: true, now: NOW });
-    expect(paused).toMatchObject({ current: 7, paused: false });
-    expect((await storedSettings()).motivationPauses).toEqual([{ from: today + 1 }]);
+    expect(paused).toMatchObject({ current: 7, paused: true });
+    expect((await storedSettings()).motivationPauses).toEqual([{ from: today }]);
     const during = await call<Today>('motivation.today', { now: NOW + 2 * DAY_MS });
     expect(during.streak).toMatchObject({ current: 7, paused: true });
     const resumed = await call<Today['streak']>('motivation.pause', { paused: false, now: NOW + 3 * DAY_MS });
     expect(resumed).toMatchObject({ current: 7, paused: false });
-    expect((await storedSettings()).motivationPauses).toEqual([{ from: today + 1, to: today + 3 }]);
+    expect((await storedSettings()).motivationPauses).toEqual([{ from: today, to: today + 3 }]);
   });
 
-  it('pauses from today when today has no answer yet; resuming on the first day leaves nothing', async () => {
+  it('removes a pause that is resumed on its first day', async () => {
     await call('motivation.pause', { paused: true, now: NOW + DAY_MS });
     expect((await storedSettings()).motivationPauses).toEqual([{ from: today + 1 }]);
     await call('motivation.pause', { paused: false, now: NOW + DAY_MS });
@@ -345,6 +345,6 @@ describe('TC-254 the switch (FR-144, API-024)', () => {
     await call('settings.set', { settings: { theme: 'dark' } });
     const stored = await storedSettings();
     expect(stored.achievements).toEqual({ firstMature: NOW, streak7: NOW });
-    expect(stored.motivationPauses).toEqual([{ from: today + 1 }]);
+    expect(stored.motivationPauses).toEqual([{ from: today }]);
   });
 });

@@ -65,7 +65,7 @@ describe('GoalLine', () => {
     expect(screen.getByRole('region').textContent).not.toMatch(/lost|broken|missed/i);
     cleanup();
     render(<GoalLine store={await storeWith({ ...base, streak: { ...base.streak, paused: true } })} />);
-    expect(screen.getByRole('region').textContent).toContain('Streak paused');
+    expect(screen.getByRole('region').textContent).toContain('4 days in a row · Streak paused');
   });
 
   it('renders nothing while the store is empty', async () => {

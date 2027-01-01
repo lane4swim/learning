@@ -25,5 +25,5 @@
   "settings.hint": "Worked out on this device from your reviews. Nothing is sent anywhere.",
   "settings.pause": "Pause streak",
   "settings.resume": "Resume streak",
-  "settings.pauseHint": "For a holiday: paused days neither count nor break your streak. A pause asked for after studying today starts tomorrow."
+  "settings.pauseHint": "For a holiday: days without study neither count nor break your streak. Days you study still count."
 }

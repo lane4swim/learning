@@ -1,5 +1,6 @@
 // Streak (FR-139, BR-073): consecutive counted days with earned rest days and pauses. Pure: the
-// counted days, the pauses and today are passed in as scheduler day numbers (BR-010).
+// counted days, the pauses and today are passed in as scheduler day numbers (BR-010). A pause
+// skips only the days without answers: studied days count as always (D-82).
 
 /** One rest day is earned on every REST_EVERY-th counted day of a run (D-80e). */
 export const REST_EVERY = 7;
@@ -32,7 +33,8 @@ export function computeStreak(countedDays: Iterable<number>, pauses: readonly Pa
   let bank = 0;
   let best = 0;
   for (let day = first; day <= today; day += 1) {
-    if (inPause(day, pauses)) continue;
+    // Studied days count even inside a pause; a pause only skips the days without answers (D-82).
+    if (!counted.has(day) && inPause(day, pauses)) continue;
     if (counted.has(day)) {
       run += 1;
       if (run % REST_EVERY === 0) bank = Math.min(REST_MAX, bank + 1);
