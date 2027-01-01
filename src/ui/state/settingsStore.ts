@@ -34,11 +34,14 @@ export interface SettingsStore {
   readonly nightMode: ReadonlySignal<boolean>;
   /** Null until loaded. */
   readonly options: ReadonlySignal<CollectionOptions | null>;
+  /** The motivation features (FR-144); on until the stored setting says otherwise (D-80). */
+  readonly motivation: ReadonlySignal<boolean>;
   load(rpc: RpcClient): Promise<void>;
   setTheme(theme: Theme): Promise<void>;
   setLanguage(language: Language): Promise<void>;
   setOptions(change: OptionsChange): Promise<void>;
   setFsrs(enabled: boolean): Promise<void>;
+  setMotivation(enabled: boolean): Promise<void>;
 }
 
 /** localStorage keys of the app (wipe clears every key with this prefix). */
@@ -88,6 +91,7 @@ export function createSettingsStore(deps: SettingsStoreDeps = {}): SettingsStore
   const theme = signal<Theme>(read(storage, THEME_KEY, THEMES, 'system'));
   const language = signal<Language>(read(storage, LANGUAGE_KEY, LANGUAGES, 'auto'));
   const options = signal<CollectionOptions | null>(null);
+  const motivation = signal(true);
   const prefersDark = signal(media?.matches ?? false);
   media?.addEventListener('change', () => {
     prefersDark.value = media.matches;
@@ -120,6 +124,7 @@ export function createSettingsStore(deps: SettingsStoreDeps = {}): SettingsStore
     theme.value = state.settings.theme;
     language.value = state.settings.language;
     options.value = state.options;
+    motivation.value = state.settings.motivation ?? true;
   }
 
   async function save(change: object, rollback: () => void): Promise<void> {
@@ -137,6 +142,7 @@ export function createSettingsStore(deps: SettingsStoreDeps = {}): SettingsStore
     locale: computed(() => i18n.locale.value),
     nightMode: computed(() => theme.value === 'dark' || (theme.value === 'system' && prefersDark.value)),
     options: computed(() => options.value),
+    motivation: computed(() => motivation.value),
 
     async load(next) {
       rpc = next;
@@ -164,6 +170,14 @@ export function createSettingsStore(deps: SettingsStoreDeps = {}): SettingsStore
       if (previous) options.value = { ...previous, ...change };
       return save({ options: change }, () => {
         options.value = previous;
+      });
+    },
+
+    setMotivation(enabled) {
+      const previous = motivation.value;
+      motivation.value = enabled;
+      return save({ settings: { motivation: enabled } }, () => {
+        motivation.value = previous;
       });
     },
 

@@ -1,0 +1,26 @@
+/* Daily goal line (FR-138) and the filled dots of the interval motif. No animation (D-79). */
+.goal-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted, var(--color-text));
+}
+
+.goal-line__dots {
+  flex: none;
+}
+
+.goal-line__text {
+  color: var(--color-text);
+}
+
+.dot-fill__base {
+  fill: var(--color-accent);
+  fill-opacity: 0.2;
+}
+
+.dot-fill__level {
+  fill: var(--color-accent);
+}

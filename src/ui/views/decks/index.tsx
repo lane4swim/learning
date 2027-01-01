@@ -3,9 +3,11 @@
 import { useSignal } from '@preact/signals';
 import { useContext, useEffect, useMemo } from 'preact/hooks';
 import { RpcContext } from '../../app/RpcContext';
+import { GoalLine } from '../../components/motivation/GoalLine';
 import { Link } from '../../components/nav/Link';
 import { t } from '../../i18n';
 import { createDeckTreeStore, type DeckNode, type DeckTreeStore } from '../../state/deckTreeStore';
+import { motivationStore } from '../../state/motivationStore';
 import type { RpcClient } from '../../state/rpcClient';
 import { toastStore } from '../../state/toastStore';
 import { Counts } from './Counts';
@@ -158,7 +160,8 @@ function DeckList({ rpc }: { rpc: RpcClient }) {
 
   useEffect(() => {
     void store.load();
-  }, [store]);
+    void motivationStore().refresh(rpc);
+  }, [store, rpc]);
 
   const openDialog = (state: DialogState): void => {
     dialog.value = state;
@@ -206,6 +209,8 @@ function DeckList({ rpc }: { rpc: RpcClient }) {
           }}
         />
       )}
+
+      {nodes && !store.empty.value && <GoalLine store={motivationStore()} />}
 
       {nodes && (
         <ul class="deck-tree" aria-label={t('views.decks')}>

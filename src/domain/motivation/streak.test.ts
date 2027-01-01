@@ -36,11 +36,21 @@ describe('computeStreak', () => {
     expect(computeStreak([...range(1, 7), 10, 11], [], 11)).toMatchObject({ current: 2, best: 7, restDays: 0 });
   });
 
-  it('skips paused days: they neither count, break nor earn', () => {
+  it('skips paused days without answers: they neither count, break nor earn (D-82)', () => {
     const pauses: Pause[] = [{ from: 4, to: 10 }];
     expect(computeStreak([1, 2, 3, 10, 11], pauses, 11)).toMatchObject({ current: 5, best: 5, paused: false });
-    // Answers inside a pause do not count either.
-    expect(computeStreak([1, 2, 3, 5, 10], pauses, 10)).toMatchObject({ current: 4 });
+  });
+
+  it('counts studied days inside a pause like any other day (D-82)', () => {
+    const pauses: Pause[] = [{ from: 4, to: 10 }];
+    expect(computeStreak([1, 2, 3, 5, 10], pauses, 10)).toMatchObject({ current: 5 });
+    // A pause from today keeps today's answers: 7 counted days, the 7th earns a rest day.
+    expect(computeStreak([1, 2, 3, 4, 5, 6, 7], [{ from: 7 }], 7)).toEqual({
+      current: 7,
+      best: 7,
+      restDays: 1,
+      paused: true,
+    });
   });
 
   it('reports an open pause and keeps the run while it lasts', () => {
@@ -70,7 +80,8 @@ describe('computeStreak', () => {
       let bank = 0;
       let best = 0;
       for (let day = counted[0] ?? today + 1; day <= today; day += 1) {
-        if (pauses.some((p) => day >= p.from && (p.to === undefined || day < p.to))) continue;
+        const paused = pauses.some((p) => day >= p.from && (p.to === undefined || day < p.to));
+        if (!counted.includes(day) && paused) continue;
         if (counted.includes(day)) {
           run += 1;
           if (run % 7 === 0) bank = Math.min(REST_MAX, bank + 1);
