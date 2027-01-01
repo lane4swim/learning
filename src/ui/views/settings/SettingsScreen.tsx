@@ -17,9 +17,11 @@ import {
   type SettingsStore,
   type Theme,
 } from '../../state/settingsStore';
+import { motivationStore, type MotivationStore } from '../../state/motivationStore';
 import { toastStore } from '../../state/toastStore';
 import { Dialog } from '../decks/Dialog';
 import '../decks/decks.css';
+import { Motivation } from './Motivation';
 import './settings.css';
 
 const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
@@ -52,6 +54,8 @@ export interface SettingsScreenProps {
   restart?: () => void;
   /** iOS Safari outside the home screen (FR-007 install hint). */
   iosBrowser?: boolean;
+  /** Today's goal and streak (FR-139, FR-144); the app's store by default. */
+  motivation?: MotivationStore;
 }
 
 function reportSaveError(error: unknown): void {
@@ -87,6 +91,7 @@ export function SettingsScreen({
   writer,
   restart = defaultRestart,
   iosBrowser = defaultIosBrowser(),
+  motivation = motivationStore(),
 }: SettingsScreenProps) {
   const loadFailed = useSignal(false);
   useEffect(() => {
@@ -106,6 +111,7 @@ export function SettingsScreen({
       <div class="settings__sections">
         <Appearance store={store} />
         <Review store={store} failed={loadFailed.value} />
+        <Motivation rpc={rpc} settings={store} store={motivation} />
         <StorageSection rpc={rpc} iosBrowser={iosBrowser} />
         <section class="settings__group" aria-labelledby="settings-maintenance">
           <h3 id="settings-maintenance">{t('settings.maintenance')}</h3>

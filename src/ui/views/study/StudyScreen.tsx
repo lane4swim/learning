@@ -238,6 +238,8 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
   const nightMode = settings.nightMode.value;
   const options = settings.options.value;
   const showAnswerRef = useRef<HTMLButtonElement>(null);
+  /** Start of this visit's session, for the summary (FR-140). */
+  const since = useRef(Date.now());
   /** Timebox (FR-122): answers since the timebox started, and when it started. */
   const timebox = useRef({ cards: 0, startedMs: Date.now() });
   const timeboxMessage = useSignal<string | null>(null);
@@ -409,7 +411,7 @@ function Session({ rpc, deckId }: { rpc: RpcClient; deckId: number }) {
           </button>
         </div>
       ) : phase.name === 'done' ? (
-        <Congrats rpc={rpc} deckId={deckId} />
+        <Congrats rpc={rpc} deckId={deckId} since={since.current} />
       ) : phase.name === 'waiting' ? (
         <Countdown until={phase.until} />
       ) : (

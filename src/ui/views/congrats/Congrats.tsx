@@ -5,7 +5,9 @@ import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { Link } from '../../components/nav/Link';
 import { t } from '../../i18n';
+import { motivationStore } from '../../state/motivationStore';
 import type { RpcClient } from '../../state/rpcClient';
+import { Summary } from './Summary';
 import './congrats.css';
 
 const DAY_MS = 86_400_000;
@@ -42,9 +44,24 @@ export interface CongratsProps {
   rpc: RpcClient;
   deckId: number;
   now?: () => number;
+  /** Start of the session (FR-140); without it no summary is shown. */
+  since?: number;
 }
 
-export function Congrats({ rpc, deckId, now = Date.now }: CongratsProps) {
+/** After the summary has evaluated the session, the goal and streak are current again. */
+const refreshers = new WeakMap<RpcClient, () => void>();
+function refreshGoal(rpc: RpcClient): () => void {
+  let fn = refreshers.get(rpc);
+  if (!fn) {
+    fn = () => {
+      void motivationStore().refresh(rpc);
+    };
+    refreshers.set(rpc, fn);
+  }
+  return fn;
+}
+
+export function Congrats({ rpc, deckId, now = Date.now, since }: CongratsProps) {
   const next = useSignal<NextDue>({ state: 'loading' });
 
   useEffect(() => {
@@ -72,6 +89,7 @@ export function Congrats({ rpc, deckId, now = Date.now }: CongratsProps) {
     <div class="congrats" data-testid="congrats">
       <h3 class="congrats__title">{t('study.congratsTitle')}</h3>
       <p>{t('study.congratsText')}</p>
+      {since !== undefined && <Summary rpc={rpc} deckId={deckId} since={since} onLoaded={refreshGoal(rpc)} />}
       <p role="status" class="congrats__next">
         {value.state === 'days'
           ? t('study.nextDue', { days: value.days })
