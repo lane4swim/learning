@@ -1,5 +1,5 @@
-# Rekal — Implementation Plan v1.16
-Based on Specification v0.31 (`docs/specification.md`) · 2026-12-23 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
+# Rekal — Implementation Plan v1.17
+Based on Specification v0.35 (`docs/specification.md`) · 2026-12-31 · Status: Draft, for owner review · Machine-readable form: `docs/plan.json`
 
 ## 1. Purpose and scope
 
@@ -106,15 +106,15 @@ A few files are touched by many packages and cannot belong to one write set: `pa
 
 ### 3.8 Prompts
 
-Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4) and all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002). Pattern: Appendix B.
+Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against the spec and plan versions they name. Written so far: IU-001…IU-006, IU-033, all P1 packages (plan v1.3), all P2 packages (plan v1.4), all P3 packages (plan v1.7; IU-051 written while blocked by OQ-002) and IU-053…IU-055 (plan v1.17). Pattern: Appendix B.
 
 ```
-PLAN STATUS — Rekal — plan v1.16 (spec v0.31) — 2026-12-23
-Packages: 42 total · Ready 1 · Draft 0 · Blocked 1 · Done 40 (P0, P1, P2, P3.1 and P3.2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-050, IU-052)
+PLAN STATUS — Rekal — plan v1.17 (spec v0.35) — 2026-12-31
+Packages: 45 total · Ready 3 · Draft 0 · Blocked 1 · Done 41 (P0, P1, P2, P3.1, P3.2 and R1.1.1: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-050, IU-052, IU-053)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 177/177
 Blocking items: OQ-020 (IU-036)
-Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is Done: every container budget is met since #80 and D-71, the owner's iPhone run (iPhone 13, iOS 27.2.1, #83) meets every budget it measured, and the VoiceOver pass passes. Next is IU-051 (P3.3; the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
+Next step: release 1 — IU-051 owner steps (tag v1.0.0-rc.2, checklist, v1.0.0). Release 1.1 — IU-053 is Done (PR #94; TC-258 budgets per D-81); IU-054 is next (the brand header of PR #92 is merged), then IU-055. Earlier: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is Done: every container budget is met since #80 and D-71, the owner's iPhone run (iPhone 13, iOS 27.2.1, #83) meets every budget it measured, and the VoiceOver pass passes. Next is IU-051 (P3.3; the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
 ```
 
 ## 4. Plan overview
@@ -127,6 +127,7 @@ Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63�
 | P1 Study MVP | Import CSV, study, back up and restore | IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-032, IU-034, IU-035, IU-037, IU-040 | Spec §15.1 P1 criteria (TC-020…TC-034, TC-041, TC-046, TC-047, TC-049, TC-051…TC-055, TC-060…TC-063) plus the IU-022 journey green on three engines; owner tried it on an iPhone |
 | P2 Authoring | Notes, note types, deck options, browser | IU-041…IU-047 | US-003, US-006, US-008…US-012 accepted by the owner |
 | P3 Release 1 | Statistics, backups UI, settings, polish, verification | IU-038, IU-039, IU-048…IU-052 | All Must TCs green on C-04 browsers; IU-050 report; real-device checklist; v1.0.0 tagged |
+| R1.1 Motivation | Daily goal, streak, session summary, deck progress, memory forecast, achievements (EP-12, D-79) | IU-053…IU-055 | TC-251…TC-258 green; US-018 accepted by the owner; deployed as v1.1.0 |
 | Later | Stroke order; Anki packages | IU-036; IU-011 (EP-11) | After release 1 (D-18, D-29) |
 
 ### 4.2 Epics → packages
@@ -143,6 +144,7 @@ Next step: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63�
 | EP-08 Statistics | IU-035, IU-048 |
 | EP-09 Backup UI, settings, hardening | IU-014, IU-049, IU-050, IU-051, IU-052 |
 | EP-11 Anki packages (deferred) | IU-011 |
+| EP-12 Motivation (release 1.1) | IU-053, IU-054, IU-055 |
 
 ### 4.3 Schedule (parallel groups)
 
@@ -166,6 +168,9 @@ Phases run in order: a phase starts when the previous phase's exit criterion hol
 | P3 | P3.1 | IU-038 MathJax rendering, IU-039 FSRS parameter optimiser, IU-048 Statistics service and screen, IU-049 Backups screen, check collection and check media, IU-052 Settings screen, collection options and wipe | S M M M M |
 | P3 | P3.2 | IU-050 Release 1 verification: journeys, performance, privacy, accessibility | L |
 | P3 | P3.3 | IU-051 Release 1 readiness: real devices, name, tag deploy | S |
+| R1.1 | R1.1.1 | IU-053 Motivation core: rules and motivation.* service | L |
+| R1.1 | R1.1.2 | IU-054 Daily goal, streak and session summary UI | M |
+| R1.1 | R1.1.3 | IU-055 Deck progress, memory forecast and achievements UI | M |
 | later | later.1 | IU-036 Stroke-order component {{strokes:…}} | L |
 
 Serialised by choice: IU-021 → IU-023 (both edit `src/domain/scheduler/answer.ts`); IU-012 → IU-016 (both edit the backup io handler); IU-001 → IU-004 (both edit `index.html` and `vite.config.ts`); IU-001 → IU-005 → IU-033 (all edit `src/ui/app/App.tsx`).
@@ -199,7 +204,6 @@ flowchart LR
     IU_030["IU-030 Template engine, cloze, card generation and render service"]
     IU_035["IU-035 Daily statistics aggregates"]
     IU_037["IU-037 Media store and service-worker media route"]
-    IU_052["IU-052 Settings screen, collection options and wipe"]
   end
   subgraph W5[Wave 5]
     IU_010["IU-010 CSV/TSV import and TSV export (worker)"]
@@ -232,16 +236,20 @@ flowchart LR
   subgraph W9[Wave 9]
     IU_042["IU-042 Add/Edit note screen, field editor, media and preview"]
     IU_043["IU-043 Note type service: fields, templates, CSS"]
+    IU_052["IU-052 Settings screen, collection options and wipe"]
   end
   subgraph W10[Wave 10]
     IU_044["IU-044 Note types and template editor screens"]
     IU_046["IU-046 Browser: search, list and bulk actions"]
+    IU_053["IU-053 Motivation core: rules and motivation.* service"]
   end
   subgraph W11[Wave 11]
     IU_047["IU-047 Browser extras: card info, find and replace, reset and reposition"]
+    IU_054["IU-054 Daily goal, streak and session summary UI"]
   end
   subgraph W12[Wave 12]
     IU_050["IU-050 Release 1 verification: journeys, performance, privacy, accessibility"]
+    IU_055["IU-055 Deck progress, memory forecast and achievements UI"]
   end
   subgraph W13[Wave 13]
     IU_051["IU-051 Release 1 readiness: real devices, name, tag deploy"]
@@ -295,6 +303,7 @@ flowchart LR
   IU_004 --> IU_037
   IU_031 --> IU_038
   IU_045 --> IU_039
+  IU_023 --> IU_039
   IU_020 --> IU_040
   IU_033 --> IU_040
   IU_030 --> IU_041
@@ -315,7 +324,10 @@ flowchart LR
   IU_024 --> IU_048
   IU_005 --> IU_048
   IU_014 --> IU_049
+  IU_016 --> IU_049
   IU_017 --> IU_049
+  IU_035 --> IU_049
+  IU_037 --> IU_049
   IU_022 --> IU_050
   IU_032 --> IU_050
   IU_038 --> IU_050
@@ -329,6 +341,14 @@ flowchart LR
   IU_050 ==> IU_051
   IU_033 --> IU_052
   IU_006 --> IU_052
+  IU_022 --> IU_052
+  IU_045 --> IU_052
+  IU_035 --> IU_053
+  IU_048 --> IU_053
+  IU_052 --> IU_053
+  IU_053 --> IU_054
+  IU_053 --> IU_055
+  IU_054 --> IU_055
   style IU_001 stroke-width:3px
   style IU_002 stroke-width:3px
   style IU_003 stroke-width:3px
@@ -1143,6 +1163,67 @@ Status: Blocked · Spec v0.12 · Plan v1.3 · Phase later · EP-04 · Size L · 
 #### IU-011 Anki package import/export
 Status: Deferred (EP-11, D-14, D-18). Not planned in this version; Appendix F of the spec is the starting point.
 
+### 5.6 Release 1.1 Motivation (added in plan v1.17)
+
+EP-12 (spec D-79, defaults D-80). The packages run in order: IU-053 adds the rules and the worker methods; IU-054 the daily goal, streak, summary and settings switch; IU-055 the deck progress, forecast and achievements panels. IU-054 needs the brand header of D-78 (PR #92) on main. All three start after v1.0.0 is tagged or earlier by owner decision; they do not change release-1 behaviour except the new screens' elements, which the switch hides.
+
+#### IU-053 Motivation core: rules and motivation.* service
+Status: Done (PR #94) · Spec v0.35 · Plan v1.17 · Phase R1.1 · EP-12 · Size L · Step R1.1.1 · Parallel-safe with: —
+
+| Field | Content |
+|---|---|
+| Objective | Pure rules for the daily goal, streak, session summary, memory forecast and achievements (BR-072…BR-076) and the worker methods motivation.today, motivation.session, motivation.deck, motivation.forecast, motivation.achievements and motivation.pause (API-027…API-030), with the motivation switch in the app settings; everything derived from dailyStats, the revlog and the cards, unlocks and pauses stored in meta.settings. |
+| Traceability | FR-138, FR-139, FR-140, FR-141, FR-142, FR-143, FR-144, BR-072, BR-073, BR-074, BR-075, BR-076, API-024, API-027, API-028, API-029, API-030, D-79, D-80, NFR-PERF-005 |
+| Test-first sequence | 1. TC-251 (unit) Daily goal: done and remaining per queue, shares, the three states on fixed aggregates and deck counts (BR-072) — red: src/domain/motivation/goal.ts missing · 2. TC-252 (unit) Streak: runs, rest days every 7th counted day capped at 2, rest-day use, run end, today not breaking, pauses skipped, best; property test against a day-by-day simulation (BR-073) — red: src/domain/motivation/streak.ts missing · 3. TC-253 (unit) Session summary (interval gain per card, retention, manual entries skipped) and achievement conditions with once-only unlocks (BR-074, BR-076) — red: summary.ts and achievements.ts missing · 4. TC-255 (unit) Memory forecast: retrievability equal to the FSRS-6 curve (same formula as the queue's retrievability order) for cards with a memory state and to the fallback for SM-2 cards; new and suspended cards excluded (BR-075) — red: src/domain/motivation/forecast.ts missing · 5. TC-254 (integration) motivation.* on a seeded collection: today, session, deck, forecast, achievements and pause give the expected figures; forecast reads no revlog; unlocks written once to meta.settings and only in the writer tab; switch off → nothing evaluated or written; the after-call hook unlocks firstImport after import.run and firstBackupFile after backup.markSaved; settings.get/set carry `motivation` — red: motivation methods not registered · 6. TC-258 (perf) motivation.today ≤ the deck list's `decks.tree` time on the same machine + 100 ms, and motivation.forecast ≤ 2 s, for DS-06 (200k cards, 2M revlog) (D-81) — red: methods missing |
+| Acceptance criteria | **AC-IU-053-1** (FR-138, FR-139, FR-140, FR-143) → TC-251, TC-252, TC-253: Given fixed aggregates, deck counts, day sets with pauses and session revlogs, when the pure rules run, then goal shares and states, streak, best and rest days, interval gain, retention and achievement conditions equal the hand-computed values of BR-072…BR-074 and BR-076.<br>**AC-IU-053-2** (FR-142, BR-075) → TC-255, TC-254: Given cards with and without an FSRS memory state, when the forecast is computed for today and 30 days, then each retrievability follows BR-075 and the expected count is their rounded sum without new or suspended cards.<br>**AC-IU-053-3** (FR-141, FR-143, FR-144, API-024) → TC-254: Given a seeded collection in the writer tab and in a read-only tab, when the motivation methods, import.run and backup.markSaved run with the switch on and off, then the results match API-027…API-030, unlocks are stored once in meta.settings by the writer only, and with the switch off nothing is evaluated or written.<br>**AC-IU-053-4** (NFR-PERF-005) → TC-258: Given DS-06, when motivation.today and motivation.forecast run, then motivation.today stays within the deck list's time + 100 ms and motivation.forecast within 2 s (D-81). |
+| Implementation steps | src/domain/motivation/: goal.ts (`dailyGoal(todayStats, remaining)` → done, remaining, shares, state), streak.ts (`streak(countedDays: number[], pauses, today)` → {current, best, restDays, paused}), summary.ts (`sessionSummary(entries)`), forecast.ts (`retrievability(card, preset?, today, horizon)`, `expectedRemembered(cards, presets, today, days)`), achievements.ts (ids, conditions, `newUnlocks(state, stored, now)`). Pure, time passed in, unit tests next to each file.<br>src/worker/services/motivation.ts: today reads dailyStats for today through the `day` index and the top-level counts from the deck tree service (loadDeckTree at `now`); the streak reads the counted days from dailyStats (keys or a cursor over the `day` index, summed per day); session reads revlog by id ≥ since and the entries' cards; deck and forecast use one cursor pass over the scope's cards (home deck `odid || did`), deck's maturedLast7Days reads the last 7 days of revlog (lastIvl < 21 ≤ ivl); achievements evaluates BR-076 and writes new unlocks with one runCommand over `meta`. Reads through createReader; writes only in the writer tab.<br>Self-registering after-call hook (registerAfterCallHook, D-44) for `import.run` and `backup.markSaved`: unlock firstImport and firstBackupFile (backupStatus().lastSaved). No per-answer work.<br>src/worker/rpc/methods/motivation.ts: the six methods with parameter validation (VALIDATION, NOT_FOUND for unknown decks).<br>src/worker/services/settings.ts (shared): `motivation: boolean` in AppSettings, default true, validated in parseChange; `motivationPauses` and `achievements` are kept as unknown keys by settings.set (D-67) and written only by the motivation service.<br>Perf test tests/perf/motivation/ on DS-06 as tests/perf/search/ does. |
+| Write set | `src/domain/motivation/`, `src/worker/services/motivation.ts`, `src/worker/rpc/methods/motivation.ts`, `tests/integration/motivation/`, `tests/perf/motivation/` |
+| Shared files (§3.7) | src/worker/services/settings.ts (motivation flag in AppSettings); src/worker/services/settings.test.ts or tests/integration/settings/ (the flag) |
+| Must not change | src/domain/stats/ and src/worker/services/stats.ts, statsRebuild.ts (IU-035, IU-048); src/worker/services/study.ts and src/domain/scheduler/ (no work per answer; scheduling untouched); the store schema and indexes (src/worker/store/migrations/); src/worker/services/autoBackup.ts (read backupStatus only); card and note records (D-79) |
+| Dependencies | IU-035 (hard), IU-048 (hard), IU-052 (hard) |
+| Fixed decisions | Derived figures only; no new store, index or card field (D-79). Defaults of D-80 (streak day = at least one answer; on by default; interval gain; 30 days; rest day per 7 counted days, at most 2). Unlocks are written once and never removed (BR-076). No network, no timers in the worker; time is passed in (src/domain purity). |
+| Developer discretion | Internal function signatures; How counted days are read (cursor or keys) within TC-258; Whether today's and the streak's results are cached per day in the worker |
+| Completion criterion | DoD-default. |
+| Open items | None (D-80 confirmed, D-81 sets the TC-258 budgets) |
+
+#### IU-054 Daily goal, streak and session summary UI
+Status: Ready · Spec v0.35 · Plan v1.17 · Phase R1.1 · EP-12 · Size M · Step R1.1.2 · Parallel-safe with: —
+
+| Field | Content |
+|---|---|
+| Objective | The three dots of the brand motif and a goal line on the deck list show today's progress and the streak; the congratulations screen shows the session summary; Settings › Motivation switches everything off and pauses the streak. |
+| Traceability | FR-138, FR-139, FR-140, FR-144, US-018, SCR-001, SCR-013, SCR-015, API-027, API-028, API-030, D-78, D-79, NFR-A11Y |
+| Test-first sequence | 1. TC-256 (e2e) Journey: study a deck to the end; the header dots and the goal line fill, the summary shows answers and memory strengthened, the streak counts; Settings switch off hides everything; pause and resume; axe clean, reduced motion without animation — red: goal line, summary and settings section missing |
+| Acceptance criteria | **AC-IU-054-1** (FR-138, FR-140) → TC-256: Given a collection with due cards, when the user studies until nothing is left, then the dots and the goal line move to Done for today and the summary shows answers, time and memory strengthened, announced politely.<br>**AC-IU-054-2** (FR-139, FR-144) → TC-256: Given Settings › Motivation, when the switch is turned off, or the streak is paused and resumed, then no motivation element is shown anywhere, or the streak shows paused and continues afterwards. |
+| Implementation steps | src/ui/state/motivationStore.ts: read-only signals for today (API-027), refreshed after a study session ends, on day rollover and on settings change; actions pause/resume.<br>src/ui/components/motivation/: GoalLine (dots, text, streak, rest days) for SCR-001; the dot shares for the header motif.<br>BrandHeader (shared, D-78): IntervalMotif takes optional shares and fills each dot (CSS only; the motif stays aria-hidden; the goal line carries the text).<br>src/ui/views/congrats/: Summary from motivation.session with `since` = the session start the study screen passes; retention only from 5 review answers; newly unlocked achievements named once.<br>src/ui/views/settings/Motivation.tsx: switch and pause, mounted by SettingsScreen.<br>Strings in src/ui/i18n/{en,de}/motivation.json; aria-live polite for the summary; prefers-reduced-motion disables the fill transition. |
+| Write set | `src/ui/state/motivationStore.ts`, `src/ui/state/motivationStore.test.ts`, `src/ui/components/motivation/`, `src/ui/views/congrats/`, `src/ui/views/settings/Motivation.tsx`, `src/ui/views/settings/Motivation.test.tsx`, `src/ui/i18n/en/motivation.json`, `src/ui/i18n/de/motivation.json`, `tests/e2e/motivation/journey.spec.ts` |
+| Shared files (§3.7) | src/ui/components/brand/BrandHeader.tsx and brand.css (dot shares; D-78, PR #92); src/ui/views/decks/index.tsx (mount GoalLine); src/ui/views/settings/SettingsScreen.tsx (mount the section); src/ui/views/study/StudyScreen.tsx (pass the session start to Congrats); src/ui/state/settingsStore.ts (motivation flag) |
+| Must not change | src/worker/ (IU-053 owns the methods); src/ui/views/stats/ and src/ui/views/deck/ (IU-055); the deck tree's counts and layout beyond the goal line |
+| Dependencies | IU-053 (hard); the brand header of D-78 (PR #92) merged |
+| Fixed decisions | No points, sounds, confetti, loss messages or notifications (D-79). The motif stays decorative; text alternatives live in the goal line. Signals only (ADR-010). |
+| Developer discretion | Wording within the strings; Goal line layout within the design tokens |
+| Completion criterion | DoD-default. |
+| Open items | None |
+
+#### IU-055 Deck progress, memory forecast and achievements UI
+Status: Ready · Spec v0.35 · Plan v1.17 · Phase R1.1 · EP-12 · Size M · Step R1.1.3 · Parallel-safe with: —
+
+| Field | Content |
+|---|---|
+| Objective | The deck overview shows the deck's progress bar and the cards matured in the last 7 days; the statistics screen gets a memory forecast panel and a quiet achievements panel. |
+| Traceability | FR-141, FR-142, FR-143, SCR-003, SCR-009, API-029, API-030, BR-075, BR-076, NFR-A11Y, NFR-PERF-005 |
+| Test-first sequence | 1. TC-257 (e2e) Deck progress, memory forecast and achievements panels render with text alternatives for DS-02; scope changes update the forecast; axe clean in light and dark; reduced motion without animation; nothing shown with the switch off — red: panels missing |
+| Acceptance criteria | **AC-IU-055-1** (FR-141) → TC-257: Given a deck with new, learning, young and mature cards, when its overview opens, then the progress bar and its text alternative show the four counts, suspended cards and the cards matured in 7 days.<br>**AC-IU-055-2** (FR-142, FR-143) → TC-257: Given the statistics screen, when it opens for the collection and for a deck, then the forecast panel shows the expected remembered cards today and in 30 days and the achievements panel lists unlocked ones with dates and the others with their conditions. |
+| Implementation steps | src/ui/views/deck/progress/: DeckProgress (stacked bar as own SVG or CSS, a visually hidden table), mounted in the deck overview.<br>src/ui/views/stats/motivation/: ForecastPanel and AchievementsPanel, mounted by StatsScreen in the lazily loaded chunk.<br>Strings in src/ui/i18n/{en,de}/achievements.json (achievement names and conditions, panel texts). |
+| Write set | `src/ui/views/deck/progress/`, `src/ui/views/stats/motivation/`, `src/ui/i18n/en/achievements.json`, `src/ui/i18n/de/achievements.json`, `tests/e2e/motivation/panels.spec.ts` |
+| Shared files (§3.7) | src/ui/views/deck/index.tsx (mount DeckProgress); src/ui/views/stats/StatsScreen.tsx (mount the two panels) |
+| Must not change | src/worker/ (IU-053); stats.get and its panels (IU-048); src/ui/components/motivation/ and src/ui/state/motivationStore.ts (IU-054; read the store's enabled flag only) |
+| Dependencies | IU-053 (hard), IU-054 (hard) |
+| Fixed decisions | Quiet: no pop-ups or toasts for achievements (FR-143). Charts without a new dependency (as IU-048). |
+| Developer discretion | Bar colours within the tokens (new → mature from soft to accent); Panel order on SCR-009 |
+| Completion criterion | DoD-default. |
+| Open items | None |
+
 ## 6. Traceability
 
 ### 6.1 Must requirements → packages
@@ -1391,6 +1472,14 @@ Existing spec tests (TC-001…TC-100) are used under their own ids in the packag
 | TC-248 | Math module: inline and display TeX to SVG; \href, \class, \style, \cssId, \unicode, \require and unknown macros create no link, attribute or request; code and pre are left alone | unit | IU-038 |
 | TC-249 | Optimiser core: training set rules, FSRS-6 forward pass equal to ts-fsrs, gradient against finite differences, parameter bounds | unit | IU-039 |
 | TC-250 | Deck options Optimise: progress, old and new log loss, save on confirmation only, cancel; axe clean | e2e | IU-039 |
+| TC-251 | Daily goal: done and remaining per queue, shares, the three states on fixed aggregates and deck counts (BR-072) | unit | IU-053 |
+| TC-252 | Streak: runs, rest days every 7th counted day capped at 2, rest-day use, run end, today not breaking, pauses skipped, best; property test against a day-by-day simulation (BR-073) | unit | IU-053 |
+| TC-253 | Session summary (interval gain per card, retention, manual entries skipped) and achievement conditions with once-only unlocks (BR-074, BR-076) | unit | IU-053 |
+| TC-255 | Memory forecast: retrievability equal to the FSRS-6 curve (same formula as the queue's retrievability order) for cards with a memory state and to the fallback for SM-2 cards; new and suspended cards excluded (BR-075) | unit | IU-053 |
+| TC-254 | motivation.* on a seeded collection: today, session, deck, forecast, achievements and pause give the expected figures; forecast reads no revlog; unlocks written once to meta.settings and only in the writer tab; switch off → nothing evaluated or written; the after-call hook unlocks firstImport after import.run and firstBackupFile after backup.markSaved; settings.get/set carry `motivation` | integration | IU-053 |
+| TC-258 | motivation.today ≤ the deck list's `decks.tree` time on the same machine + 100 ms, and motivation.forecast ≤ 2 s, for DS-06 (200k cards, 2M revlog) (D-81) | perf | IU-053 |
+| TC-256 | Journey: study a deck to the end; the header dots and the goal line fill, the summary shows answers and memory strengthened, the streak counts; Settings switch off hides everything; pause and resume; axe clean, reduced motion without animation | e2e | IU-054 |
+| TC-257 | Deck progress, memory forecast and achievements panels render with text alternatives for DS-02; scope changes update the forecast; axe clean in light and dark; reduced motion without animation; nothing shown with the switch off | e2e | IU-055 |
 
 ## 7. Additions to the specification (applied in spec v0.10)
 
@@ -1455,6 +1544,7 @@ Checks: every Must-FR is covered by ≥ 1 package (83/83); every package has ≥
 | 1.14 | 0.29 | 2026-12-22 | IU-050 Done: the owner's iPhone figures and VoiceOver pass are recorded in docs/perf/release-1.md (#83). Status block updated; IU-051 is next | IU-050 | Owner results, 2026-12-22 |
 | 1.15 | 0.30 | 2026-12-22 | Spec v0.30 (D-74): IU-051 also renames the backup files to `.rekal` and keeps `.recall` readable; its write set grows by the backup naming, import and delivery files and the tests that assert file names, its shared files by vitest.config.ts (tests/ci/), and its size from S to M | IU-051 | Owner decision: backup files `.rekal` |
 | 1.16 | 0.31 | 2026-12-23 | Spec v0.31 (D-75): IU-051 also brings the release-1 visual identity (option B "Interval"): icons, theme colour, accent tokens, SVG favicon and the welcome illustration; write set widened accordingly. Delivered as a second PR stacked on the first. |
+| 1.17 | 0.35 | 2026-12-31 | Spec v0.35 (D-79, D-80): epic EP-12 Motivation for release 1.1 with packages IU-053 (rules and motivation.* service), IU-054 (daily goal, streak, session summary, settings switch) and IU-055 (deck progress, memory forecast, achievements); tests TC-251…TC-258; prompts written. D-80 confirmed by the owner; D-81 sets the TC-258 budgets after the IU-053 measurement (#94) | IU-053, IU-054, IU-055 | Owner request: gamification ideas 1–6 |
 | 1.10 | 0.26 | 2026-12-21 | Spec v0.26 (D-69: `study.start` returns `deckName`, issue #63); no package changes | IU-022, IU-024 | Issue #63 |
 
 ---
