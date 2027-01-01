@@ -1,7 +1,7 @@
-// TC-258 (NFR-PERF-005; plan IU-053): motivation.today ≤ 300 ms and motivation.forecast ≤ 1 s on
-// DS-06 (200k cards, 2M revlog), called through the test hook of the `--mode e2e` build that the
-// perf run previews. Runs only in `npm run perf`. With RECALL_PERF_PROFILE=<dir> the restored
-// profile is kept between runs (as TC-080 does).
+// TC-258 (NFR-PERF-005, D-81; plan IU-053): motivation.today ≤ the deck list's decks.tree time +
+// 100 ms and motivation.forecast ≤ 2 s on DS-06 (200k cards, 2M revlog), called through the test
+// hook of the `--mode e2e` build that the perf run previews. Runs only in `npm run perf`. With
+// RECALL_PERF_PROFILE=<dir> the restored profile is kept between runs (as TC-080 does).
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -72,14 +72,17 @@ test('TC-258 motivation.today and motivation.forecast on DS-06', async ({ page }
   };
   if (cards.total !== 200_000) await restoreDs06(page);
   const now = await page.evaluate(() => Date.now());
+  // D-81: motivation.today sums the deck tree's counts (BR-072), so its budget is the deck list's
+  // own decks.tree time on the same machine + 100 ms; the forecast reads the cards once, like the
+  // first stats.get, and gets NFR-PERF-007's 2 s.
+  const tree = summarise('baseline decks.tree (ms)', await time(page, 'decks.tree', { now }, 6), Infinity);
   const timings: Timing[] = [
-    summarise('motivation.today (ms)', await time(page, 'motivation.today', { now }, 11), 300),
-    summarise('motivation.forecast (ms)', await time(page, 'motivation.forecast', { now }, 6), 1000),
+    tree,
+    summarise('motivation.today (ms)', await time(page, 'motivation.today', { now }, 11), tree.p95 + 100),
+    summarise('motivation.forecast (ms)', await time(page, 'motivation.forecast', { now }, 6), 2000),
+    // Recorded only: stats.get, whose card panels are cached after the first call (#62).
+    summarise('baseline stats.get 1m (ms)', await time(page, 'stats.get', { range: '1m' }, 6), Infinity),
   ];
-  // Baselines on the same machine, recorded only: the deck tree that motivation.today sums, and
-  // stats.get, which reads the same cards as the forecast.
-  timings.push(summarise('baseline decks.tree (ms)', await time(page, 'decks.tree', { now }, 6), Infinity));
-  timings.push(summarise('baseline stats.get 1m (ms)', await time(page, 'stats.get', { range: '1m' }, 6), Infinity));
   for (const t of timings) report(t.name, { p50: t.p50, p95: t.p95, budget: t.budget });
   for (const t of timings) expect.soft(t.p95, t.name).toBeLessThanOrEqual(t.budget);
 });
