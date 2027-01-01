@@ -1,6 +1,7 @@
 // App frame (§10.1): skip link, navigation, header and the current route's view, loaded lazily.
 import { signal, useSignalEffect } from '@preact/signals';
 import type { ComponentChildren, ComponentType } from 'preact';
+import { BrandHeader } from '../components/brand/BrandHeader';
 import { Nav } from '../components/nav/Nav';
 import { i18n, t } from '../i18n';
 import { TITLES, VIEWS, type ViewProps } from '../routes';
@@ -50,9 +51,7 @@ export function Frame({ banners }: { banners?: ComponentChildren } = {}) {
       <Nav />
       {banners}
       <div class="frame__content">
-        <header class="frame__header">
-          <h1>{t('common.appName')}</h1>
-        </header>
+        <BrandHeader />
         <main id="main" class="frame__main" tabIndex={-1}>
           <RouteView />
         </main>

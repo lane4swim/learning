@@ -3,7 +3,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.33 |
+| **Version** | 0.34 |
 | **Status** | Draft (not implementation-ready, see Appendix C) |
 | **Date** | 2026-12-24 |
 | **Authors** | Product owner (requester); specification drafted with Claude Code |
@@ -47,6 +47,7 @@
 | 0.23 | 2026-12-19 | Plan v1.7 refines P3; D-62 records the owner's P3 decisions: API-010 (media check) and API-024 (settings) get their shapes, API-026 `collection.wipe` is added (all `[PROPOSED]` until the P3 implementation reports confirm them); tests TC-246…TC-250 adopted; §15.4 marks IU-038, IU-039, IU-048, IU-049, IU-050 and IU-052 Ready (IU-049 now covers FR-054 Check media, IU-052 covers FR-008 storage usage) |
 | 0.24 | 2026-12-20 | D-63…D-67 confirm the interpretations of IU-038 (MathJax), IU-048 (statistics), IU-039 (FSRS optimiser), IU-049 (backups screen, Check collection, Check media) and IU-052 (settings, collection options, wipe). API-002, API-010, API-021, API-022, API-024 and API-026 get their implemented shapes and lose `[PROPOSED]`. §15.4: IU-038, IU-039, IU-048, IU-049 and IU-052 done, so step P3.1 is done | D-63…D-67, API-002, API-010, API-021, API-022, API-024, API-026, §15.4 | Implementation of the P3.1 packages (PRs #54…#58) |
 | 0.25 | 2026-12-20 | D-68: `decks.tree` and `decks.overview` report whether a deck holds cards (`hasCards`) instead of a card count, because counting every card through the `sched` index costs 1.4–1.8 s on DS-06 and kept the deck list over NFR-PERF-002 (#61). API-003 and D-39 updated | D-68, D-39, API-003 | Owner decision on PR #71 (issue #61) |
+| 0.34 | 2026-12-29 | D-78: brand header with the app mark, wordmark and interval motif in place of the plain app name. |
 | 0.33 | 2026-12-24 | D-77: night mode for cards: all card views follow the dark theme; cards that would stay light (such as the stock note types) take the app's colours, decks with their own night CSS keep theirs. |
 | 0.32 | 2026-12-24 | D-76: note editor polish: preview shortcut `Ctrl/Cmd+Shift+P`, pressed look of the open Preview button, visible field frame and focus ring, accent-coloured checkboxes and radios. |
 | 0.31 | 2026-12-23 | D-75: visual identity, option B "Interval": icons, theme colour `#0f6b63`, accent tokens, SVG favicon, welcome illustration; replaces the D-34 placeholders. §9.4 updated. |
@@ -225,6 +226,7 @@ AS-003 (browser matrix beyond iOS), AS-004 (collection size). AS-005 and AS-009 
 | D-75 | Visual identity for release 1 (owner decision, option B "Interval" of `docs/artwork/proposals/`): the icon shows three points on a rising curve, spaced further apart each time, as reviews are. Theme colour `#0f6b63` (deep teal), background `#ffffff`; accent tokens light `#0f6b63` / soft `#d6f1ec`, dark `#7fd3c4` / soft `#173d3a` (all text contrasts ≥ 4.5:1); icons 192/512, maskable 512, Apple touch 180 and an SVG favicon; a decorative welcome illustration (`alt=""`) on the welcome card. Replaces the placeholder colours of D-34. Sources stay in `docs/artwork/`. | 2026-12-23 | D-34, OQ-002, §9.4, §10.6 |
 | D-76 | Note editor polish (owner request after the release-candidate check): `Ctrl/Cmd+Shift+P` (matched by key position) shows or hides the card preview from anywhere in the Add/Edit form, as in Anki; the Preview button shows the shortcut as its hint, is listed in the shortcut reference (FR-123) and looks pressed while the preview is open. Firefox reserves the chord for a private window and does not pass it to pages, so there the button is the way. The field editors draw their frame, focus ring and error state from inside their shadow root (the D-51 host reset had hidden them). Checkboxes, radios, ranges and progress bars use the accent colour everywhere. | 2026-12-24 | FR-046, FR-067, FR-123, D-51, §10.4 |
 | D-77 | Night mode for cards (owner request): every card view (review, Add/Edit preview, note type preview) gets the `nightMode night_mode` classes when the app is dark (FR-120). A card that would stay light in night mode, judged from its computed root colours (an opaque light background, or dark text on a transparent one), gets the app's text colour on the page background through the class `recall-night-default`; this covers the stock note types (§8.7, white background and black text), whose CSS is not changed. A deck with its own night-mode colours (`.card.nightMode`, `body.nightMode`, custom properties) keeps them. | 2026-12-24 | FR-062, FR-120, §8.7, §10, BR-055, TC-092 |
+| D-78 | Brand header (owner request): the frame header shows the app mark of D-75 (a 32 px tile in the fixed brand teal, as on the Home Screen), the wordmark "Rekal" in the text colour and, from 640 px wide, the interval motif (a rising line with three points spaced 1 : 2, in the accent colour). The heading's accessible name stays the app name; mark and motif are decorative (`aria-hidden`). At most 56 px high. | 2026-12-29 | §10.1, D-75 |
 
 ---
 
