@@ -40,7 +40,7 @@ function call<T>(name: string, params: unknown, ctx = context()): Promise<T> {
 }
 
 interface SettingsState {
-  settings: { theme: string; language: string };
+  settings: { theme: string; language: string; motivation: boolean };
   options: {
     rollover: number;
     learnAheadMinutes: number;
@@ -52,7 +52,7 @@ interface SettingsState {
 }
 
 const DEFAULTS: SettingsState = {
-  settings: { theme: 'system', language: 'auto' },
+  settings: { theme: 'system', language: 'auto', motivation: true },
   options: {
     rollover: 4,
     learnAheadMinutes: 20,
@@ -81,7 +81,7 @@ describe('TC-237 settings.get / settings.set (AC-IU-052-1)', () => {
       options: { learnAheadMinutes: 5, timeboxMinutes: 15, showIntervals: false },
     });
     const expected = {
-      settings: { theme: 'dark', language: 'auto' },
+      settings: { theme: 'dark', language: 'auto', motivation: true },
       options: { ...DEFAULTS.options, learnAheadMinutes: 5, timeboxMinutes: 15, showIntervals: false },
     };
     expect(result).toEqual(expected);
@@ -90,7 +90,7 @@ describe('TC-237 settings.get / settings.set (AC-IU-052-1)', () => {
     expect(stored).toMatchObject({ collapseTime: 300, timeLim: 900, estTimes: false, dueCounts: true, rollover: 4 });
     await call('settings.set', { settings: { language: 'de' }, options: { showRemaining: false, rollover: 6 } });
     await expect(call('settings.get', {})).resolves.toEqual({
-      settings: { theme: 'dark', language: 'de' },
+      settings: { theme: 'dark', language: 'de', motivation: true },
       options: { ...expected.options, showRemaining: false, rollover: 6 },
     });
   });
@@ -158,7 +158,7 @@ describe('TC-237 settings.get / settings.set (AC-IU-052-1)', () => {
     const bytes = new Uint8Array(await exported.blob.arrayBuffer());
     await ioCall('import.run', { kind: 'backup', file: fileOf(bytes) }, ctx);
     const restored = await call<SettingsState>('settings.get', {}, ctx);
-    expect(restored.settings).toEqual({ theme: 'dark', language: 'de' });
+    expect(restored.settings).toEqual({ theme: 'dark', language: 'de', motivation: true });
     expect(restored.options.timeboxMinutes).toBe(10);
   });
 });
