@@ -110,11 +110,11 @@ Agent prompts per package are kept in `docs/prompts/IU-xxx.md`, written against 
 
 ```
 PLAN STATUS — Rekal — plan v1.17 (spec v0.35) — 2026-12-31
-Packages: 45 total · Ready 4 · Draft 0 · Blocked 1 · Done 40 (P0, P1, P2, P3.1 and P3.2: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-050, IU-052)
+Packages: 45 total · Ready 3 · Draft 0 · Blocked 1 · Done 41 (P0, P1, P2, P3.1, P3.2 and R1.1.1: IU-001…IU-006, IU-010, IU-012…IU-017, IU-020…IU-025, IU-030…IU-035, IU-037…IU-050, IU-052, IU-053)
 Critical path: IU-001 → IU-002 → IU-003 → IU-006 → IU-021 → IU-023 → IU-024 → IU-025 → IU-022 → IU-042 → IU-046 → IU-047 → IU-050 → IU-051
 Coverage: Must-FR 83/83 · ACs with tests 177/177
 Blocking items: OQ-020 (IU-036)
-Next step: release 1 — IU-051 owner steps (tag v1.0.0-rc.2, checklist, v1.0.0). Release 1.1 — IU-053 (EP-12 Motivation, spec D-79/D-80) is Ready; IU-054 waits for IU-053 and the brand header (PR #92), IU-055 for IU-054. Earlier: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is Done: every container budget is met since #80 and D-71, the owner's iPhone run (iPhone 13, iOS 27.2.1, #83) meets every budget it measured, and the VoiceOver pass passes. Next is IU-051 (P3.3; the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
+Next step: release 1 — IU-051 owner steps (tag v1.0.0-rc.2, checklist, v1.0.0). Release 1.1 — IU-053 is Done (PR #94; TC-258 budgets per D-81); IU-054 is next (the brand header of PR #92 is merged), then IU-055. Earlier: P3.1 is done (PRs #54…#58; interpretations confirmed as spec D-63…D-67). IU-050 (P3.2, release 1 verification) is Done: every container budget is met since #80 and D-71, the owner's iPhone run (iPhone 13, iOS 27.2.1, #83) meets every budget it measured, and the VoiceOver pass passes. Next is IU-051 (P3.3; the name is Rekal, D-72). Still open from P2: the owner's acceptance of US-003, US-006 and US-008…US-012 on the deployed build; follow-ups: record `originalPosition` on a new card's first answer (D-58), deep-offset sort speed in the search executor, TC-229 runtime (about 2.5 min) and the card-mode outcome wording of note actions. From P3.1, for IU-050: count the MathJax chunk as on-demand JavaScript in the bundle check (D-63), measure NFR-PERF-007 (statistics within 2 s on DS-06, D-71) and the optimiser's runtime on a real phone (AS-007); optional: reverse-mode or sparse gradients for the optimiser if phones need it
 ```
 
 ## 4. Plan overview
@@ -1168,7 +1168,7 @@ Status: Deferred (EP-11, D-14, D-18). Not planned in this version; Appendix F of
 EP-12 (spec D-79, defaults D-80). The packages run in order: IU-053 adds the rules and the worker methods; IU-054 the daily goal, streak, summary and settings switch; IU-055 the deck progress, forecast and achievements panels. IU-054 needs the brand header of D-78 (PR #92) on main. All three start after v1.0.0 is tagged or earlier by owner decision; they do not change release-1 behaviour except the new screens' elements, which the switch hides.
 
 #### IU-053 Motivation core: rules and motivation.* service
-Status: Ready · Spec v0.35 · Plan v1.17 · Phase R1.1 · EP-12 · Size L · Step R1.1.1 · Parallel-safe with: —
+Status: Done (PR #94) · Spec v0.35 · Plan v1.17 · Phase R1.1 · EP-12 · Size L · Step R1.1.1 · Parallel-safe with: —
 
 | Field | Content |
 |---|---|
